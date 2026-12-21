@@ -1171,6 +1171,86 @@ const CATS=[
  {id:"portfolio",label:"庫存損益",short:"庫存",subs:[["holdings","庫存"]]},
  {id:"daytrade",label:"當沖模式",short:"當沖",subs:[["calc","當沖試算"]]}];
 let route={cat:"market",sub:"overview"},detailCode=null,detailTab="quote",indexDetail=null,refreshTimer=null,refreshFn=null,refreshBusy=false;
+/* ---------- 手機「上一步」回上一頁（History API） ----------
+   單頁程式切頁不寫歷史時，手機按上一步找不到上一頁，會直接離開瀏覽器。
+   作法：切分類／子頁／開個股或指數詳情都 pushState 一筆，popstate 依快照
+   還原；回到總覽（第一筆）再按上一步才離開。確認／輸入彈窗與規格包面板
+   也各占一筆，上一步先關彈窗不跳頁。沙盒 iframe／file:// 若 pushState
+   被擋，自動降級為原本行為，不影響看盤。 */
+let navDepth=0,navSeq=0,curNavKey=null,curNavSeq=0,restoringNav=false;
+const layerStack=[];let layerSeq=0;
+function navSnap(){return{cat:route.cat,sub:route.sub,detail:detailCode,dtab:detailTab,
+  idx:indexDetail?{id:indexDetail.id,label:indexDetail.label}:null}}
+function navKeyOf(s){return s.detail?"stock/"+s.detail:s.idx?"index/"+s.idx.id:s.cat+"/"+s.sub}
+function navHash(s){return s.detail?"#/stock/"+encodeURIComponent(s.detail)
+  :s.idx?"#/index/"+encodeURIComponent(s.idx.id)+"/"+encodeURIComponent(s.idx.label||"")
+  :"#/"+s.cat+"/"+s.sub}
+function histWrite(push,state,hash){
+  try{if(push)history.pushState(state,"",hash);else history.replaceState(state,"",hash);return true}catch(e){}
+  try{if(push)history.pushState(state,"");else history.replaceState(state,"");return true}catch(e){}
+  return false}
+function syncHistory(){ /* render() 開頭呼叫：頁面身分變了才 push，同頁重繪只更新快照 */
+  if(layerStack.length)return;
+  const s=navSnap(),k=navKeyOf(s);
+  if(restoringNav&&k===curNavKey)return; /* popstate 還原中，不重複寫 */
+  restoringNav=false;
+  if(curNavKey===null){curNavKey=k;return}
+  if(k!==curNavKey){navDepth++;curNavSeq=++navSeq;
+    histWrite(true,{sd:1,...s,depth:navDepth,seq:curNavSeq},navHash(s));curNavKey=k}
+  else histWrite(false,{sd:1,...s,depth:navDepth,seq:curNavSeq},navHash(s))}
+function replaceHistory(){ /* 詳情頁籤切換等同頁變化：更新目前這筆快照，不新增歷史 */
+  if(restoringNav||layerStack.length)return;
+  const s=navSnap();histWrite(false,{sd:1,...s,depth:navDepth,seq:curNavSeq},navHash(s))}
+function goBack(fallback){ /* 畫面上的「← 返回」與手機上一步走同一條路，避免歷史分岔 */
+  if(navDepth>0)history.back();else fallback()}
+function pushLayer(dismiss){ /* 彈窗開啟占一筆歷史，上一步先關彈窗 */
+  const layer={token:++layerSeq,dismiss};layerStack.push(layer);
+  const s=navSnap();curNavSeq=++navSeq;
+  histWrite(true,{sd:1,modal:layer.token,...s,depth:navDepth,seq:curNavSeq},navHash(s));
+  return layer}
+function popLayer(layer){ /* 彈窗以按鈕關閉：把占的那筆改寫成目前頁面快照，不留前進紀錄 */
+  const i=layerStack.indexOf(layer);if(i<0)return;layerStack.splice(i,1);
+  const s=navSnap();curNavSeq=++navSeq;
+  histWrite(false,{sd:1,...s,depth:navDepth,seq:curNavSeq},navHash(s))}
+window.addEventListener("popstate",e=>{
+  const s=e.state;
+  if(layerStack.length){ /* 上一步先關最上層彈窗，頁面不動 */
+    const layer=layerStack.pop();layer.dismiss();
+    if(s&&s.sd&&s.modal)curNavSeq=s.seq; /* 落在下一層彈窗那筆 */
+    else if(s&&s.sd&&s.depth===navDepth&&navKeyOf(s)===curNavKey)curNavSeq=s.seq; /* 落回彈窗底下的頁面 */
+    else{ /* 彈窗那筆沒寫成功（沙盒擋下）卻已跳頁：補寫目前頁面，留在原地 */
+      const cur=navSnap();curNavSeq=++navSeq;
+      histWrite(true,{sd:1,...cur,depth:navDepth,seq:curNavSeq},navHash(cur))}
+    return}
+  if(!s||!s.sd)return; /* 不是本程式寫的紀錄，交給瀏覽器 */
+  if(s.depth===navDepth&&navKeyOf(s)===curNavKey){
+    /* 彈窗關閉留下的同頁重複紀錄：自動再跳一步，不讓使用者覺得上一步沒反應 */
+    if(s.seq<curNavSeq)history.back();else if(s.seq>curNavSeq)history.forward();
+    return}
+  route={cat:s.cat,sub:s.sub};detailCode=s.detail||null;detailTab=s.dtab||"quote";
+  indexDetail=s.idx||null;navDepth=s.depth;curNavSeq=s.seq;curNavKey=navKeyOf(s);
+  restoringNav=true;Promise.resolve(render()).finally(()=>{restoringNav=false})});
+function initHistory(){
+  try{history.scrollRestoration="manual"}catch(e){}
+  /* 網址 hash 帶目前頁面：重新整理／從桌面圖示重開回到原頁；非本程式格式的 hash 不理會 */
+  let target=null;const m=String(location.hash||"").match(/^#\/([^/]+)\/([^/]+)(?:\/(.*))?$/);
+  if(m){const a=m[1],b=decodeURIComponent(m[2]);
+    if(a==="stock"&&b)target={cat:"market",sub:"overview",detail:b,dtab:"quote",idx:null};
+    else if(a==="index"&&b)target={cat:"market",sub:"overview",detail:null,dtab:"quote",
+      idx:{id:b,label:m[3]?decodeURIComponent(m[3]):b}};
+    else{const cat=CATS.find(c=>c.id===a);
+      if(cat&&cat.subs.some(([id])=>id===b))target={cat:a,sub:b,detail:null,dtab:"quote",idx:null}}}
+  const home={cat:"market",sub:"overview",detail:null,dtab:"quote",idx:null};
+  if(target&&navKeyOf(target)!==navKeyOf(home)){
+    /* 深連結進來：先墊一筆總覽在底下，上一步先回總覽、再按才離開 */
+    histWrite(false,{sd:1,...home,depth:0,seq:++navSeq},navHash(home));
+    route={cat:target.cat,sub:target.sub};detailCode=target.detail;
+    detailTab=target.dtab;indexDetail=target.idx;navDepth=1;curNavSeq=++navSeq;
+    histWrite(true,{sd:1,...target,depth:1,seq:curNavSeq},navHash(target));
+  }else{
+    navDepth=0;curNavSeq=++navSeq;
+    histWrite(false,{sd:1,...navSnap(),depth:0,seq:curNavSeq},navHash(navSnap()))}
+  curNavKey=navKeyOf(navSnap())}
 /* 全站共用查詢欄：每頁登記自己的用途（placeholder／Enter／建議鈕），不再各頁一個查詢欄。
    text=該頁目前個股文字（離開自動清空、回來還原）；saveText=切頁前保存輸入。 */
 let pageQuery=null;
@@ -1217,7 +1297,7 @@ function syncHdrH(){const h=document.querySelector("header");
 window.addEventListener("resize",syncHdrH);
 function applyRefreshToggle(){const sec=store.settings.refreshSec===3?3:5;
   $("#refresh3")?.classList.toggle("on",sec===3);$("#refresh5")?.classList.toggle("on",sec===5)}
-async function render(){const si=$("#search");
+async function render(){syncHistory();const si=$("#search");
   if(si&&pageQuery?.text&&si.value===pageQuery.text)si.value="";
   pageQuery=null;
   renderNav();syncHdrH();setAutoRefresh(null);window.scrollTo(0,0);
@@ -1772,7 +1852,7 @@ function wireChart(id,loader,opts={}){let period="intraday";
 function openIndexDetail(id,label){indexDetail={id,label};detailCode=null;render()}
 async function renderIndexDetail(){const{id,label}=indexDetail;
   $("#view").innerHTML=`<button class="btn" id="backBtn">← 返回總覽</button><h2>${esc(label)}</h2><div id="idxHead" class="card">載入中…</div>${chartBlock("idx")}`;
-  $("#backBtn").onclick=()=>{indexDetail=null;route={cat:"market",sub:"overview"};render()};
+  $("#backBtn").onclick=()=>goBack(()=>{indexDetail=null;route={cat:"market",sub:"overview"};render()});
   let ref=null;
   if(id.startsWith("tx")){const tx=await cnyesTx();ref=tx?.ref;
     const txq=tx?{price:tx.price,change:tx.change,changePct:tx.changePct,epoch:tx.epoch}
@@ -1847,8 +1927,8 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
    <div class="periods">${[["quote","報價"],["tech","技術"],["holdings","成分股"],["dividend","配息紀錄"],["chips","籌碼"]].map(([t,l])=>
      `<button data-dtab="${t}" class="${detailTab===t?"on":""}">${l}</button>`).join("")}</div>
    <div id="detailBody"></div>`;
-  $("#backBtn").onclick=()=>{detailCode=null;render()};
-  $$("[data-dtab]").forEach(b=>b.onclick=()=>{detailTab=b.dataset.dtab;renderDetail()});
+  $("#backBtn").onclick=()=>goBack(()=>{detailCode=null;render()});
+  $$("[data-dtab]").forEach(b=>b.onclick=()=>{detailTab=b.dataset.dtab;replaceHistory();renderDetail()});
   $("#addTrackBtn").onclick=()=>{const list=store.tracking[0];
     if(list.items.some(i=>i.code===code)){toast("已在追蹤清單");return}
     list.items.push({code,name:u.name});save();toast(`已加入追蹤 ${code} ${u.name}`)};
@@ -2787,14 +2867,20 @@ function modalBox(html){return new Promise(resolve=>{const wrap=document.createE
   document.body.appendChild(wrap);resolve({wrap,close:()=>wrap.remove()})})}
 async function modalConfirm(msg){const{wrap,close}=await modalBox(`<p>${esc(msg)}</p>
   <div class="formrow" style="justify-content:flex-end"><button class="btn" id="mNo">取消</button><button class="btn primary" id="mYes">確定</button></div>`);
-  return new Promise(res=>{wrap.querySelector("#mYes").onclick=()=>{close();res(true)};
-    wrap.querySelector("#mNo").onclick=()=>{close();res(false)}})}
+  return new Promise(res=>{let done=false;
+    const finish=v=>{if(done)return;done=true;close();res(v)};
+    const layer=pushLayer(()=>finish(false));
+    wrap.querySelector("#mYes").onclick=()=>{popLayer(layer);finish(true)};
+    wrap.querySelector("#mNo").onclick=()=>{popLayer(layer);finish(false)}})}
 async function modalPrompt(msg,def=""){const{wrap,close}=await modalBox(`<p>${esc(msg)}</p>
   <input type="text" id="mInput" value="${esc(def)}" style="width:100%">
   <div class="formrow" style="justify-content:flex-end"><button class="btn" id="mNo">取消</button><button class="btn primary" id="mYes">確定</button></div>`);
   wrap.querySelector("#mInput").focus();
-  return new Promise(res=>{wrap.querySelector("#mYes").onclick=()=>{const v=wrap.querySelector("#mInput").value;close();res(v)};
-    wrap.querySelector("#mNo").onclick=()=>{close();res(null)}})}
+  return new Promise(res=>{let done=false;
+    const finish=v=>{if(done)return;done=true;close();res(v)};
+    const layer=pushLayer(()=>finish(null));
+    wrap.querySelector("#mYes").onclick=()=>{const v=wrap.querySelector("#mInput").value;popLayer(layer);finish(v)};
+    wrap.querySelector("#mNo").onclick=()=>{popLayer(layer);finish(null)}})}
 function initSearch(){const input=$("#search"),box=$("#suggest");
   input.addEventListener("input",()=>{const hits=searchUniverse(input.value);
     if(!hits.length){box.hidden=true;return}
@@ -2865,6 +2951,7 @@ function buildSpecMd(){
 "## 介面與操作規則",
 "- 固定列：第一列全站共用查詢欄＋語音搜尋＋3秒／5秒刷新間隔＋右側固定「刷新」鈕；第二列八大分類；第三列子頁籤（只有一個子頁時整列隱藏）。",
 "- 各頁不再放第二查詢欄或第二刷新鈕；查詢一律用共用欄，刷新一律用右側固定鈕（右手好按、位置不變）。",
+"- 手機按「上一步」回軟體裡的上一頁：切分類／子頁／開個股或指數詳情都記一筆瀏覽器歷史，彈窗開啟時上一步先關彈窗；回到總覽再按才離開。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
 "- 自動刷新套用到所有即時頁面；操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。",
 "- 代號／中文名稱可切換上下順序，切換前後欄高欄寬不變。",
 "- 自動偵測螢幕尺寸調整版面（手機／平板／桌面／寬螢幕／橫向），手機不需橫向捲動；支援大字版與深／淺色。",
@@ -2921,7 +3008,8 @@ function openSpecPanel(){
   </div>`;
   document.body.appendChild(wrap);
   const preview=wrap.querySelector("#specPreview");preview.value=buildSpecMd();
-  const close=()=>wrap.remove();
+  const layer=pushLayer(()=>wrap.remove());
+  const close=()=>{popLayer(layer);wrap.remove()};
   wrap.querySelector("#specClose").onclick=close;
   wrap.addEventListener("click",e=>{if(e.target===wrap)close()});
   wrap.querySelector("#specDownload").onclick=downloadSpec;
@@ -2966,7 +3054,7 @@ function initHeader(){
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     toast("已匯出單一 HTML 檔，傳到別台裝置用瀏覽器開啟，會自動偵測尺寸調整版面")}}
 /* 換掉 confirm/prompt 的舊呼叫（沙盒與部分手機瀏覽器不支援） */
-computeViewport();initHeader();initSearch();render();
+computeViewport();initHeader();initSearch();initHistory();render();
 </script>
 
 
