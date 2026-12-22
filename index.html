@@ -605,6 +605,8 @@ footer{border-top:1px solid var(--section-border);margin-top:.8rem}
   margin:-.55rem -.55rem .55rem;padding:.45rem .55rem}
  .stockhead{padding:.5rem .55rem}
 }
+.syncdanger{border-color:var(--bad);color:var(--bad);background:var(--panel2)}
+#syncBox input[type=text],#syncBox input[type=password]{min-width:min(16rem,100%)}
 </style>
 </head>
 <body>
@@ -630,7 +632,7 @@ footer{border-top:1px solid var(--section-border);margin-top:.8rem}
     <nav class="subs" id="subs" aria-label="子頁籤"></nav>
   </div>
 </header>
-<main id="view"><details class="intro"><summary><span class="introtitle">HTML版說明</span></summary><div class="introbody">HTML 版：自選股／追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>，不與私人完整版伺服器自動同步。搬移請用「追蹤」頁的匯出／匯入代碼；要帶去別台裝置，按最上方「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友建立相同專案，按最上方「規格包／寄好友」下載或寄送。</div></details><div class="hrow" style="justify-content:space-between"><h2>總覽</h2>
+<main id="view"><details class="intro"><summary><span class="introtitle">HTML版說明</span></summary><div class="introbody">HTML 版：自選股／追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；在「追蹤」頁登入帳號同步（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼；要帶去別台裝置，按最上方「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友建立相同專案，按最上方「規格包／寄好友」下載或寄送。</div></details><div class="hrow" style="justify-content:space-between"><h2>總覽</h2>
    <span class="small dim">最新收盤快照 2026-12-16 05:26 台北抓取，開啟後自動抓即時更新</span></div>
    <details class="intro"><summary><span class="introtitle">總覽說明</span></summary><div class="introbody">點任一指數進入詳情（即時走勢／分鐘K／日週月K）。台股相關指數（加權、台指期日/夜盤、櫃買）固定顯示、無法移除；其餘指數都可移除、也可再新增。台股與其它指數同一清單、不分類，依交易中→已收盤→未開盤分群，各群台股相關置頂、其餘依名稱排序；指數列都直接顯示，只有指數刪除清單（新增/移除設定）收在縮排內、預設收起不佔空間。自選 ETF 在個股區顯示、依代號數字由小到大自動排序，可直接加入／刪除。美股與多數國際指數改接東方財富即時更新。指數採公開版單列格式：短名稱＋小標籤（交易中·即時/延遲 資料時間／快照 日期·非即時／未開盤 日期收盤／已收盤 日期）＋價格＋漲跌幅。台股盤中加權／櫃買平行抓今日報價（東方財富＋MIS／Yahoo relay 備援），來源失敗保留最後今日報價標延遲、只有前一日資料標「快照·非即時」，不以昨收冒充現價；未開盤顯示收盤指數，不空白。</div></details>
    <div id="ovIdxList"><section class="ovsection" aria-label="指數"><div class="ovsechead"><h3>指數</h3><span class="small dim">台股相關固定顯示・無法移除，其餘可新增／移除｜交易中 0 檔・共 15 檔，依交易中→已收盤→未開盤分群，各群台股相關置頂、其餘依名稱排序</span></div><div class="idxlist"><div class="idxgroup t1" data-ovgroup="1"><span class="dot"></span>已收盤／休市<span class="cnt">7 檔・顯示最後收盤與資料日期</span></div><button class="idxrow" data-index="tx-night" data-label="台指期（夜盤）" title="台指期（夜盤）｜收盤指數 12/16（台北 12/16 05:00）｜最後收盤快照"><span class="nm"><span class="nmt">台指期夜盤</span><span class="ovtag">已收盤 12/16</span></span><span class="px num down">35,788</span><span class="chg num down">-0.54%</span></button><button class="idxrow" data-index="intl:美國 S&P 500" data-label="美國 S&P 500" title="美國 S&amp;P 500｜收盤指數 12/15（台北 12/16 05:00）｜最後收盤快照"><span class="nm"><span class="nmt">S&amp;P 500</span><span class="ovtag">已收盤 12/15</span></span><span class="px num down">6,893</span><span class="chg num down">-1.30%</span></button><button class="idxrow" data-index="intl:VIX恐慌指數" data-label="VIX恐慌指數" title="VIX恐慌指數｜收盤指數 12/15（台北 12/16 05:15）｜最後收盤快照"><span class="nm"><span class="nmt">VIX恐慌</span><span class="ovtag">已收盤 12/15</span></span><span class="px num up">25.40</span><span class="chg num up">+3.21%</span></button><button class="idxrow" data-index="intl:美國那斯達克綜合指數" data-label="美國那斯達克綜合指數" title="美國那斯達克綜合指數｜收盤指數 12/15（台北 12/16 05:00）｜最後收盤快照"><span class="nm"><span class="nmt">那斯達克</span><span class="ovtag">已收盤 12/15</span></span><span class="px num down">23,106</span><span class="chg num down">-0.87%</span></button><button class="idxrow" data-index="intl:美國費城半導體指數" data-label="美國費城半導體指數" title="美國費城半導體指數｜收盤指數 12/15（台北 12/16 05:00）｜最後收盤快照"><span class="nm"><span class="nmt">費半</span><span class="ovtag">已收盤 12/15</span></span><span class="px num down">8,840</span><span class="chg num down">-0.52%</span></button><button class="idxrow" data-index="intl:美國道瓊工業指數" data-label="美國道瓊工業指數" title="美國道瓊工業指數｜收盤指數 12/15（台北 12/16 05:00）｜最後收盤快照"><span class="nm"><span class="nmt">道瓊</span><span class="ovtag">已收盤 12/15</span></span><span class="px num down">47,713</span><span class="chg num down">-1.62%</span></button><button class="idxrow" data-index="intl:德國 DAX" data-label="德國 DAX" title="德國 DAX｜收盤指數 12/15（台北 12/16 01:00）｜最後收盤快照"><span class="nm"><span class="nmt">德國DAX</span><span class="ovtag">已收盤 12/15</span></span><span class="px num down">25,141</span><span class="chg num down">-0.85%</span></button><div class="idxgroup t2" data-ovgroup="2"><span class="dot"></span>未開盤<span class="cnt">8 檔・尚未開盤／午休</span></div><button class="idxrow" data-index="taiex" data-label="加權指數" title="加權指數｜收盤指數 12/15（台北 12/15 13:25）｜最後收盤快照"><span class="nm"><span class="nmt">加權</span><span class="ovtag">未開盤 12/15收盤</span></span><span class="px num down">36,102</span><span class="chg num down">-2.50%</span></button><button class="idxrow" data-index="tx-day" data-label="台指期（日盤）" title="台指期（日盤）｜收盤指數 12/15 日盤結算/參考價｜鉅亨台指期"><span class="nm"><span class="nmt">台指期日盤</span><span class="ovtag">未開盤 12/15收盤</span></span><span class="px num flat">35,984</span><span class="chg num flat">日盤結算</span></button><button class="idxrow" data-index="tpex" data-label="櫃買指數" title="櫃買指數｜收盤指數 12/15（台北 12/15 14:30）｜最後收盤快照"><span class="nm"><span class="nmt">櫃買</span><span class="ovtag">未開盤 12/15收盤</span></span><span class="px num down">280.77</span><span class="chg num down">-2.16%</span></button><button class="idxrow" data-index="intl:KOSDAQ" data-label="KOSDAQ" title="KOSDAQ｜收盤指數 12/15（台北 12/15 19:05）｜最後收盤快照"><span class="nm"><span class="nmt">KOSDAQ</span><span class="ovtag">未開盤 12/15收盤</span></span><span class="px num up">740.52</span><span class="chg num up">+4.61%</span></button><button class="idxrow" data-index="intl:KOSPI" data-label="KOSPI" title="KOSPI｜收盤指數 12/15（台北 12/15 13:30）｜最後收盤快照"><span class="nm"><span class="nmt">KOSPI</span><span class="ovtag">未開盤 12/15收盤</span></span><span class="px num down">5,010</span><span class="chg num down">-2.36%</span></button><button class="idxrow" data-index="intl:TOPIX" data-label="TOPIX" title="TOPIX｜收盤指數 12/15（台北 12/15 14:30）｜12/15 收盤快照（新聞整理）"><span class="nm"><span class="nmt">TOPIX</span><span class="ovtag">未開盤 12/15收盤</span></span><span class="px num down">3,785</span><span class="chg num down">-0.77%</span></button><button class="idxrow" data-index="intl:日經225" data-label="日經225" title="日經225｜收盤指數 12/15（台北 12/15 14:30）｜最後收盤快照"><span class="nm"><span class="nmt">日經225</span><span class="ovtag">未開盤 12/15收盤</span></span><span class="px num down">58,198</span><span class="chg num down">-0.83%</span></button><button class="idxrow" data-index="intl:香港恆生指數" data-label="香港恆生指數" title="香港恆生指數｜收盤指數 12/15（台北 12/15 16:09）｜最後收盤快照"><span class="nm"><span class="nmt">恆生</span><span class="ovtag">未開盤 12/15收盤</span></span><span class="px num down">22,126</span><span class="chg num down">-0.92%</span></button></div></section></div>
@@ -677,7 +679,293 @@ if(!store.settings.vixInIntlV1){store.settings.vixInIntlV1=true;
   if(!Array.isArray(store.intl))store.intl=[];
   if(!store.intl.includes("VIX恐慌指數")){const i=store.intl.indexOf("美國費城半導體指數");
     if(i>=0)store.intl.splice(i+1,0,"VIX恐慌指數");else store.intl.push("VIX恐慌指數")}}
-function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){toast("本機儲存失敗："+e.message)}}
+function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){toast("本機儲存失敗："+e.message)}syncOnLocalSave()}
+/* ---------- 帳號同步（僅 HTML/App 版；私人版/公開版不接） ----------
+   後端：Cloudflare Pages Worker+KV。App origin 為 https://stock.local、
+   GitHub 版亦跨來源呼叫同一 API base；同網域部署時亦可。
+   同步範圍：favorites/tracking/intl/alerts/fundList/fundHistory/
+   fundHistHidden 與相關 settings（theme/refreshSec/fundHistCollapsed/
+   chipRange/divRange/遷移旗標）；holdings 僅開關開啟時納入。
+   裝置專屬不同步：settings.big（大字版）、settings.etfUi（ETF 篩選/
+   搜尋狀態）；idxCache/etfCache 等行情快取不同步。
+   token/帳號/最後同步時間/庫存開關存獨立 localStorage key，
+   不混入匯出碼；密碼不存本機。 */
+const SYNC_API_BASE="https://awsc8086.pages.dev/api";
+const SYNC_LS_KEY="guShiKanPanSyncV1";
+let syncState={token:"",username:"",lastSyncAt:0,syncHoldings:false,
+ localUpdatedAt:0,cloudUpdatedAt:0,needsInitial:false,pendingChoice:false};
+try{const p=JSON.parse(localStorage.getItem(SYNC_LS_KEY)||"null");
+ if(p&&typeof p==="object")syncState={...syncState,...p}}catch(e){}
+let syncStatus=syncState.token?(syncState.pendingChoice?"等待選擇同步方向":"已登入，待同步檢查"):"未登入（本機模式）";
+let syncBusy=false,syncApplying=false,syncUploadTimer=null,syncUploadQueued=false,syncAuthMsg="";
+function syncSaveState(){try{localStorage.setItem(SYNC_LS_KEY,JSON.stringify(syncState))}catch(e){}}
+function syncSettings(){const st=store.settings;return{theme:st.theme||"",
+ refreshSec:st.refreshSec===3?3:5,fundHistCollapsed:!!st.fundHistCollapsed,
+ chipRange:[30,60,120,250].includes(Number(st.chipRange))?Number(st.chipRange):30,
+ divRange:st.divRange!=null&&[10,15,0].includes(Number(st.divRange))?Number(st.divRange):10,
+ intlMigratedV2:!!st.intlMigratedV2,vixInIntlV1:!!st.vixInIntlV1}}
+function syncBlob(updatedAt){const b={version:1,updatedAt:updatedAt||0,
+ favorites:store.favorites,tracking:store.tracking,intl:store.intl,alerts:store.alerts,
+ fundList:store.fundList,fundHistory:store.fundHistory,fundHistHidden:store.fundHistHidden,
+ settings:syncSettings()};
+ if(syncState.syncHoldings)b.holdings=store.holdings;return b}
+function syncBlobStr(){return JSON.stringify(syncBlob(0))}
+let syncLastBlobStr=syncBlobStr();
+function syncComparable(data){if(!data||typeof data!=="object")return"";
+ const st=data.settings||{};
+ const norm={version:1,updatedAt:0,
+  favorites:Array.isArray(data.favorites)?data.favorites:[],
+  tracking:Array.isArray(data.tracking)?data.tracking:[],
+  intl:Array.isArray(data.intl)?data.intl:[],
+  alerts:Array.isArray(data.alerts)?data.alerts:[],
+  fundList:data.fundList??null,
+  fundHistory:Array.isArray(data.fundHistory)?data.fundHistory:[],
+  fundHistHidden:Array.isArray(data.fundHistHidden)?data.fundHistHidden:[],
+  settings:{theme:st.theme||"",refreshSec:st.refreshSec===3?3:5,
+   fundHistCollapsed:!!st.fundHistCollapsed,
+   chipRange:[30,60,120,250].includes(Number(st.chipRange))?Number(st.chipRange):30,
+   divRange:st.divRange!=null&&[10,15,0].includes(Number(st.divRange))?Number(st.divRange):10,
+   intlMigratedV2:!!st.intlMigratedV2,vixInIntlV1:!!st.vixInIntlV1}};
+ if(syncState.syncHoldings&&Array.isArray(data.holdings))norm.holdings=data.holdings;
+ return JSON.stringify(norm)}
+function syncLocalIsEmpty(){const trackItems=store.tracking.reduce((n,l)=>n+((l.items||[]).length),0);
+ return !store.favorites.length&&!trackItems&&!store.alerts.length&&
+  !(Array.isArray(store.fundList)&&store.fundList.length)&&!store.fundHistory.length&&
+  (!syncState.syncHoldings||!store.holdings.length)}
+function syncFmtTime(ts){if(!ts)return"";
+ try{return new Date(ts).toLocaleString("zh-TW",{timeZone:"Asia/Taipei",hour12:false,
+  month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit"})}catch(e){return""}}
+function syncLastSyncText(){return syncState.lastSyncAt?("最後同步："+syncFmtTime(syncState.lastSyncAt)):"尚未同步"}
+function syncSetStatus(s){syncStatus=s;const el=$("#syncStatus");if(el)el.textContent=s;
+ const lt=$("#syncLastTime");if(lt)lt.textContent=syncLastSyncText()}
+function syncErrText(e){if(e&&e.name==="AbortError")return"連線逾時，請稍後再試";
+ if(e instanceof TypeError)return"無法連線同步伺服器，請稍後再試";
+ return(e&&e.message)||"未知錯誤"}
+async function syncApi(path,method,body){const ctl=new AbortController();
+ const to=setTimeout(()=>ctl.abort(),15000);
+ try{const r=await fetch(SYNC_API_BASE+path,{method:method||"GET",cache:"no-store",
+   signal:ctl.signal,
+   headers:{...(body?{"Content-Type":"application/json"}:{}),
+    ...(syncState.token?{Authorization:"Bearer "+syncState.token}:{})},
+   ...(body?{body:JSON.stringify(body)}:{})});
+  let data=null;try{data=await r.json()}catch(e){}
+  return{status:r.status,ok:r.ok,data}}finally{clearTimeout(to)}}
+function syncAuthExpired(){syncState.token="";syncState.needsInitial=false;
+ syncState.pendingChoice=false;syncSaveState();
+ syncAuthMsg="登入失效，請重新登入";syncStatus="登入失效，請重新登入";
+ refreshSyncBox();toast("登入失效，請重新登入")}
+function syncApplyData(data,cloudUpdatedAt){if(!data||typeof data!=="object")return false;
+ syncApplying=true;
+ try{
+  if(Array.isArray(data.favorites))store.favorites=data.favorites.filter(f=>f&&f.code)
+   .map(f=>({code:String(f.code),name:f.name||String(f.code)}));
+  if(Array.isArray(data.tracking)&&data.tracking.length)
+   store.tracking=data.tracking.filter(l=>l&&Array.isArray(l.items))
+    .map((l,i)=>({id:l.id||("t"+(i+1)),name:l.name||("清單"+(i+1)),
+     items:l.items.filter(it=>it&&it.code)
+      .map(it=>({code:String(it.code),name:it.name||String(it.code)}))}));
+  if(!store.tracking.length)store.tracking=[{id:"t1",name:"追蹤清單",items:[]}];
+  if(Array.isArray(data.intl))store.intl=data.intl.filter(x=>typeof x==="string");
+  if(Array.isArray(data.alerts))store.alerts=data.alerts.filter(a=>a&&a.code);
+  if("fundList" in data)store.fundList=Array.isArray(data.fundList)
+   ?data.fundList.filter(f=>f&&f.code).map(f=>({code:String(f.code),name:f.name||String(f.code)})):null;
+  if(Array.isArray(data.fundHistory))store.fundHistory=data.fundHistory.filter(f=>f&&f.code)
+   .map(f=>({code:String(f.code),name:f.name||String(f.code),at:f.at||0})).slice(0,30);
+  if(Array.isArray(data.fundHistHidden))
+   store.fundHistHidden=data.fundHistHidden.filter(c=>typeof c==="string");
+  if(syncState.syncHoldings&&Array.isArray(data.holdings))store.holdings=data.holdings;
+  const st=data.settings||{};
+  if(st.theme==="light"||st.theme==="dark"||st.theme==="")store.settings.theme=st.theme;
+  if(st.refreshSec===3||st.refreshSec===5)store.settings.refreshSec=st.refreshSec;
+  if(typeof st.fundHistCollapsed==="boolean")store.settings.fundHistCollapsed=st.fundHistCollapsed;
+  if([30,60,120,250].includes(Number(st.chipRange)))store.settings.chipRange=Number(st.chipRange);
+  if(st.divRange!=null&&[10,15,0].includes(Number(st.divRange)))store.settings.divRange=Number(st.divRange);
+  if(typeof st.intlMigratedV2==="boolean")store.settings.intlMigratedV2=st.intlMigratedV2;
+  if(typeof st.vixInIntlV1==="boolean")store.settings.vixInIntlV1=st.vixInIntlV1;
+  save();
+ }finally{syncApplying=false}
+ syncState.cloudUpdatedAt=cloudUpdatedAt||data.updatedAt||syncState.cloudUpdatedAt;
+ syncState.localUpdatedAt=syncState.cloudUpdatedAt;
+ syncState.lastSyncAt=Date.now();syncState.needsInitial=false;syncState.pendingChoice=false;
+ syncSaveState();syncLastBlobStr=syncBlobStr();
+ try{applyRefreshToggle()}catch(e){}
+ if(store.settings.theme)document.documentElement.dataset.theme=store.settings.theme;
+ else delete document.documentElement.dataset.theme;
+ return true}
+function syncRerender(){refreshSyncBox();
+ if(typeof detailCode!=="undefined"&&(detailCode||indexDetail))return;
+ const ae=document.activeElement;
+ if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
+ const y=window.scrollY;
+ Promise.resolve(render()).then(()=>window.scrollTo(0,y)).catch(()=>{})}
+function scheduleSyncUpload(ms){clearTimeout(syncUploadTimer);
+ syncUploadTimer=setTimeout(()=>{syncUpload()},ms==null?2000:ms)}
+function syncOnLocalSave(){if(syncApplying)return;
+ const str=syncBlobStr();if(str===syncLastBlobStr)return;
+ syncLastBlobStr=str;
+ syncState.localUpdatedAt=Math.max(Date.now(),syncState.localUpdatedAt+1);syncSaveState();
+ if(syncState.token&&!syncState.pendingChoice&&!syncState.needsInitial)scheduleSyncUpload(2000)}
+async function syncUpload(){if(!syncState.token||syncApplying||syncState.pendingChoice||syncState.needsInitial)return false;
+ if(syncBusy){syncUploadQueued=true;return false}
+ syncBusy=true;syncSetStatus("同步中…");
+ try{
+  if(syncState.localUpdatedAt<=syncState.cloudUpdatedAt)
+   syncState.localUpdatedAt=Math.max(Date.now(),syncState.cloudUpdatedAt+1);
+  const updatedAt=syncState.localUpdatedAt,blob=syncBlob(updatedAt),sentStr=syncBlobStr();
+  const r=await syncApi("/data","PUT",{data:blob,updatedAt});
+  if(r.status===401){syncAuthExpired();return false}
+  if(r.status===409&&r.data&&r.data.data){
+   syncApplyData(r.data.data,r.data.updatedAt);
+   syncSetStatus("已同步（雲端較新，已下載套用）");
+   toast("雲端清單較新，已下載套用");syncRerender();return true}
+  if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
+  syncState.cloudUpdatedAt=(r.data&&r.data.updatedAt)||updatedAt;
+  syncState.lastSyncAt=Date.now();syncSaveState();syncLastBlobStr=sentStr;
+  syncSetStatus("已同步");
+  if(syncBlobStr()!==sentStr)scheduleSyncUpload(2000);
+  return true;
+ }catch(e){syncSetStatus("同步失敗，稍後自動重試");return false}
+ finally{syncBusy=false;
+  if(syncUploadQueued){syncUploadQueued=false;scheduleSyncUpload(500)}}}
+async function syncCheck(manual){if(!syncState.token||syncBusy)return;
+ if(syncState.pendingChoice){if(manual)syncInitialReconcile();return}
+ if(syncState.needsInitial){syncInitialReconcile();return}
+ syncBusy=true;if(manual)syncSetStatus("同步中…");
+ try{
+  const r=await syncApi("/data","GET");
+  if(r.status===401){syncAuthExpired();return}
+  if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
+  const cloud=r.data||{},cloudAt=cloud.updatedAt||0;
+  if(!cloud.data){syncBusy=false;await syncUpload();return}
+  if(cloudAt>syncState.cloudUpdatedAt&&cloudAt>=syncState.localUpdatedAt){
+   syncApplyData(cloud.data,cloudAt);syncSetStatus("已同步");
+   toast("已同步雲端最新清單");syncRerender();return}
+  if(syncState.localUpdatedAt>cloudAt||syncComparable(cloud.data)!==syncBlobStr()){
+   syncState.cloudUpdatedAt=Math.max(syncState.cloudUpdatedAt,cloudAt);syncSaveState();
+   syncBusy=false;await syncUpload();return}
+  syncState.cloudUpdatedAt=cloudAt;syncState.lastSyncAt=Date.now();syncSaveState();
+  syncSetStatus("已同步");
+ }catch(e){syncSetStatus("同步失敗，稍後自動重試")}
+ finally{syncBusy=false}}
+function syncChoiceDialog(cloud){return new Promise(async resolve=>{
+ const trackCount=a=>(Array.isArray(a)?a:[]).reduce((n,l)=>n+(((l||{}).items||[]).length),0);
+ const cd=cloud.data||{};
+ const{wrap,close}=await modalBox(`<h3 style="margin-top:0">雲端已有清單</h3>
+  <p>雲端與本機清單不同，請選擇同步方向（選前不會覆蓋任一邊）：</p>
+  <p class="small dim">本機：自選 ${store.favorites.length} 檔、追蹤 ${trackCount(store.tracking)} 檔<br>
+  雲端：自選 ${Array.isArray(cd.favorites)?cd.favorites.length:0} 檔、追蹤 ${trackCount(cd.tracking)} 檔${cloud.updatedAt?`<br>雲端最後更新：${esc(syncFmtTime(cloud.updatedAt))}`:""}</p>
+  <div class="formrow" style="flex-direction:column;align-items:stretch">
+  <button class="btn primary" id="syncChooseDownload">下載雲端覆蓋本機</button>
+  <button class="btn" id="syncChooseUpload">上傳本機覆蓋雲端</button>
+  <button class="btn" id="syncChooseLater">稍後再說</button></div>`);
+ let done=false;const finish=v=>{if(done)return;done=true;close();resolve(v)};
+ const layer=pushLayer(()=>finish(null));
+ wrap.querySelector("#syncChooseDownload").onclick=()=>{popLayer(layer);finish("download")};
+ wrap.querySelector("#syncChooseUpload").onclick=()=>{popLayer(layer);finish("upload")};
+ wrap.querySelector("#syncChooseLater").onclick=()=>{popLayer(layer);finish(null)}})}
+async function syncInitialReconcile(){if(!syncState.token||syncBusy)return;
+ syncBusy=true;syncSetStatus("同步中…");
+ try{
+  const r=await syncApi("/data","GET");
+  if(r.status===401){syncAuthExpired();return}
+  if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
+  const cloud=r.data||{},cloudAt=cloud.updatedAt||0;
+  if(!cloud.data){syncState.needsInitial=false;syncState.pendingChoice=false;syncSaveState();
+   syncBusy=false;await syncUpload();return}
+  if(syncComparable(cloud.data)===syncBlobStr()){
+   syncState.cloudUpdatedAt=cloudAt;
+   syncState.localUpdatedAt=Math.max(syncState.localUpdatedAt,cloudAt);
+   syncState.lastSyncAt=Date.now();syncState.needsInitial=false;syncState.pendingChoice=false;
+   syncSaveState();syncLastBlobStr=syncBlobStr();syncSetStatus("已同步");return}
+  if(syncLocalIsEmpty()){syncApplyData(cloud.data,cloudAt);syncSetStatus("已同步");
+   toast("已同步雲端最新清單");syncRerender();return}
+  syncState.pendingChoice=true;syncSaveState();syncSetStatus("等待選擇同步方向");
+  syncBusy=false;
+  const choice=await syncChoiceDialog(cloud);
+  if(choice==="download"){syncApplyData(cloud.data,cloudAt);syncSetStatus("已同步");
+   toast("已下載雲端清單覆蓋本機");syncRerender()}
+  else if(choice==="upload"){syncState.pendingChoice=false;syncState.needsInitial=false;
+   syncState.cloudUpdatedAt=cloudAt;
+   syncState.localUpdatedAt=Math.max(Date.now(),cloudAt+1);syncSaveState();
+   if(await syncUpload())toast("已上傳本機清單覆蓋雲端")}
+  else syncSetStatus("等待選擇同步方向（按「立即同步」再選）");
+ }catch(e){syncSetStatus("同步失敗，稍後自動重試")}
+ finally{syncBusy=false;refreshSyncBox()}}
+async function syncAuth(kind){
+ const user=(($("#syncUser")||{}).value||"").trim(),pass=($("#syncPass")||{}).value||"";
+ if(!/^[A-Za-z0-9_.\-]{3,32}$/.test(user)){
+  syncAuthMsg="帳號需 3–32 字元，只能用英數、底線、點、連字號";
+  refreshSyncBox();const el=$("#syncUser");if(el)el.focus();return}
+ if(pass.length<6){syncAuthMsg="密碼至少 6 字元";refreshSyncBox();
+  const el=$("#syncPass");if(el)el.focus();return}
+ syncAuthMsg="";syncState.token="";syncSetStatus(kind==="register"?"註冊中…":"登入中…");
+ const lb=$("#syncLogin"),rb=$("#syncRegister");
+ if(lb)lb.disabled=true;if(rb)rb.disabled=true;
+ try{
+  const r=await syncApi(kind==="register"?"/register":"/login","POST",{username:user,password:pass});
+  if(!r.ok||!r.data||!r.data.token)
+   throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
+  syncState.token=r.data.token;syncState.username=r.data.username||user;
+  syncState.cloudUpdatedAt=0;syncState.lastSyncAt=0;
+  syncState.needsInitial=true;syncState.pendingChoice=false;syncSaveState();
+  syncStatus="已登入，同步中…";refreshSyncBox();
+  toast(kind==="register"?"註冊成功，已登入":"登入成功");
+  syncInitialReconcile();
+ }catch(e){syncAuthMsg=(kind==="register"?"註冊失敗：":"登入失敗：")+syncErrText(e);
+  syncStatus="未登入（本機模式）";refreshSyncBox()}}
+async function syncLogout(){
+ try{await syncApi("/logout","POST",{})}catch(e){}
+ syncState.token="";syncState.needsInitial=false;syncState.pendingChoice=false;
+ syncSaveState();syncAuthMsg="";syncStatus="未登入（本機模式）";
+ refreshSyncBox();toast("已登出，本機資料保留")}
+async function syncDeleteAccount(){
+ if(!await modalConfirm("刪除帳號與雲端同步資料？本機清單保留。"))return;
+ if(!await modalConfirm("再次確認：刪除後無法復原，確定刪除帳號？"))return;
+ syncSetStatus("刪除中…");
+ try{const r=await syncApi("/account","DELETE");
+  if(r.status===401){syncAuthExpired();return}
+  if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
+  syncState.token="";syncState.needsInitial=false;syncState.pendingChoice=false;
+  syncState.cloudUpdatedAt=0;syncState.lastSyncAt=0;syncSaveState();
+  syncStatus="未登入（本機模式）";refreshSyncBox();
+  toast("帳號與雲端資料已刪除，本機清單保留");
+ }catch(e){syncSetStatus("同步失敗，稍後自動重試");toast("刪除失敗："+syncErrText(e))}}
+function syncBoxHtml(){
+ const intro=introHtml("帳號同步說明","自建帳號：另一台裝置或 App 登入同一帳號，即共享自選股、追蹤清單、指數選擇、警示、基本面清單與相關設定，雙邊都可編輯，改完自動同步、衝突以最後修改為準。庫存損益預設不同步，開啟下方開關才同步（關閉時上傳不含庫存、下載不覆蓋本機庫存）。密碼請勿與銀行／證券共用；沒登入維持本機模式。帳號同步目前僅 HTML/App 版，私人版／公開版不接。大字版與 ETF 篩選搜尋狀態屬裝置專屬，不同步；行情快取不同步。");
+ if(!syncState.token)return`${intro}
+  <div class="formrow"><label class="f">帳號<input type="text" id="syncUser" value="${esc(syncState.username||"")}" placeholder="3–32 字元英數／底線／點／連字號" autocomplete="username"></label>
+  <label class="f">密碼<input type="password" id="syncPass" placeholder="至少 6 字元" autocomplete="current-password"></label></div>
+  <div class="formrow"><button class="btn primary" id="syncLogin">登入</button><button class="btn" id="syncRegister">註冊新帳號</button><span class="small dim" id="syncStatus">${esc(syncStatus)}</span></div>
+  ${syncAuthMsg?`<div class="small" style="color:var(--bad)">${esc(syncAuthMsg)}</div>`:""}`;
+ return`${intro}
+  <div class="formrow" style="align-items:center"><span>帳號：<b>${esc(syncState.username)}</b></span><span class="small dim" id="syncStatus">${esc(syncStatus)}</span><span class="small dim" id="syncLastTime">${esc(syncLastSyncText())}</span></div>
+  <label class="f" style="flex-direction:row;align-items:center;gap:.4rem"><input type="checkbox" id="syncHoldings" ${syncState.syncHoldings?"checked":""} style="width:1.2rem;height:1.2rem"> 同步庫存損益（預設關；開啟後庫存會上傳雲端）</label>
+  <div class="formrow"><button class="btn primary" id="syncNow">立即同步</button><button class="btn" id="syncLogout">登出</button></div>
+  <details class="intro"><summary><span class="introtitle">進階／危險區</span></summary><div class="introbody">
+  <p>刪除帳號會刪除雲端帳號與雲端同步資料，無法復原；本機清單保留。</p>
+  <button class="btn syncdanger" id="syncDelete">刪除帳號與雲端資料</button></div></details>`}
+function wireSyncBox(){
+ const login=$("#syncLogin"),reg=$("#syncRegister"),pass=$("#syncPass");
+ if(login)login.onclick=()=>syncAuth("login");
+ if(reg)reg.onclick=()=>syncAuth("register");
+ if(pass)pass.addEventListener("keydown",e=>{if(e.key==="Enter")syncAuth("login")});
+ const now=$("#syncNow");if(now)now.onclick=()=>syncCheck(true);
+ const out=$("#syncLogout");if(out)out.onclick=()=>syncLogout();
+ const del=$("#syncDelete");if(del)del.onclick=()=>syncDeleteAccount();
+ const hold=$("#syncHoldings");
+ if(hold)hold.onchange=()=>{syncState.syncHoldings=hold.checked;syncSaveState();
+  syncLastBlobStr=syncBlobStr();
+  syncState.localUpdatedAt=Math.max(Date.now(),syncState.localUpdatedAt+1);syncSaveState();
+  toast(hold.checked?"已開啟同步庫存損益":"已關閉同步庫存損益（上傳不含庫存）");
+  if(syncState.token&&!syncState.pendingChoice&&!syncState.needsInitial)scheduleSyncUpload(500)}}
+function refreshSyncBox(){const el=$("#syncBox");if(!el)return;
+ el.innerHTML=syncBoxHtml();wireSyncBox()}
+function syncInit(){
+ if(syncState.token)setTimeout(()=>syncCheck(),800);
+ setInterval(()=>{if(syncState.token&&!document.hidden)syncCheck()},60000);
+ document.addEventListener("visibilitychange",()=>{
+  if(!document.hidden&&syncState.token)syncCheck()})}
+
 const inFav=code=>store.favorites.some(f=>f.code===code);
 function addFav(code,name){if(inFav(code)){toast(code+" 已在自選股");return}if(store.favorites.length>=100){toast("自選股上限 100 檔");return}store.favorites.push({code,name});save();toast(`已加入自選股 ${code} ${name}`);refreshFavButtons()}
 function favBtn(code,name){const has=inFav(code);return `<button class="btn sm favbtn" data-fav="${esc(code)}" data-name="${esc(name)}" ${has?"disabled":""}>${has?"已在自選股":"加入自選股"}</button>`}
@@ -1399,7 +1687,7 @@ function computeViewport(){
   de.style.fontSize=fontPx.toFixed(2)+"px";
   de.style.setProperty("--cols",cols);
   de.style.setProperty("--favcols",favCols);
-  $("#foot").innerHTML=`股市看盤 HTML版｜資料存本機瀏覽器，不與私人完整版伺服器自動同步｜自動偵測：${label} ${w}×${h}｜${cols} 欄｜字體 ${fontPx.toFixed(1)}px${store.settings.big?"（大字版）":""}｜行情來源：東方財富指數、鉅亨即時、MIS／Yahoo relay 備援、FinMind 盤後；盤中較舊來源不覆蓋較新今日報價、來源失敗保留今日報價標延遲、只有前一日資料標快照·非即時；ETF 鉅亨無價自動 MIS／Yahoo 補價`;
+  $("#foot").innerHTML=`股市看盤 HTML版｜資料存本機瀏覽器，帳號同步僅 HTML/App 版、不與私人完整版伺服器自動同步｜自動偵測：${label} ${w}×${h}｜${cols} 欄｜字體 ${fontPx.toFixed(1)}px${store.settings.big?"（大字版）":""}｜行情來源：東方財富指數、鉅亨即時、MIS／Yahoo relay 備援、FinMind 盤後；盤中較舊來源不覆蓋較新今日報價、來源失敗保留今日報價標延遲、只有前一日資料標快照·非即時；ETF 鉅亨無價自動 MIS／Yahoo 補價`;
   if(changed){
     requestAnimationFrame(()=>{chartRegistry.forEach((a,c)=>{if(c.isConnected)drawChart(c,a.bars,a.opts);else chartRegistry.delete(c)})});
     if(vpReady)toast(`已自動切換版面：${label} ${w}×${h}・${cols} 欄`);
@@ -1670,7 +1958,7 @@ async function render(){syncHistory();const si=$("#search");
    "smart/alerts":viewAlerts,"smart/screening":viewScreening,"smart/backtest":viewBacktest,"smart/ai":viewAi,
    "portfolio/holdings":viewHoldings,"daytrade/calc":viewDaytrade};
   try{await (views[key]||viewOverview)()}catch(e){$("#view").innerHTML=`<div class="card">載入失敗：${esc(e.message)}<br><span class="dim">請檢查網路後按重新整理；離線時仍可看本機清單與庫存。</span></div>`}}
-const localNotice=introHtml("HTML版說明","HTML 版：自選股／追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>，不與私人完整版伺服器自動同步。搬移請用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按最上方「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按最上方「規格包／寄好友」下載或寄送。固定列右側的 3秒／5秒套用到所有即時頁面。");
+const localNotice=introHtml("HTML版說明","HTML 版：自選股／追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；在「追蹤」頁登入帳號同步（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按最上方「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按最上方「規格包／寄好友」下載或寄送。固定列右側的 3秒／5秒套用到所有即時頁面。");
 function quoteCells(q){if(!q)return`<span class="dim">--</span>`;
   return`<span class="num ${cls(q.change)}"><b>${fmt(q.price)}</b> ${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>`}
 /* ---------- 總覽 ---------- */
@@ -2023,6 +2311,7 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
        <div style="display:flex;flex-direction:column;gap:.25rem">
        ${favBtn(it.code,it.name)}<button class="btn sm" data-remove-track="${li}:${esc(it.code)}">移除</button></div></div>`}).join("")}</div>`
        :`<div class="card dim">此清單是空的，按「＋加入個股」搜尋加入。</div>`}</section>`).join("")}
+   <section class="funcblock"><h3>帳號同步（HTML/App 版）</h3><div id="syncBox">${syncBoxHtml()}</div></section>
    <section class="funcblock"><h3>匯出／匯入代碼（兩版搬移）</h3><div class="card">
      ${introHtml("匯出／匯入說明","代碼包含自選股、追蹤清單、自選國際指數與設定；預設不含庫存，勾選下方選項才包含庫存。含庫存的代碼等於公開持股，分享前請想清楚。")}
      <label class="f" style="flex-direction:row;align-items:center;gap:.4rem"><input type="checkbox" id="expHold" style="width:1.2rem;height:1.2rem"> 匯出包含庫存</label>
@@ -2030,6 +2319,7 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
      <textarea id="expText" rows="4" style="width:100%" placeholder="匯出代碼會出現在這裡；匯入時把代碼貼到這裡"></textarea>
      <div class="formrow"><button class="btn" id="impMerge">匯入（合併）</button><button class="btn" id="impOverwrite">匯入（覆蓋）</button></div>
      ${introHtml("匯入相容說明","舊代碼（無 favorites）覆蓋匯入時不會誤刪現有自選股。")}</div></section>`;
+  wireSyncBox();
   $("#addList").onclick=()=>{const n=$("#newListName").value.trim()||`清單${store.tracking.length+1}`;
     store.tracking.push({id:"t"+Date.now(),name:n,items:[]});save();render()};
   $$("[data-del-list]").forEach(b=>b.onclick=async()=>{if(await modalConfirm("刪除此追蹤清單？")){store.tracking.splice(+b.dataset.delList,1);save();render()}});
@@ -3520,7 +3810,7 @@ function buildSpecMd(){
 "",
 "## 專案定位",
 "- 台股為主的看盤工具，單一 HTML 檔即可開啟（介面可離線開，行情需連網抓取）。",
-"- 自選股／追蹤／基本面清單與查詢歷史／庫存存在使用者這台裝置的瀏覽器，不與伺服器自動同步。",
+"- 自選股／追蹤／基本面清單與查詢歷史／庫存存在使用者這台裝置的瀏覽器；帳號同步目前僅 HTML/App 版（私人版／公開版不接），登入自建帳號後另一台裝置/App 登入同帳號即可共享清單、雙邊編輯。",
 "- 搬移資料用「追蹤」頁的匯出／匯入代碼；整份程式可按最上方「匯出HTML檔」存成單一檔案帶去別台裝置。",
 "- 本工具僅供看盤與試算參考，不是投資建議；抓不到的資料誠實標示無資料或最後收盤，不編造即時數字。",
 "",
@@ -3567,6 +3857,11 @@ function buildSpecMd(){
 "- ETF 規模／費用／殖利率／國家分布為快照資料，須標示抓取日期，不假裝即時。",
 "- 「連線診斷」頁逐項實測各來源連線狀態，被擋來源自動備援並標示。",
 "- 自選警示只在本頁開啟時依刷新間隔檢查，無法在關閉頁面時背景通知。",
+"",
+"## 帳號同步（僅 HTML/App 版）",
+"- 「追蹤」頁匯出／匯入區塊旁有「帳號同步」框線區塊（藍色輸入框、說明縮排）：未登入可註冊自建帳號（3–32 字元英數／底線／點／連字號）或登入（密碼至少 6 字元，勿與銀行／證券共用）；沒登入維持本機模式。已登入顯示帳號、同步狀態與最後同步時間、「立即同步」「登出」，進階／危險區可刪除帳號與雲端資料（二次確認，本機清單保留）。",
+"- 同步範圍：自選股、追蹤清單、指數選擇、警示、基本面清單與查詢歷史、相關設定（深淺色、刷新間隔、籌碼／配息顯示天數等）；庫存損益預設不同步，開關開啟才同步，關閉時上傳不含庫存、下載不覆蓋本機庫存。大字版與 ETF 篩選搜尋狀態屬裝置專屬不同步，行情快取不同步。密碼不存明文，登入憑證存本機獨立位置、不混入匯出碼。",
+"- 同步行為：本機變更後約 2 秒自動上傳；開啟頁面、回前景、每 60 秒檢查雲端，雲端較新自動下載套用並提示，衝突以最後修改為準。首次登入雲端與本機清單不同時，先讓使用者選下載雲端覆蓋本機或上傳本機覆蓋雲端，選前不自動覆蓋任一邊。網路或伺服器失敗誠實顯示同步失敗並稍後自動重試，不擋本機使用；登入失效回到未登入狀態。後端為自建帳號服務（Cloudflare Worker+KV），App 與 HTML 版共用同一帳號與資料。",
 "",
 "## 規格包功能（每個專案都要有）",
 "- 最上方有「規格包／寄好友」按鈕，開啟面板可：下載規格包（.md 檔）、複製規格文字、輸入好友 email 用郵件寄送（預填主旨與內文，規格包檔案由寄送者手動附加）。",
@@ -3658,7 +3953,7 @@ function initHeader(){
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     toast("已匯出單一 HTML 檔，傳到別台裝置用瀏覽器開啟，會自動偵測尺寸調整版面")}}
 /* 換掉 confirm/prompt 的舊呼叫（沙盒與部分手機瀏覽器不支援） */
-computeViewport();initHeader();initSearch();if(!initHistory())render();
+computeViewport();initHeader();initSearch();syncInit();if(!initHistory())render();
 </script>
 
 
