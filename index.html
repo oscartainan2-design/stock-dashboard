@@ -94,6 +94,17 @@ canvas.chart{width:100%;display:block;background:var(--panel);border:1px solid v
 canvas.chart:active{cursor:grabbing}
 .chartwrap{position:relative}
 .chartlatest{position:absolute;top:.45rem;left:.45rem;z-index:2;border:1px solid var(--accent);background:var(--panel2);color:var(--ink);border-radius:999px;padding:.3rem .85rem;font-weight:700;min-height:2.2rem}
+.charttools{display:flex;flex-wrap:wrap;gap:.3rem;align-items:center;margin:.45rem 0}
+.charttools button{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:999px;padding:.28rem .7rem;min-height:2.3rem;font-weight:700;font-size:.88rem}
+.charttools button.on{background:var(--accent);color:#111;border-color:var(--accent)}
+.charttools button.lockon{background:var(--warn);color:#111;border-color:var(--warn)}
+.charttools button:disabled{opacity:.45}
+.charttools .ctsep{width:1px;align-self:stretch;background:var(--line);margin:.15rem .1rem}
+.charttools .ctlabel{font-size:.82rem;color:var(--dim);font-weight:800}
+.chartlockbadge{position:absolute;top:.45rem;right:.45rem;z-index:2;background:var(--warn);color:#111;border-radius:999px;padding:.3rem .8rem;font-weight:800;min-height:2.2rem;display:flex;align-items:center;font-size:.88rem}
+.chartlockbadge[hidden]{display:none}
+.drawinfo{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:.45rem .6rem;margin-top:.45rem;line-height:1.55;min-height:2.4em}
+.shotimg{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
 .periods{display:flex;gap:.3rem;flex-wrap:wrap;margin:.5rem 0}.periods button{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:.25rem .7rem;min-height:2rem}
 .periods button.on{background:var(--accent);color:#111;font-weight:700;border-color:var(--accent)}
 .bar{height:.55rem;background:var(--chip);border-radius:99px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--accent)}
@@ -2456,18 +2467,21 @@ function chartClampView(st){const len=st.bars.length;if(!len)return;
   st.count=Math.max(Math.min(Math.round(st.count),len),Math.min(10,len));
   const over=Math.floor(st.count*.25);
   st.end=Math.max(st.count-over,Math.min(len+over,st.end))}
-function resetChartView(canvas){const st=canvas._chart;if(!st)return;
+function resetChartView(canvas){const st=canvas._chart;if(!st||st.locked)return;
   st.end=st.bars.length;st.count=st.defCount;st.yLocked=false;st.yAnim=null;st.yDisp=null;renderChart(canvas)}
 function drawChart(canvas,bars,opts={}){chartRegistry.set(canvas,{bars,opts});
   let st=canvas._chart;
   if(!st||st.bars!==bars){const def=Math.min(opts.count||160,Math.max(bars.length,1));
     st=canvas._chart={bars,opts,end:bars.length,count:def,defCount:def,crossFrac:null,yDisp:null,yLocked:false,yAnim:null,
-      pointers:new Map(),mode:"",ma:null,macdArr:null,geom:null};
+      pointers:new Map(),mode:"",ma:null,macdArr:null,geom:null,
+      locked:false,tool:null,draft:null,drawings:[],selId:null,drawKey:undefined,infoText:"",legendText:""};
     if(bars.length){st.ma={};[5,10,20,60].forEach(n=>st.ma[n]=maArr(bars,n));
       const closes=bars.map(b=>b.c),e12=emaArr(closes,12),e26=emaArr(closes,26);
       const dif=closes.map((_,i)=>e12[i]-e26[i]),dea=emaArr(dif,9);
       st.macdArr={dif,dea,hist:dif.map((v,i)=>(v-dea[i])*2)}}}
-  st.opts=opts;bindChartGestures(canvas);renderChart(canvas)}
+  st.opts=opts;
+  if(opts.drawKey!==st.drawKey){st.drawKey=opts.drawKey||null;st.selId=null;st.draft=null;st.tool=null;hydrateDrawings(st)}
+  bindChartGestures(canvas);renderChart(canvas)}
 function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opts}=st;
   const dpr=window.devicePixelRatio||1;
   const W=canvas.clientWidth||600,H=opts.height||VP.chartH||400;
@@ -2480,7 +2494,7 @@ function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opt
   const latestBtn=canvas.parentElement?canvas.parentElement.querySelector(".chartlatest"):null;
   if(!bars.length){ctx.fillStyle=col("--dim");ctx.font="15px sans-serif";
     ctx.fillText("無圖表資料（來源被擋或尚無資料，不編造）",16,40);
-    if(latestBtn)latestBtn.hidden=true;st.geom=null;return}
+    if(latestBtn)latestBtn.hidden=true;st.geom=null;st.infoText="無圖表資料，無法定位/畫線/截圖";syncChartTools(canvas);return}
   chartClampView(st);
   /* 分數平移：startI 可為小數，K棒連續滑動，不以整數根吸附（吸附＋重算Y軸是晃動主因） */
   const endF=st.end,startI=endF-st.count;
@@ -2508,7 +2522,7 @@ function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opt
   const{hi,lo}=disp;
   const x=abs=>padL+plotW*(st.count===1?.5:(abs-startI)/(st.count-1));
   const y=v=>padT+priceH*(1-(v-lo)/(hi-lo));
-  st.geom={W,H,padL,padR,plotW,startI,endI:endF};
+  st.geom={W,H,padL,padR,plotW,startI,endI:endF,padT,priceH,hi,lo};
   ctx.font="11px sans-serif";ctx.fillStyle=col("--dim");
   for(let g=0;g<=4;g++){const v=lo+(hi-lo)*g/4,yy=y(v);ctx.strokeStyle=col("--line");ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();
     ctx.fillText(fmt(v,v>1000?0:2),W-padR+6,yy+4)}
@@ -2527,6 +2541,9 @@ function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opt
     for(let abs=from;abs<to;abs++){const v=st.ma[n][abs];if(v==null)continue;
       if(!started){ctx.moveTo(x(abs),y(v));started=true}else ctx.lineTo(x(abs),y(v))}ctx.stroke()});
   ctx.restore();
+  /* 畫線工具物件＋草稿（座標綁K棒索引/價格，平移縮放跟隨移動） */
+  st.drawings.forEach(d=>drawOneDrawing(ctx,st,d,x,y,col,d.id===st.selId,false));
+  if(st.draft)drawOneDrawing(ctx,st,st.draft,x,y,col,true,true);
   if(opts.refLine!=null){ctx.fillStyle=col("--warn");
     ctx.fillText("參考 "+fmt(opts.refLine,opts.refLine>1000?0:2),padL+4,Math.max(padT+11,Math.min(padT+priceH-3,y(opts.refLine)-4)))}
   ctx.save();ctx.beginPath();ctx.rect(padL,padT+priceH,plotW,volH);ctx.clip();
@@ -2550,9 +2567,10 @@ function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opt
   const lastIdx=Math.max(0,Math.min(bars.length-1,Math.round(endF)-1));
   ctx.textAlign="left";ctx.fillText(dateTxt(bars[firstIdx]),padL,H-4);
   ctx.textAlign="right";ctx.fillText(dateTxt(bars[lastIdx]),W-padR,H-4);ctx.textAlign="left";
-  const showLegend=abs=>{const b=bars[abs];if(!b||!legend)return;
+  const showLegend=abs=>{const b=bars[abs];if(!b)return;
     const maTxt=[5,10,20,60].map(n=>`MA${n} ${fmt(st.ma[n][abs])}`).join("｜");
-    legend.innerHTML=`<span class="num">${dateTxt(b)} 開 ${fmt(b.o)} 高 ${fmt(b.h)} 低 ${fmt(b.l)} 收 <b class="${cls(b.c-b.o)}">${fmt(b.c)}</b> 量 ${fmtInt(b.v)}</span><br><span class="tiny dim">${maTxt}</span>`};
+    st.legendText=`${dateTxt(b)} 開 ${fmt(b.o)} 高 ${fmt(b.h)} 低 ${fmt(b.l)} 收 ${fmt(b.c)} 量 ${fmtInt(b.v)}｜${maTxt}`;
+    if(legend)legend.innerHTML=`<span class="num">${dateTxt(b)} 開 ${fmt(b.o)} 高 ${fmt(b.h)} 低 ${fmt(b.l)} 收 <b class="${cls(b.c-b.o)}">${fmt(b.c)}</b> 量 ${fmtInt(b.v)}</span><br><span class="tiny dim">${maTxt}</span>`};
   /* 固定十字線：畫面位置不動，拖曳時K棒滑過十字線，數值即時跟著變 */
   if(st.crossFrac!=null){const xx=padL+st.crossFrac*plotW;
     const idx=Math.max(0,Math.min(bars.length-1,Math.round(startI+st.crossFrac*(st.count-1))));
@@ -2570,7 +2588,221 @@ function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opt
     ctx.textAlign="left";
     showLegend(idx)}
   else showLegend(lastIdx);
-  if(latestBtn)latestBtn.hidden=!(Math.abs(st.end-bars.length)>.01||st.count!==st.defCount)}
+  if(latestBtn)latestBtn.hidden=st.locked||!(Math.abs(st.end-bars.length)>.01||st.count!==st.defCount);
+  st.infoText=chartInfoText(st);
+  syncChartTools(canvas)}
+
+/* ---------- 畫線工具：定位鎖定/Fibonacci回撤/趨勢線/水平線/測量/截圖 ----------
+   定位：鎖定後K線不平移/不縮放、Y軸範圍一併凍結，再按解除。
+   選工具自動定位；以十字線交叉點（該根收盤價）為起點，拖曳拉出第二點、放開完成；
+   無十字線時直接按住拖曳定起點。物件座標綁K棒時間+價格，平移/縮放跟隨；
+   依標的+週期存本機（獨立 key，不進帳號同步），切換回來還在。
+   輕點已畫物件選取，可刪除選取/清除全部。 */
+const DRAW_LS_KEY="guShiKanPanDrawV1";
+const FIB_LEVELS=[0,.236,.382,.5,.618,.786,1];
+const FIB_COLORS=["#f6465d","#ff8a3d","#f0b90b","#0ecb81","#4da3ff","#b26bff","#9fb2c8"];
+const TOOL_NAMES={fib:"Fibonacci回撤",trend:"趨勢線",hline:"水平線",measure:"測量"};
+const fmtP=v=>fmt(v,Math.abs(v)>=10000?0:2);
+const fibPct=lv=>{const v=lv*100;return(Number.isInteger(v)?v:v.toFixed(1))+"%"};
+const pctOf=(a,b)=>a?(b-a)/Math.abs(a)*100:null;
+function drawLoad(key){if(!key)return[];try{const m=JSON.parse(localStorage.getItem(DRAW_LS_KEY)||"{}");
+  return(Array.isArray(m[key])?m[key]:[]).filter(d=>d&&TOOL_NAMES[d.type]&&d.a&&d.b)}catch(e){return[]}}
+function drawSave(st){if(!st.drawKey)return;try{const m=JSON.parse(localStorage.getItem(DRAW_LS_KEY)||"{}");
+    if(st.drawings.length)m[st.drawKey]=st.drawings.map(d=>({id:d.id,type:d.type,
+      a:{t:d.a.t,p:d.a.p,fe:st.bars.length-1-d.a.i},b:{t:d.b.t,p:d.b.p,fe:st.bars.length-1-d.b.i}}));
+    else delete m[st.drawKey];
+    localStorage.setItem(DRAW_LS_KEY,JSON.stringify(m))}catch(e){toast("畫線儲存失敗："+e.message)}}
+function resolveDrawIdx(bars,pt){if(!bars.length)return 0;
+  if(pt.t>=bars[0].t&&pt.t<=bars[bars.length-1].t){let lo=0,hi=bars.length-1;
+    while(lo<hi){const mid=(lo+hi)>>1;if(bars[mid].t<pt.t)lo=mid+1;else hi=mid}
+    if(lo>0&&Math.abs(bars[lo-1].t-pt.t)<Math.abs(bars[lo].t-pt.t))return lo-1;return lo}
+  const fe=Number.isFinite(pt.fe)?pt.fe:0;
+  return Math.max(0,Math.min(bars.length-1,bars.length-1-fe))}
+function hydrateDrawings(st){st.drawings=drawLoad(st.drawKey).map(d=>({
+  id:d.id||("d"+Math.random().toString(36).slice(2,9)),type:d.type,
+  a:{i:resolveDrawIdx(st.bars,d.a),t:d.a.t,p:d.a.p},
+  b:{i:resolveDrawIdx(st.bars,d.b),t:d.b.t,p:d.b.p}}))}
+function chartPointAt(st,px,py){const g=st.geom,bars=st.bars;
+  const i=Math.max(0,Math.min(bars.length-1,
+    Math.round(g.startI+((px-g.padL)/g.plotW)*(st.count-1))));
+  const cy=Math.max(g.padT,Math.min(g.padT+g.priceH,py));
+  const p=g.lo+(g.hi-g.lo)*(1-(cy-g.padT)/g.priceH);
+  return{i,t:bars[i].t,p}}
+function crossPoint(st){if(st.crossFrac==null||!st.geom)return null;
+  const idx=Math.max(0,Math.min(st.bars.length-1,
+    Math.round(st.geom.startI+st.crossFrac*(st.count-1))));
+  const b=st.bars[idx];return{i:idx,t:b.t,p:b.c}}
+function fibPrice(d,lv){return d.b.p-(d.b.p-d.a.p)*lv}
+function drawingInfo(st,d){const dateTxt=t=>st.opts.daily?tpDate(t):tpTime(t);
+  const barsN=Math.abs(d.b.i-d.a.i),diff=d.b.p-d.a.p,pct=pctOf(d.a.p,d.b.p);
+  const dd=Math.abs(d.b.t-d.a.t)/86400;
+  const spanTxt=dd>=1?fmt(dd,1)+"天":fmt(dd*24,1)+"小時";
+  if(d.type==="fib")return`Fibonacci回撤 ${dateTxt(d.a.t)} ${fmtP(d.a.p)} → ${dateTxt(d.b.t)} ${fmtP(d.b.p)}｜`+
+    FIB_LEVELS.map(lv=>`${fibPct(lv)} ${fmtP(fibPrice(d,lv))}`).join("｜");
+  if(d.type==="trend")return`趨勢線 ${dateTxt(d.a.t)} ${fmtP(d.a.p)} → ${dateTxt(d.b.t)} ${fmtP(d.b.p)}｜漲跌 ${signed(diff)}（${signed(pct)}%）｜${barsN}根｜${spanTxt}`;
+  if(d.type==="hline"){const last=st.bars[st.bars.length-1]?.c;
+    return`水平線 ${fmtP(d.a.p)}｜距現價 ${signed(pctOf(last,d.a.p))}%（現價 ${fmtP(last)}）`}
+  return`測量 ${dateTxt(d.a.t)} ${fmtP(d.a.p)} → ${dateTxt(d.b.t)} ${fmtP(d.b.p)}｜價差 ${signed(diff)}（${signed(pct)}%）｜${barsN}根｜${spanTxt}`}
+function chartInfoText(st){const sel=st.drawings.find(d=>d.id===st.selId);
+  if(st.draft&&st.tool){const name=TOOL_NAMES[st.tool];
+    if(st.draft.awaiting)return`${name}：起點已定在十字線交叉處（${fmtP(st.draft.a.p)}），在圖上按住拖曳拉出第二點，放開完成`;
+    return drawingInfo(st,st.draft)+"（放開完成）"}
+  if(st.tool)return`${TOOL_NAMES[st.tool]}：先輕點圖表放十字線定起點，或直接在圖上按住拖曳拉出`;
+  if(sel)return drawingInfo(st,sel)+"｜已選取，可按「刪除選取」移除";
+  if(st.locked)return`已定位鎖定，K線不平移/不縮放。選 Fibonacci／趨勢線／水平線／測量，從十字線交叉點拖曳拉出`+
+    (st.drawings.length?`｜已有 ${st.drawings.length} 個畫線，輕點可選取`:"｜輕點圖表可移十字線位置");
+  return st.drawings.length
+    ?`已有 ${st.drawings.length} 個畫線（輕點選取）｜輕點放十字線、拖曳移動K線，按「定位」鎖定後畫線`
+    :"輕點放十字線、拖曳移動K線到想要位置，按「定位」鎖定，再選工具畫線"}
+function drawLabel(ctx,col,text,lx,ly,color){ctx.font="bold 11px sans-serif";ctx.textAlign="left";
+  const tw=ctx.measureText(text).width+8;
+  ctx.globalAlpha=.78;ctx.fillStyle=col("--panel");ctx.fillRect(lx,ly-12,tw,15);ctx.globalAlpha=1;
+  ctx.fillStyle=color;ctx.fillText(text,lx+4,ly)}
+function drawOneDrawing(ctx,st,d,x,y,col,selected,isDraft){const g=st.geom;if(!g)return;
+  const ax=x(d.a.i),ay=y(d.a.p),bx=x(d.b.i),by=y(d.b.p);
+  ctx.save();ctx.beginPath();ctx.rect(g.padL,g.padT,g.plotW,g.priceH);ctx.clip();
+  if(isDraft)ctx.setLineDash([6,4]);
+  const dot=(cx,cy,color)=>{ctx.setLineDash([]);ctx.beginPath();ctx.arc(cx,cy,selected?5:4,0,Math.PI*2);
+    ctx.fillStyle=col("--panel");ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();
+    if(isDraft)ctx.setLineDash([6,4])};
+  if(d.type==="fib"){const x0=Math.min(ax,bx);
+    ctx.strokeStyle=col("--dim");ctx.lineWidth=1;ctx.setLineDash([4,4]);
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+    ctx.setLineDash(isDraft?[6,4]:[]);
+    FIB_LEVELS.forEach((lv,k)=>{const p=fibPrice(d,lv),yy=y(p);
+      ctx.strokeStyle=FIB_COLORS[k];ctx.lineWidth=selected?2.4:1.4;
+      ctx.beginPath();ctx.moveTo(x0,yy);ctx.lineTo(g.padL+g.plotW,yy);ctx.stroke();
+      drawLabel(ctx,col,`${fibPct(lv)} ${fmtP(p)}`,
+        Math.max(g.padL+2,x0+2),Math.max(g.padT+12,yy-3),FIB_COLORS[k])});
+    dot(ax,ay,FIB_COLORS[6]);dot(bx,by,FIB_COLORS[0])}
+  else if(d.type==="hline"){ctx.strokeStyle="#4da3ff";ctx.lineWidth=selected?2.6:1.6;
+    ctx.beginPath();ctx.moveTo(g.padL,ay);ctx.lineTo(g.padL+g.plotW,ay);ctx.stroke();
+    const last=st.bars[st.bars.length-1]?.c;
+    drawLabel(ctx,col,`水平 ${fmtP(d.a.p)}（距現價 ${signed(pctOf(last,d.a.p))}%）`,
+      g.padL+4,Math.max(g.padT+12,ay-4),"#4da3ff");dot(ax,ay,"#4da3ff")}
+  else{const color=d.type==="measure"?col("--warn"):"#b26bff";
+    if(d.type==="measure"){ctx.globalAlpha=.13;ctx.fillStyle=color;
+      ctx.fillRect(Math.min(ax,bx),Math.min(ay,by),Math.abs(bx-ax),Math.abs(by-ay));ctx.globalAlpha=1}
+    ctx.strokeStyle=color;ctx.lineWidth=selected?2.8:1.8;
+    ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();
+    const diff=d.b.p-d.a.p,pct=pctOf(d.a.p,d.b.p);
+    const text=d.type==="measure"
+      ?`${signed(diff)}（${signed(pct)}%）${Math.abs(d.b.i-d.a.i)}根`
+      :`${fmtP(d.a.p)} → ${fmtP(d.b.p)}（${signed(pct)}%）`;
+    ctx.font="bold 11px sans-serif";const tw=ctx.measureText(text).width+8;
+    drawLabel(ctx,col,text,
+      Math.max(g.padL+2,Math.min(g.padL+g.plotW-tw,(ax+bx)/2-tw/2)),
+      Math.max(g.padT+12,Math.min(g.padT+g.priceH-3,(ay+by)/2-6)),color);
+    dot(ax,ay,color);dot(bx,by,color)}
+  ctx.restore()}
+function hitTestDrawing(st,px,py){const g=st.geom;if(!g)return null;
+  const x=i=>g.padL+g.plotW*(st.count===1?.5:(i-g.startI)/(st.count-1));
+  const y=p=>g.padT+g.priceH*(1-(p-g.lo)/(g.hi-g.lo));
+  const segDist=(x1,y1,x2,y2)=>{const dx=x2-x1,dy=y2-y1,L2=dx*dx+dy*dy;
+    let t=L2?((px-x1)*dx+(py-y1)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+    return Math.hypot(px-(x1+t*dx),py-(y1+t*dy))};
+  for(let k=st.drawings.length-1;k>=0;k--){const d=st.drawings[k];
+    const ax=x(d.a.i),ay=y(d.a.p),bx=x(d.b.i),by=y(d.b.p);let dist=1e9;
+    if(d.type==="hline")dist=Math.abs(py-ay);
+    else if(d.type==="fib"){if(px>=Math.min(ax,bx)-8)
+      dist=Math.min(...FIB_LEVELS.map(lv=>Math.abs(py-y(fibPrice(d,lv)))))}
+    else dist=segDist(ax,ay,bx,by);
+    if(dist<=14)return d}
+  return null}
+function setChartLocked(canvas,on){const st=canvas._chart;if(!st)return;
+  st.locked=on;
+  if(on){st.yAnim=null;st.yLocked=true}
+  else{st.tool=null;st.draft=null;st.yLocked=false;
+    if(st.yDisp)st.yAnim={from:{...st.yDisp},t0:performance.now()}}
+  renderChart(canvas)}
+function syncChartTools(canvas){const st=canvas._chart;if(!st)return;
+  const block=canvas.closest(".chartblock");if(!block)return;
+  const has=st.bars.length>0;
+  const lockBtn=block.querySelector("[data-act=lock]");
+  if(lockBtn){lockBtn.textContent=st.locked?"解除定位":"定位";
+    lockBtn.classList.toggle("lockon",st.locked);
+    lockBtn.setAttribute("aria-pressed",st.locked?"true":"false");
+    lockBtn.disabled=!has;
+    lockBtn.onclick=()=>{setChartLocked(canvas,!st.locked);
+      toast(st.locked?"已定位鎖定：K線不再平移/縮放，選工具從十字線交叉點拉出":"已解除定位鎖定，可拖曳/縮放K線")}}
+  block.querySelectorAll("[data-tool]").forEach(b=>{const t=b.dataset.tool;
+    b.classList.toggle("on",st.tool===t);b.disabled=!has;
+    b.setAttribute("aria-pressed",st.tool===t?"true":"false");
+    b.onclick=()=>{if(st.tool===t){st.tool=null;st.draft=null;renderChart(canvas);return}
+      if(!st.locked)setChartLocked(canvas,true);
+      st.tool=t;st.selId=null;
+      const cp=crossPoint(st);
+      st.draft=cp?{type:t,a:cp,b:{...cp},awaiting:true}:null;
+      renderChart(canvas);
+      toast(cp?`${TOOL_NAMES[t]}：起點在十字線交叉處，拖曳拉出第二點`:`${TOOL_NAMES[t]}：按住拖曳拉出，或先輕點放十字線`)}});
+  const delBtn=block.querySelector("[data-act=del]");
+  if(delBtn){delBtn.disabled=!st.selId;
+    delBtn.onclick=()=>{st.drawings=st.drawings.filter(d=>d.id!==st.selId);
+      st.selId=null;drawSave(st);renderChart(canvas);toast("已刪除選取的畫線")}}
+  const clearBtn=block.querySelector("[data-act=clear]");
+  if(clearBtn){clearBtn.disabled=!st.drawings.length;
+    clearBtn.onclick=()=>{st.drawings=[];st.selId=null;drawSave(st);
+      renderChart(canvas);toast("已清除全部畫線")}}
+  const shotBtn=block.querySelector("[data-act=shot]");
+  if(shotBtn){shotBtn.disabled=!has;shotBtn.onclick=()=>screenshotChart(canvas)}
+  const badge=block.querySelector(".chartlockbadge");
+  if(badge)badge.hidden=!st.locked;
+  const info=block.querySelector(".drawinfo");
+  if(info&&info.textContent!==st.infoText)info.textContent=st.infoText}
+/* 截圖：標題（標的/週期）＋十字線數值＋圖表本體（含十字線/畫線）＋畫線資訊＋台北時間，
+   合成 PNG；預覽層可下載/分享（Web Share），App WebView 下載無反應時長按圖片儲存。 */
+function screenshotChart(canvas){const st=canvas._chart;
+  if(!st||!st.bars.length){toast("目前無K線資料，無法截圖");return}
+  renderChart(canvas);
+  const scale=2,W=canvas.clientWidth||600,H=canvas.clientHeight||400;
+  const title=st.opts.shotTitle||"K線圖";
+  const meas=document.createElement("canvas").getContext("2d");
+  const wrapText=(text,font,maxW)=>{meas.font=font;const out=[];let cur="";
+    for(const ch of text){if(cur&&meas.measureText(cur+ch).width>maxW){out.push(cur);cur=ch}else cur+=ch}
+    if(cur)out.push(cur);return out};
+  const wrapped=[st.legendText||"",st.infoText||""].filter(Boolean)
+    .flatMap(t=>wrapText(t,"13px sans-serif",W-24));
+  const headH=36+wrapped.length*18+6,footH=24;
+  const out=document.createElement("canvas");
+  out.width=Math.round(W*scale);out.height=Math.round((headH+H+footH)*scale);
+  const c=out.getContext("2d");c.scale(scale,scale);
+  const cs=getComputedStyle(document.documentElement);const col=n=>cs.getPropertyValue(n).trim();
+  c.fillStyle=col("--panel");c.fillRect(0,0,W,headH+H+footH);
+  c.fillStyle=col("--ink");c.font="bold 18px sans-serif";c.textAlign="left";
+  c.fillText(title,12,25);
+  c.font="13px sans-serif";c.fillStyle=col("--dim");
+  wrapped.forEach((l,i)=>c.fillText(l,12,50+i*18));
+  c.drawImage(canvas,0,headH,W,H);
+  c.fillStyle=col("--dim");c.font="12px sans-serif";
+  const now=taipeiNow();
+  c.fillText(`股市看盤｜台北 ${now.date} ${now.time}${st.locked?"｜已定位鎖定":""}`,12,headH+H+16);
+  out.toBlob(blob=>{if(!blob){toast("截圖產生失敗，請再試一次");return}
+    showShotPreview(blob,st)},"image/png")}
+function showShotPreview(blob,st){closeMenuLayers();
+  const url=URL.createObjectURL(blob);
+  const fname=`kline-${st.opts.shotFile||"chart"}-${taipeiNow().date}.png`;
+  const wrap=document.createElement("div");wrap.className="specoverlay";
+  wrap.innerHTML=`<div class="specpanel" role="dialog" aria-modal="true" aria-label="K線截圖">
+    <h2>K線截圖</h2><img class="shotimg" src="${url}" alt="K線圖截圖預覽">
+    <p class="small dim">下載無反應時（App 內常見），請用「分享圖片」存到相簿，或長按上方圖片儲存。</p>
+    <div class="specbtns"><button class="btn primary" id="shotDownload">下載圖片</button>
+    <button class="btn" id="shotShare">分享圖片</button>
+    <button class="btn" id="shotClose">關閉</button></div></div>`;
+  document.body.appendChild(wrap);
+  const layer=pushLayer(()=>{wrap.remove();URL.revokeObjectURL(url)});
+  const close=()=>{popLayer(layer);wrap.remove();URL.revokeObjectURL(url)};
+  wrap.querySelector("#shotClose").onclick=close;
+  wrap.addEventListener("click",e=>{if(e.target===wrap)close()});
+  wrap.querySelector("#shotDownload").onclick=()=>{const a=document.createElement("a");
+    a.href=url;a.download=fname;document.body.appendChild(a);a.click();a.remove();
+    toast("已送出下載；若無反應請用分享或長按圖片儲存")};
+  wrap.querySelector("#shotShare").onclick=async()=>{
+    const file=new File([blob],fname,{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      try{await navigator.share({files:[file],title:st.opts.shotTitle||"K線截圖"})}
+      catch(e){if(e.name!=="AbortError")toast("分享失敗："+e.message)}
+    }else toast("此裝置/瀏覽器不支援分享圖片，請用下載或長按圖片儲存")}}
+
 function bindChartGestures(canvas){if(canvas._chartBound)return;canvas._chartBound=true;
   canvas.oncontextmenu=e=>e.preventDefault();
   const pos=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
@@ -2581,9 +2813,10 @@ function bindChartGestures(canvas){if(canvas._chartBound)return;canvas._chartBou
   const zoomAt=(st,px,newCount,centerAbs)=>{const g=st.geom;st.count=newCount;chartClampView(st);
     const frac=Math.max(0,Math.min(1,(px-g.padL)/g.plotW));
     st.end=centerAbs+(1-frac)*(st.count-1)+1;chartClampView(st);renderChart(canvas)};
-  /* Y軸鎖定：手勢開始鎖定目前範圍，過程中不重算；結束平滑調整到新範圍 */
+  /* Y軸鎖定：手勢開始鎖定目前範圍，過程中不重算；結束平滑調整到新範圍。
+     定位鎖定中 Y 軸一併凍結，不解鎖、不動畫，K線完全不動。 */
   const lockY=st=>{st.yAnim=null;st.yLocked=true};
-  const unlockY=st=>{if(!st.yLocked)return;st.yLocked=false;
+  const unlockY=st=>{if(st.locked)return;if(!st.yLocked)return;st.yLocked=false;
     if(st.yDisp)st.yAnim={from:{...st.yDisp},t0:performance.now()};renderChart(canvas)};
   let downAt=0,downPos=null,lastPos=null,longTimer=null,pinch=null,wheelTimer=null;
   const clearLong=()=>{if(longTimer){clearTimeout(longTimer);longTimer=null}};
@@ -2591,15 +2824,24 @@ function bindChartGestures(canvas){if(canvas._chartBound)return;canvas._chartBou
     e.preventDefault();e.stopPropagation();
     try{canvas.setPointerCapture(e.pointerId)}catch(err){}
     const p=pos(e);st.pointers.set(e.pointerId,p);lockY(st);
-    if(st.pointers.size===2){clearLong();const ps=[...st.pointers.values()];
+    if(st.pointers.size===2){clearLong();
+      if(st.locked||st.tool){st.mode="wait";return} /* 定位/畫線中不捏合縮放 */
+      const ps=[...st.pointers.values()];
       pinch={dist:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y)||1,count:st.count,
         centerAbs:absAt(st,(ps[0].x+ps[1].x)/2)};
       st.mode="pinch";return}
     if(st.pointers.size>2)return;
-    downAt=Date.now();downPos=p;lastPos=p;st.mode="maybe";
-    /* 長按：十字線出現/移到該位置，之後拖曳移動K線（十字線固定） */
+    downAt=Date.now();downPos=p;lastPos=p;
+    /* 畫線模式：起點為十字線交叉處（選工具時已定）或本次按下處，拖曳拉第二點 */
+    if(st.tool&&st.geom){st.mode="draw";const pt=chartPointAt(st,p.x,p.y);
+      if(!st.draft)st.draft={type:st.tool,a:pt,b:{...pt}};
+      else{st.draft.awaiting=false;
+        if(st.tool==="hline"){st.draft.a=pt;st.draft.b={...pt}}else st.draft.b=pt}
+      renderChart(canvas);return}
+    st.mode="maybe";
+    /* 長按：十字線出現/移到該位置，之後拖曳移動K線（十字線固定）；定位中長按只移十字線 */
     if(e.pointerType!=="mouse"){clearLong();longTimer=setTimeout(()=>{longTimer=null;
-      if(st.mode==="maybe"&&st.pointers.size===1){st.mode="pan";
+      if(st.mode==="maybe"&&st.pointers.size===1){st.mode=st.locked?"wait":"pan";
         st.crossFrac=fracAt(st,downPos.x);renderChart(canvas)}},450)}});
   canvas.addEventListener("pointermove",e=>{const st=canvas._chart;if(!st||!st.bars.length||!st.geom)return;
     if(!st.pointers.has(e.pointerId))return;
@@ -2609,6 +2851,11 @@ function bindChartGestures(canvas){if(canvas._chartBound)return;canvas._chartBou
       zoomAt(st,(ps[0].x+ps[1].x)/2,pinch.count*pinch.dist/dist,pinch.centerAbs);return}
     if(st.pointers.size!==1)return;
     const dx=p.x-lastPos.x;lastPos=p;
+    /* 畫線拖曳：第二點跟著手指，資訊列即時顯示 */
+    if(st.mode==="draw"&&st.draft){const pt=chartPointAt(st,p.x,p.y);
+      if(st.tool==="hline"){st.draft.a=pt;st.draft.b={...pt}}else st.draft.b=pt;
+      renderChart(canvas);return}
+    if(st.locked)return; /* 定位鎖定：拖曳不平移K線 */
     if(st.mode==="maybe"&&Math.hypot(p.x-downPos.x,p.y-downPos.y)>7){st.mode="pan";clearLong()}
     /* 拖曳移動整個K線；十字線固定在畫面位置不動，數值隨滑過的K棒更新 */
     if(st.mode==="pan"){const pxPerBar=st.geom.plotW/Math.max(1,st.count-1);
@@ -2619,19 +2866,37 @@ function bindChartGestures(canvas){if(canvas._chartBound)return;canvas._chartBou
     e.preventDefault();e.stopPropagation();
     if(wasPinch){pinch=null;st.mode=st.pointers.size?"wait":"";
       if(!st.pointers.size)unlockY(st);return}
-    if(st.mode==="wait"){if(!st.pointers.size){st.mode="";unlockY(st)}return}
-    /* 輕點：出現固定十字線；再輕點一次關閉 */
+    if(st.mode==="wait"){if(!st.pointers.size){st.mode="";if(st.draft)st.draft.awaiting=true;unlockY(st);renderChart(canvas)}return}
+    /* 畫線放開：完成繪製存本機並選取；沒拉開距離則保留起點等下一次拖曳 */
+    if(st.mode==="draw"&&st.draft){
+      const moved=downPos?Math.hypot(p.x-downPos.x,p.y-downPos.y):0;
+      const enough=st.tool==="hline"||moved>10||Math.abs(st.draft.b.i-st.draft.a.i)>=1;
+      if(e.type==="pointerup"&&enough){
+        const d={id:"d"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),
+          type:st.tool,a:st.draft.a,b:st.draft.b};
+        st.drawings.push(d);st.selId=d.id;st.draft=null;st.tool=null;drawSave(st);
+        toast(TOOL_NAMES[d.type]+"已畫好，輕點可選取刪除")}
+      else st.draft.awaiting=true;
+      if(!st.pointers.size){st.mode="";renderChart(canvas)}return}
+    /* 輕點：先選取已畫物件；定位中輕點移十字線；未定位輕點開/關十字線 */
     if(st.mode==="maybe"&&e.type==="pointerup"&&downPos
       &&Date.now()-downAt<400&&Math.hypot(p.x-downPos.x,p.y-downPos.y)<=8){
-      st.crossFrac=st.crossFrac!=null?null:fracAt(st,p.x)}
+      const hit=hitTestDrawing(st,p.x,p.y);
+      if(hit)st.selId=hit.id;
+      else if(st.locked){st.crossFrac=fracAt(st,p.x);st.selId=null}
+      else if(st.selId)st.selId=null;
+      else st.crossFrac=st.crossFrac!=null?null:fracAt(st,p.x)}
     if(!st.pointers.size){st.mode="";unlockY(st);renderChart(canvas)}};
   canvas.addEventListener("pointerup",endPointer);
   canvas.addEventListener("pointercancel",endPointer);
   canvas.addEventListener("wheel",e=>{const st=canvas._chart;if(!st||!st.bars.length||!st.geom)return;
-    e.preventDefault();e.stopPropagation();const p=pos(e);lockY(st);
+    e.preventDefault();e.stopPropagation();
+    if(st.locked||st.tool)return; /* 定位/畫線中不滾輪縮放 */
+    const p=pos(e);lockY(st);
     zoomAt(st,p.x,st.count*Math.exp(e.deltaY*.0012),absAt(st,p.x));
     clearTimeout(wheelTimer);wheelTimer=setTimeout(()=>unlockY(st),180)},{passive:false});
-  canvas.addEventListener("dblclick",e=>{e.preventDefault();resetChartView(canvas)});
+  canvas.addEventListener("dblclick",e=>{e.preventDefault();
+    const st=canvas._chart;if(st&&(st.locked||st.tool))return;resetChartView(canvas)});
   const btn=canvas.parentElement?canvas.parentElement.querySelector(".chartlatest"):null;
   if(btn)btn.onclick=()=>resetChartView(canvas)}
 const PERIODS=[["intraday","即時走勢"],["1m","1分K"],["5m","5分K"],["15m","15分K"],["30m","30分K"],["60m","60分K"],["1d","日K"],["1wk","週K"],["1mo","月K"]];
@@ -2667,13 +2932,32 @@ async function barsForStock(code,period){
  return{...fb,count:180,note:"FinMind 日K抓取失敗且本地尚無歷史，改鉅亨"+(period==="1d"?"日":period==="1wk"?"週":"月")+"K（未存本地）。"}}
 function chartBlock(id){return`<section class="funcblock chartblock" aria-label="圖表"><div class="periods" id="${id}Periods">${PERIODS.map(([p,l],i)=>`<button data-period="${p}" class="${i===0?"on":""}">${l}</button>`).join("")}</div>
   <div id="${id}Legend" class="small" style="min-height:2.4em"></div>
-  <div class="chartwrap"><canvas class="chart" id="${id}Canvas"></canvas><button type="button" class="chartlatest" hidden>回到最新</button></div><div class="small dim">輕點固定十字線（再點關閉），拖曳移動K線、數值跟著變｜雙指捏合縮放</div><div class="small dim" id="${id}Note"></div></section>`}
+  <div class="charttools" role="group" aria-label="定位與畫線工具">
+    <button type="button" data-act="lock" aria-pressed="false">定位</button>
+    <span class="ctsep" aria-hidden="true"></span><span class="ctlabel">畫線</span>
+    <button type="button" data-tool="fib" aria-pressed="false">Fibonacci回撤</button>
+    <button type="button" data-tool="trend" aria-pressed="false">趨勢線</button>
+    <button type="button" data-tool="hline" aria-pressed="false">水平線</button>
+    <button type="button" data-tool="measure" aria-pressed="false">測量</button>
+    <span class="ctsep" aria-hidden="true"></span>
+    <button type="button" data-act="del" disabled>刪除選取</button>
+    <button type="button" data-act="clear" disabled>清除全部</button>
+    <button type="button" data-act="shot">截圖</button>
+  </div>
+  <div class="chartwrap"><canvas class="chart" id="${id}Canvas"></canvas><button type="button" class="chartlatest" hidden>回到最新</button><div class="chartlockbadge" hidden>已定位・圖表鎖定中</div></div>
+  <div class="drawinfo small" aria-live="polite"></div>
+  <div class="small dim">輕點固定十字線（再點關閉），拖曳移動K線、數值跟著變｜雙指捏合縮放｜定位鎖定後選工具，從十字線交叉點拖曳畫線</div><div class="small dim" id="${id}Note"></div></section>`}
 function wireChart(id,loader,opts={}){let period="intraday";
   const load=async()=>{const note=$("#"+id+"Note");if(note)note.textContent="圖表載入中…";
     try{const r=await loader(period);const canvas=$("#"+id+"Canvas");if(!canvas)return;
-      drawChart(canvas,r.bars,{line:r.line,daily:r.daily,macd:period!=="intraday",refLine:opts.refLine?.(),legendEl:$("#"+id+"Legend"),count:r.count||(period==="intraday"?400:180)});
+      const periodLabel=(PERIODS.find(x=>x[0]===period)||[])[1]||period;
+      drawChart(canvas,r.bars,{line:r.line,daily:r.daily,macd:period!=="intraday",refLine:opts.refLine?.(),legendEl:$("#"+id+"Legend"),count:r.count||(period==="intraday"?400:180),
+        drawKey:opts.key?opts.key+"|"+period:null,
+        shotTitle:`${opts.label||opts.key||"K線圖"}｜${periodLabel}`,
+        shotFile:String(opts.key||"chart").replace(/[^0-9A-Za-z._-]+/g,"-")+"-"+period});
       if(note)note.textContent=(r.note||"")+(opts.sourceNote?" "+opts.sourceNote:"");
-    }catch(e){const canvas=$("#"+id+"Canvas");if(canvas)drawChart(canvas,[],{legendEl:$("#"+id+"Legend")});
+    }catch(e){const canvas=$("#"+id+"Canvas");if(canvas)drawChart(canvas,[],{legendEl:$("#"+id+"Legend"),
+      drawKey:opts.key?opts.key+"|"+period:null,shotTitle:`${opts.label||opts.key||"K線圖"}｜${(PERIODS.find(x=>x[0]===period)||[])[1]||period}`});
       if(note)note.textContent="圖表抓取失敗："+e.message+"（不編造圖表）"}};
   $$("#"+id+"Periods [data-period]").forEach(b=>b.onclick=()=>{period=b.dataset.period;
     $$("#"+id+"Periods [data-period]").forEach(x=>x.classList.toggle("on",x===b));load()});
@@ -2690,7 +2974,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
     $("#idxHead").innerHTML=`${mktBadge(label,txq.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(txq.price,0)}</span>
       <span class="num ${cls(txq.change)}">${arrow(txq.change)} ${signed(txq.change,0)} (${signed(txq.changePct)}%)</span>
       <div class="small dim">${tx?`鉅亨即時（近月 TXF）｜參考價 ${fmt(tx.ref,0)}｜開 ${fmt(tx.open,0)} 高 ${fmt(tx.high,0)} 低 ${fmt(tx.low,0)}｜量 ${fmtInt(tx.volume)} 口｜${esc(idxDataLabel(label,txq))}`:`即時來源無回應，顯示${esc(idxDataLabel(label,txq))}｜${esc(txq.source||"最後收盤快照")}`}｜台北 ${taipeiNow().time}</div>`;
-    wireChart("idx",p=>barsForSymbol("TWF:TXF:FUTURES",p),{refLine:()=>ref,sourceNote:"來源：鉅亨台指期（當下時段）；日/週/月K為近月連續。"});
+    wireChart("idx",p=>barsForSymbol("TWF:TXF:FUTURES",p),{key:"TXF",label:"台指期",refLine:()=>ref,sourceNote:"來源：鉅亨台指期（當下時段）；日/週/月K為近月連續。"});
     setAutoRefresh(async()=>{const t2=await cnyesTx();const head=$("#idxHead");if(!t2||!head)return;ref=t2.ref;
       head.innerHTML=`<span class="num" style="font-size:1.5rem;font-weight:800">${fmt(t2.price,0)}</span>
       <span class="num ${cls(t2.change)}">${arrow(t2.change)} ${signed(t2.change,0)} (${signed(t2.changePct)}%)</span>
@@ -2720,7 +3004,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
     const daily=rows.map(r=>({t:Date.parse(r.date+"T13:30:00+08:00")/1000,o:r.open,h:r.max,l:r.min,c:r.close,v:Math.round((r.Trading_Volume||0)/1000)}));
     wireChart("idx",async p=>{if(p==="1wk"||p==="1mo"){const mins=p==="1wk"?7*24*60:30*24*60;return{bars:aggregate(daily,mins),daily:true,note:"由 FinMind 日K彙總"}}
       return{bars:daily,daily:true,note:p==="1d"?"":"分鐘週期無免費跨域來源，顯示日K。"}},
-      {sourceNote:"來源：FinMind 盤後日K。"});
+      {key:code,label:nm,sourceNote:"來源：FinMind 盤後日K。"});
   }else if(id==="topix"||id==="intl:TOPIX"){const q=bestQuote("TOPIX",null);
     $("#idxHead").innerHTML=`${mktBadge("TOPIX",q.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(q.price)}</span>
       <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
@@ -2735,7 +3019,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
         :`${mktBadge(name,0)} ${esc(name)} 目前無資料（來源被擋下或限流），不編造數字。詳見連線診斷。`;
       };
     await drawHead();setAutoRefresh(drawHead);
-    if(sec){wireChart("idx",p=>emBars(sec,p),{sourceNote:"來源：東方財富。"})}
+    if(sec){wireChart("idx",p=>emBars(sec,p),{key:"idx:"+name,label:name,sourceNote:"來源：東方財富。"})}
     else{const sym=(INTL.find(x=>x[0]===name)||[])[1];
       wireChart("idx",async p=>{if(!sym)throw new Error("無代號");
         const map={intraday:["1d","1m"],"1m":["1d","1m"],"5m":["5d","5m"],"15m":["5d","15m"],"30m":["1mo","30m"],"60m":["3mo","60m"],"1d":["1y","1d"],"1wk":["5y","1wk"],"1mo":["max","1mo"]};
@@ -2743,7 +3027,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
         if(!rr)throw new Error("Yahoo 被擋下");
         const qt=rr.indicators.quote[0];const bars=(rr.timestamp||[]).map((t,i)=>({t,o:qt.open[i],h:qt.high[i],l:qt.low[i],c:qt.close[i],v:qt.volume[i]})).filter(b=>b.c!=null);
         return{bars,line:p==="intraday",daily:["1d","1wk","1mo"].includes(p)}},
-        {sourceNote:"來源：Yahoo Finance（東方財富無此指數，可能延遲）。"})}}
+        {key:"idx:"+name,label:name,sourceNote:"來源：Yahoo Finance（東方財富無此指數，可能延遲）。"})}}
 }
 /* ---------- 個股／ETF 詳情 ---------- */
 function openDetail(code,tab="quote"){openDetailLayer(()=>{detailCode=code;indexDetail=null;detailTab=tab})}
@@ -2781,9 +3065,9 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
     });
   const body=$("#detailBody");
   if(detailTab==="quote"){body.innerHTML=`<section class="funcblock"><h3>五檔委買／委賣</h3>${introHtml("五檔說明","證交所 MIS 五檔在 HTML 版被瀏覽器跨域（CORS）擋下，無法直接取得，誠實顯示無資料，不以估算冒充五檔。私人完整版由伺服器抓取可看五檔。下方為鉅亨即時 OHLC 與走勢。")}${chartBlock("dq")}</section>`;
-    wireChart("dq",p=>barsForSymbol(`TWS:${code}:STOCK`,p),{refLine:()=>q?.prevClose,sourceNote:"來源：鉅亨。"})}
-  else if(detailTab==="tech"){body.innerHTML=`<section class="funcblock"><h3>技術圖表（MA5/10/20/60＋MACD；拖曳平移、捏合縮放、輕點固定十字線）</h3>${chartBlock("dt")}<div id="techStats"></div></section>`;
-    wireChart("dt",p=>barsForStock(code,p),{refLine:()=>q?.prevClose,sourceNote:"即時/分鐘K鉅亨；日/週/月K FinMind 本地歷史（近三年）。"});
+    wireChart("dq",p=>barsForSymbol(`TWS:${code}:STOCK`,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"來源：鉅亨。"})}
+  else if(detailTab==="tech"){body.innerHTML=`<section class="funcblock"><h3>技術圖表（MA5/10/20/60＋MACD；拖曳平移、捏合縮放、輕點固定十字線、定位鎖定後畫線/截圖）</h3>${chartBlock("dt")}<div id="techStats"></div></section>`;
+    wireChart("dt",p=>barsForStock(code,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"即時/分鐘K鉅亨；日/週/月K FinMind 本地歷史（近三年）。"});
     const bars=(await stockDailyBars(code).catch(()=>({bars:[]}))).bars;
     if(bars.length&&$("#techStats")){const closes=bars.map(b=>b.c);
       const rsi=closes.length>14?(()=>{let g=0,l=0;for(let i=closes.length-14;i<closes.length;i++){const d=closes[i]-closes[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)})():null;
@@ -2919,7 +3203,7 @@ function parseMoneyDj(html){const start=html.indexOf("持股明細表格");if(st
 /* ---------- 技術分析頁 ---------- */
 let techQueryText="";
 async function viewTech(){const code=parseSharedQuery(techQueryText)?.code||store.favorites[0]?.code||"2330";
-  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後有「回到最新」按鈕。報價依固定列 3秒／5秒自動更新。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時與分鐘K接鉅亨。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
+  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後有「回到最新」按鈕。十字線固定、K線拖到想要位置後按「定位」鎖定圖表（不再平移/縮放，再按解除），旁邊可選 Fibonacci回撤／趨勢線／水平線／測量，從十字線交叉點拖曳拉出，數值顯示在圖上標籤與圖下方資訊列；畫線依標的+週期存本機，輕點選取可刪除。「截圖」把標的/週期/數值/十字線/畫線合成圖片，可下載或分享。報價依固定列 3秒／5秒自動更新。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時與分鐘K接鉅亨。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
     <span class="pagequeryhint">用<b>最上方查詢欄</b>換股，再按右側「查詢」</span>
     <span id="techFav">${favBtn(code,uniMap.get(code)?.name||code)}</span>
     <button class="btn primary" id="techGo">查詢</button></div></section>
@@ -2927,7 +3211,7 @@ async function viewTech(){const code=parseSharedQuery(techQueryText)?.code||stor
   const load=async c=>{const u=uniMap.get(c);const q=(await cnyesQuotes([c])).get(c);
     $("#techHead").innerHTML=`<b>${esc(c)} ${esc(u?.name||"")}</b> <span class="num ${cls(q?.change)}">${fmt(q?.price)} ${signed(q?.change)} (${signed(q?.changePct)}%)</span>
       <span class="small dim">鉅亨即時 ${esc(q?.time||"")}</span> <button class="btn sm" data-detail="${esc(c)}">詳情頁</button>`;
-    wireChart("tech",p=>barsForStock(c,p),{refLine:()=>q?.prevClose,sourceNote:"即時/分鐘K鉅亨；日/週/月K FinMind 本地歷史（近三年）。MA5/10/20/60、MACD；輕點固定十字線、拖曳移動K線看數值，捏合縮放。"})};
+    wireChart("tech",p=>barsForStock(c,p),{key:c,label:`${c} ${u?.name||""}`.trim(),refLine:()=>q?.prevClose,sourceNote:"即時/分鐘K鉅亨；日/週/月K FinMind 本地歷史（近三年）。MA5/10/20/60、MACD；輕點固定十字線、拖曳移動K線看數值，捏合縮放。"})};
   let curCode=code;
   const goTech=hit=>{if(!hit){toast("找不到此代號／名稱，請在最上方查詢欄輸入");$("#search").focus();return}
     curCode=hit.code;techQueryText=`${hit.code} ${hit.name}`;
@@ -3950,7 +4234,7 @@ function buildSpecMd(){
 "",
 "## 八大分類（順序固定）",
 "1. 行情監控：總覽、自選股、追蹤、連線診斷。",
-"2. 技術分析：技術圖表（MA5/10/20/60＋MACD；K線單指/滑鼠拖曳平移看歷史（拖曳中不切換分頁、不觸發十字線）、雙指捏合或滾輪縮放（改變顯示根數、以捏合中心為錨）、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動，長按可移十字線位置；平移/縮放中Y軸範圍鎖定不晃動，結束平滑調整）、「回到最新」按鈕；日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總，日K顯示近 250 根）。",
+"2. 技術分析：技術圖表（MA5/10/20/60＋MACD；K線單指/滑鼠拖曳平移看歷史（拖曳中不切換分頁、不觸發十字線）、雙指捏合或滾輪縮放（改變顯示根數、以捏合中心為錨）、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動，長按可移十字線位置；平移/縮放中Y軸範圍鎖定不晃動，結束平滑調整）、「回到最新」按鈕；「定位」按鈕鎖定圖表不再平移/縮放（再按解除、鎖定狀態有徽章標示），旁邊畫線工具 Fibonacci回撤（0/23.6/38.2/50/61.8/78.6/100% 水平線+價格標籤）/趨勢線（起訖價與漲跌幅）/水平線（價格與距現價%）/測量（價差/漲跌幅/根數/天數），選工具後以十字線交叉點為起點拖曳拉出第二點，資訊顯示圖上標籤＋圖外資訊列，已畫物件輕點選取刪除/清除全部，依標的+週期存本機，平移縮放跟隨K棒；「截圖」合成標的/週期/數值/十字線/畫線圖片，預覽後可下載或 Web Share 分享（App WebView 下載無反應時用分享或長按圖片儲存）；日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總，日K顯示近 250 根）。",
 "3. 籌碼分析：大盤籌碼、個股籌碼（三大法人買賣超、融資融券、外資持股比，FinMind 盤後；首次抓近一年約 260 交易日存本裝置，預設顯示近 30 交易日，可改 60/120/250 日並記住選擇，看表與區間累計依所選天數，之後只增量補抓）。",
 "4. 基本面分析：月營收、EPS/財報、殖利率/本益比（三頁共用同一份清單與查詢歷史，可增刪）、配息紀錄（查詢任一個股/ETF 至少近 10 年配息，可切近 10 年/近 15 年/全部，含年度彙總與明細）。",
 "5. ETF分析：ETF清單、配息行事曆。",
