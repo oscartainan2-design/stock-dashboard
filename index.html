@@ -90,7 +90,10 @@ th{color:var(--dim);font-weight:600;background:var(--panel2)}td:first-child,th:f
 input[type=text],input[type=number],select,textarea{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:.45rem .6rem}
 label.f{display:flex;flex-direction:column;gap:.25rem;font-size:.88rem;color:var(--dim)}
 .formrow{display:flex;gap:.5rem;flex-wrap:wrap;align-items:end;margin:.5rem 0}
-canvas.chart{width:100%;display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);touch-action:pan-y}
+canvas.chart{width:100%;display:block;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);touch-action:none;cursor:grab;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas.chart:active{cursor:grabbing}
+.chartwrap{position:relative}
+.chartlatest{position:absolute;top:.45rem;left:.45rem;z-index:2;border:1px solid var(--accent);background:var(--panel2);color:var(--ink);border-radius:999px;padding:.3rem .85rem;font-weight:700;min-height:2.2rem}
 .periods{display:flex;gap:.3rem;flex-wrap:wrap;margin:.5rem 0}.periods button{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:.25rem .7rem;min-height:2rem}
 .periods button.on{background:var(--accent);color:#111;font-weight:700;border-color:var(--accent)}
 .bar{height:.55rem;background:var(--chip);border-radius:99px;overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--accent)}
@@ -2436,7 +2439,7 @@ async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${in
       ...items.map(i=>`${i.name}：${i.status==="ok"?"正常":i.status==="blocked"?"被擋":"不通"}｜${i.ms}ms｜${i.value||i.note}｜日期 ${i.date||"-"}`)].join("\n");
       try{await navigator.clipboard.writeText(text);toast("診斷結果已複製")}catch(e){toast("複製失敗，請截圖回報")}}};
   await draw()}
-/* ---------- K線圖（Canvas，MA/MACD/十字游標） ---------- */
+/* ---------- K線圖（Canvas，MA/MACD/拖曳平移/捏合縮放/十字線） ---------- */
 function maArr(bars,n){return bars.map((b,i)=>i<n-1?null:bars.slice(i-n+1,i+1).reduce((s,x)=>s+x.c,0)/n)}
 function emaArr(vals,n){const k=2/(n+1);let prev=null;return vals.map(v=>{prev=prev==null?v:v*k+prev*(1-k);return prev})}
 function aggregate(bars,mins){const out=[];let cur=null;
@@ -2444,62 +2447,153 @@ function aggregate(bars,mins){const out=[];let cur=null;
     if(!cur||cur.t!==bucket){cur={t:bucket,o:b.o,h:b.h,l:b.l,c:b.c,v:b.v||0};out.push(cur)}
     else{cur.h=Math.max(cur.h,b.h);cur.l=Math.min(cur.l,b.l);cur.c=b.c;cur.v+=(b.v||0)}}
   return out}
-function drawChart(canvas,bars,opts={}){chartRegistry.set(canvas,{bars,opts});const dpr=window.devicePixelRatio||1;
+/* K線手勢：單指/滑鼠拖曳平移看歷史、雙指捏合/滾輪縮放（改顯示根數、以中心為錨）、
+   輕點或長按顯示十字線（再點消失；滑鼠懸停顯示）、「回到最新」按鈕。
+   canvas touch-action:none＋stopPropagation：拖曳中不切換分頁、不捲動頁面、不觸發十字線。 */
+function chartClampView(st){const len=st.bars.length;if(!len)return;
+  st.count=Math.max(Math.min(Math.round(st.count),len),Math.min(10,len));
+  const over=Math.floor(st.count*.25);
+  st.end=Math.max(st.count-over,Math.min(len+over,st.end))}
+function resetChartView(canvas){const st=canvas._chart;if(!st)return;
+  st.end=st.bars.length;st.count=st.defCount;st.cross=null;renderChart(canvas)}
+function drawChart(canvas,bars,opts={}){chartRegistry.set(canvas,{bars,opts});
+  let st=canvas._chart;
+  if(!st||st.bars!==bars){const def=Math.min(opts.count||160,Math.max(bars.length,1));
+    st=canvas._chart={bars,opts,end:bars.length,count:def,defCount:def,cross:null,
+      pointers:new Map(),mode:"",ma:null,macdArr:null,geom:null};
+    if(bars.length){st.ma={};[5,10,20,60].forEach(n=>st.ma[n]=maArr(bars,n));
+      const closes=bars.map(b=>b.c),e12=emaArr(closes,12),e26=emaArr(closes,26);
+      const dif=closes.map((_,i)=>e12[i]-e26[i]),dea=emaArr(dif,9);
+      st.macdArr={dif,dea,hist:dif.map((v,i)=>(v-dea[i])*2)}}}
+  st.opts=opts;bindChartGestures(canvas);renderChart(canvas)}
+function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opts}=st;
+  const dpr=window.devicePixelRatio||1;
   const W=canvas.clientWidth||600,H=opts.height||VP.chartH||400;
-  canvas.width=W*dpr;canvas.height=H*dpr;canvas.style.height=H+"px";
-  const ctx=canvas.getContext("2d");ctx.scale(dpr,dpr);
-  const cs=getComputedStyle(document.documentElement);
-  const col=n=>cs.getPropertyValue(n).trim();
+  if(canvas.width!==Math.round(W*dpr)||canvas.height!==Math.round(H*dpr)){canvas.width=W*dpr;canvas.height=H*dpr}
+  canvas.style.height=H+"px";
+  const ctx=canvas.getContext("2d");ctx.setTransform(dpr,0,0,dpr,0,0);
+  const cs=getComputedStyle(document.documentElement);const col=n=>cs.getPropertyValue(n).trim();
   ctx.fillStyle=col("--panel");ctx.fillRect(0,0,W,H);
-  if(!bars.length){ctx.fillStyle=col("--dim");ctx.font="15px sans-serif";ctx.fillText("無圖表資料（來源被擋或尚無資料，不編造）",16,40);return}
-  const show=bars.slice(-(opts.count||160));
+  const legend=opts.legendEl;
+  const latestBtn=canvas.parentElement?canvas.parentElement.querySelector(".chartlatest"):null;
+  if(!bars.length){ctx.fillStyle=col("--dim");ctx.font="15px sans-serif";
+    ctx.fillText("無圖表資料（來源被擋或尚無資料，不編造）",16,40);
+    if(latestBtn)latestBtn.hidden=true;st.geom=null;return}
+  chartClampView(st);
+  const endI=Math.round(st.end),startI=endI-st.count;
+  const from=Math.max(0,startI),to=Math.min(bars.length,endI);
+  const show=bars.slice(from,to);
   const padR=64,padL=8,padT=26,macdH=opts.macd?64:0,volH=44;
-  const priceH=H-padT-volH-macdH-18;
+  const priceH=H-padT-volH-macdH-18,plotW=W-padL-padR;
   let hi=Math.max(...show.map(b=>b.h)),lo=Math.min(...show.map(b=>b.l));
   if(opts.refLine!=null){hi=Math.max(hi,opts.refLine);lo=Math.min(lo,opts.refLine)}
   const span=(hi-lo)||1;hi+=span*.06;lo-=span*.06;
-  const x=i=>padL+(W-padL-padR)*(show.length===1?.5:i/(show.length-1));
+  const x=abs=>padL+plotW*(st.count===1?.5:(abs-startI)/(st.count-1));
   const y=v=>padT+priceH*(1-(v-lo)/(hi-lo));
+  st.geom={W,H,padL,padR,plotW,startI,endI};
   ctx.font="11px sans-serif";ctx.fillStyle=col("--dim");
   for(let g=0;g<=4;g++){const v=lo+(hi-lo)*g/4,yy=y(v);ctx.strokeStyle=col("--line");ctx.beginPath();ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();
     ctx.fillText(fmt(v,v>1000?0:2),W-padR+6,yy+4)}
   if(opts.refLine!=null){ctx.strokeStyle=col("--warn");ctx.setLineDash([5,4]);ctx.beginPath();ctx.moveTo(padL,y(opts.refLine));ctx.lineTo(W-padR,y(opts.refLine));ctx.stroke();ctx.setLineDash([]);
     ctx.fillStyle=col("--warn");ctx.fillText("參考 "+fmt(opts.refLine,opts.refLine>1000?0:2),padL+4,y(opts.refLine)-4)}
-  const bw=Math.max(1.5,(W-padL-padR)/show.length*.62);
+  const bw=Math.max(1.5,plotW/st.count*.62);
   const vmax=Math.max(...show.map(b=>b.v||0),1);
-  show.forEach((b,i)=>{const up=b.c>=b.o;ctx.strokeStyle=ctx.fillStyle=up?col("--up"):col("--down");
-    if(opts.line){if(i===0){ctx.beginPath();ctx.moveTo(x(i),y(b.c))}else ctx.lineTo(x(i),y(b.c));
-      if(i===show.length-1){ctx.strokeStyle=col("--accent");ctx.lineWidth=1.8;ctx.stroke();ctx.lineWidth=1}}
-    else{ctx.beginPath();ctx.moveTo(x(i),y(b.h));ctx.lineTo(x(i),y(b.l));ctx.stroke();
+  show.forEach((b,j)=>{const xx=x(from+j),up=b.c>=b.o;ctx.strokeStyle=ctx.fillStyle=up?col("--up"):col("--down");
+    if(opts.line){if(j===0){ctx.beginPath();ctx.moveTo(xx,y(b.c))}else ctx.lineTo(xx,y(b.c));
+      if(j===show.length-1){ctx.strokeStyle=col("--accent");ctx.lineWidth=1.8;ctx.stroke();ctx.lineWidth=1}}
+    else{ctx.beginPath();ctx.moveTo(xx,y(b.h));ctx.lineTo(xx,y(b.l));ctx.stroke();
       const top=y(Math.max(b.o,b.c)),bot=y(Math.min(b.o,b.c));
-      ctx.fillRect(x(i)-bw/2,top,bw,Math.max(1,bot-top))}
-    const vh=volH*(b.v||0)/vmax;ctx.globalAlpha=.55;ctx.fillRect(x(i)-bw/2,padT+priceH+volH-vh,bw,vh);ctx.globalAlpha=1});
+      ctx.fillRect(xx-bw/2,top,bw,Math.max(1,bot-top))}
+    const vh=volH*(b.v||0)/vmax;ctx.globalAlpha=.55;ctx.fillRect(xx-bw/2,padT+priceH+volH-vh,bw,vh);ctx.globalAlpha=1});
   const maCols=["#f0b90b","#4da3ff","#b26bff","#ff8a3d"];
-  [5,10,20,60].forEach((n,mi)=>{const ma=maArr(bars,n).slice(-show.length);ctx.strokeStyle=maCols[mi];ctx.beginPath();let started=false;
-    ma.forEach((v,i)=>{if(v==null)return;if(!started){ctx.moveTo(x(i),y(v));started=true}else ctx.lineTo(x(i),y(v))});ctx.stroke()});
-  if(opts.macd){const closes=bars.map(b=>b.c),e12=emaArr(closes,12),e26=emaArr(closes,26);
-    const dif=closes.map((_,i)=>e12[i]-e26[i]),dea=emaArr(dif,9),hist=dif.map((v,i)=>(v-dea[i])*2);
-    const sDif=dif.slice(-show.length),sDea=dea.slice(-show.length),sHist=hist.slice(-show.length);
+  [5,10,20,60].forEach((n,mi)=>{ctx.strokeStyle=maCols[mi];ctx.beginPath();let started=false;
+    for(let abs=from;abs<to;abs++){const v=st.ma[n][abs];if(v==null)continue;
+      if(!started){ctx.moveTo(x(abs),y(v));started=true}else ctx.lineTo(x(abs),y(v))}ctx.stroke()});
+  if(opts.macd){const{dif,dea,hist}=st.macdArr;
+    const sHist=hist.slice(from,to),sDif=dif.slice(from,to),sDea=dea.slice(from,to);
     const mMax=Math.max(...sHist.map(Math.abs),...sDif.map(Math.abs),.001);
     const my=v=>padT+priceH+volH+8+macdH/2-(v/mMax)*(macdH/2-4);
-    sHist.forEach((v,i)=>{ctx.fillStyle=v>=0?col("--up"):col("--down");ctx.globalAlpha=.6;
-      ctx.fillRect(x(i)-bw/2,Math.min(my(v),my(0)),bw,Math.max(1,Math.abs(my(v)-my(0))));ctx.globalAlpha=1});
+    sHist.forEach((v,j)=>{ctx.fillStyle=v>=0?col("--up"):col("--down");ctx.globalAlpha=.6;
+      ctx.fillRect(x(from+j)-bw/2,Math.min(my(v),my(0)),bw,Math.max(1,Math.abs(my(v)-my(0))));ctx.globalAlpha=1});
     [[sDif,"#4da3ff"],[sDea,"#f0b90b"]].forEach(([arr,c])=>{ctx.strokeStyle=c;ctx.beginPath();
-      arr.forEach((v,i)=>i?ctx.lineTo(x(i),my(v)):ctx.moveTo(x(i),my(v)));ctx.stroke()});
+      arr.forEach((v,j)=>j?ctx.lineTo(x(from+j),my(v)):ctx.moveTo(x(from+j),my(v)));ctx.stroke()});
     ctx.fillStyle=col("--dim");ctx.fillText("MACD",padL+2,padT+priceH+volH+16)}
-  const legend=opts.legendEl;
-  const showLegend=i=>{const b=show[i];if(!b||!legend)return;
-    const maTxt=[5,10,20,60].map(n=>{const m=maArr(bars,n);const v=m[bars.length-show.length+i];return`MA${n} ${fmt(v)}`}).join("｜");
-    legend.innerHTML=`<span class="num">${opts.daily?tpDate(b.t):tpTime(b.t)} 開 ${fmt(b.o)} 高 ${fmt(b.h)} 低 ${fmt(b.l)} 收 <b class="${cls(b.c-b.o)}">${fmt(b.c)}</b> 量 ${fmtInt(b.v)}</span><br><span class="tiny dim">${maTxt}</span>`};
-  showLegend(show.length-1);
-  canvas.onpointermove=e=>{const rect=canvas.getBoundingClientRect();
-    const i=Math.round((e.clientX-rect.left-padL)/((W-padL-padR)/Math.max(1,show.length-1)));
-    const idx=Math.max(0,Math.min(show.length-1,i));
-    drawChart._cross&&0;showLegend(idx);
-    const img=canvas._base;if(img){ctx.putImageData(img,0,0);
-      ctx.strokeStyle=col("--dim");ctx.setLineDash([4,4]);ctx.beginPath();ctx.moveTo(x(idx),padT);ctx.lineTo(x(idx),H-14);ctx.stroke();ctx.setLineDash([])}};
-  canvas.onpointerleave=()=>{if(canvas._base)ctx.putImageData(canvas._base,0,0);showLegend(show.length-1)};
-  try{canvas._base=ctx.getImageData(0,0,canvas.width,canvas.height)}catch(e){canvas._base=null}}
+  ctx.fillStyle=col("--dim");ctx.font="11px sans-serif";
+  const dateTxt=b=>opts.daily?tpDate(b.t):tpTime(b.t);
+  if(show.length){ctx.textAlign="left";ctx.fillText(dateTxt(show[0]),padL,H-4);
+    ctx.textAlign="right";ctx.fillText(dateTxt(show[show.length-1]),W-padR,H-4);ctx.textAlign="left"}
+  const showLegend=abs=>{const b=bars[abs];if(!b||!legend)return;
+    const maTxt=[5,10,20,60].map(n=>`MA${n} ${fmt(st.ma[n][abs])}`).join("｜");
+    legend.innerHTML=`<span class="num">${dateTxt(b)} 開 ${fmt(b.o)} 高 ${fmt(b.h)} 低 ${fmt(b.l)} 收 <b class="${cls(b.c-b.o)}">${fmt(b.c)}</b> 量 ${fmtInt(b.v)}</span><br><span class="tiny dim">${maTxt}</span>`};
+  if(st.cross!=null&&st.cross>=from&&st.cross<to){const b=bars[st.cross],xx=x(st.cross),yy=y(b.c);
+    ctx.strokeStyle=col("--dim");ctx.setLineDash([4,4]);ctx.beginPath();
+    ctx.moveTo(xx,padT);ctx.lineTo(xx,H-14);ctx.moveTo(padL,yy);ctx.lineTo(W-padR,yy);ctx.stroke();ctx.setLineDash([]);
+    ctx.fillStyle=col("--accent");ctx.beginPath();ctx.arc(xx,yy,3.5,0,Math.PI*2);ctx.fill();
+    showLegend(st.cross)}
+  else showLegend(to-1);
+  if(latestBtn)latestBtn.hidden=!(endI!==bars.length||st.count!==st.defCount)}
+function bindChartGestures(canvas){if(canvas._chartBound)return;canvas._chartBound=true;
+  canvas.oncontextmenu=e=>e.preventDefault();
+  const pos=e=>{const r=canvas.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top}};
+  const absAt=(st,px)=>{const g=st.geom;if(!g)return st.bars.length-1;
+    return g.startI+((px-g.padL)/g.plotW)*(st.count-1)};
+  const idxAt=(st,px)=>Math.max(0,Math.min(st.bars.length-1,Math.round(absAt(st,px))));
+  const zoomAt=(st,px,newCount,centerAbs)=>{const g=st.geom;st.count=newCount;chartClampView(st);
+    const frac=Math.max(0,Math.min(1,(px-g.padL)/g.plotW));
+    st.end=centerAbs+(1-frac)*(st.count-1)+1;chartClampView(st);renderChart(canvas)};
+  let downAt=0,downPos=null,lastPos=null,longTimer=null,pinch=null,downCross=null;
+  const clearLong=()=>{if(longTimer){clearTimeout(longTimer);longTimer=null}};
+  canvas.addEventListener("pointerdown",e=>{const st=canvas._chart;if(!st||!st.bars.length)return;
+    e.preventDefault();e.stopPropagation();
+    try{canvas.setPointerCapture(e.pointerId)}catch(err){}
+    const p=pos(e);st.pointers.set(e.pointerId,p);
+    if(st.pointers.size===2){clearLong();const ps=[...st.pointers.values()];
+      pinch={dist:Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y)||1,count:st.count,
+        centerAbs:absAt(st,(ps[0].x+ps[1].x)/2)};
+      st.mode="pinch";st.cross=null;renderChart(canvas);return}
+    if(st.pointers.size>2)return;
+    downAt=Date.now();downPos=p;lastPos=p;st.mode="maybe";downCross=st.cross;
+    if(e.pointerType!=="mouse"){clearLong();longTimer=setTimeout(()=>{longTimer=null;
+      if(st.mode==="maybe"&&st.pointers.size===1){st.mode="cross";st.cross=idxAt(st,downPos.x);renderChart(canvas)}},450)}});
+  canvas.addEventListener("pointermove",e=>{const st=canvas._chart;if(!st||!st.bars.length||!st.geom)return;
+    const p=pos(e);
+    if(!st.pointers.has(e.pointerId)){
+      if(e.pointerType==="mouse"&&e.buttons===0){const idx=idxAt(st,p.x);
+        if(st.cross!==idx){st.cross=idx;renderChart(canvas)}}
+      return}
+    e.preventDefault();e.stopPropagation();st.pointers.set(e.pointerId,p);
+    if(st.mode==="pinch"&&st.pointers.size>=2&&pinch){const ps=[...st.pointers.values()];
+      const dist=Math.hypot(ps[0].x-ps[1].x,ps[0].y-ps[1].y)||1;
+      zoomAt(st,(ps[0].x+ps[1].x)/2,pinch.count*pinch.dist/dist,pinch.centerAbs);return}
+    if(st.pointers.size!==1)return;
+    if(st.mode==="cross"){const idx=idxAt(st,p.x);
+      if(st.cross!==idx){st.cross=idx;renderChart(canvas)}return}
+    const dx=p.x-lastPos.x;lastPos=p;
+    if(st.mode==="maybe"&&Math.hypot(p.x-downPos.x,p.y-downPos.y)>7){
+      st.mode="pan";clearLong();st.cross=null}
+    if(st.mode==="pan"){const pxPerBar=st.geom.plotW/Math.max(1,st.count-1);
+      st.end-=dx/pxPerBar;chartClampView(st);renderChart(canvas)}});
+  const endPointer=e=>{const st=canvas._chart;if(!st)return;clearLong();
+    const wasPinch=st.mode==="pinch",p=pos(e);
+    if(!st.pointers.delete(e.pointerId))return;
+    e.preventDefault();e.stopPropagation();
+    if(wasPinch){pinch=null;st.mode=st.pointers.size?"wait":"";return}
+    if(st.mode==="wait"){if(!st.pointers.size)st.mode="";return}
+    if(st.mode==="maybe"&&e.type==="pointerup"&&downPos
+      &&Date.now()-downAt<400&&Math.hypot(p.x-downPos.x,p.y-downPos.y)<=8){
+      st.cross=e.pointerType==="mouse"?idxAt(st,p.x):(downCross!=null?null:idxAt(st,p.x));
+      renderChart(canvas)}
+    if(!st.pointers.size)st.mode=""};
+  canvas.addEventListener("pointerup",endPointer);
+  canvas.addEventListener("pointercancel",endPointer);
+  canvas.addEventListener("pointerleave",e=>{const st=canvas._chart;
+    if(st&&e.pointerType==="mouse"&&!st.pointers.size&&st.cross!=null){st.cross=null;renderChart(canvas)}});
+  canvas.addEventListener("wheel",e=>{const st=canvas._chart;if(!st||!st.bars.length||!st.geom)return;
+    e.preventDefault();e.stopPropagation();const p=pos(e);
+    zoomAt(st,p.x,st.count*Math.exp(e.deltaY*.0012),absAt(st,p.x))},{passive:false});
+  canvas.addEventListener("dblclick",e=>{e.preventDefault();resetChartView(canvas)});
+  const btn=canvas.parentElement?canvas.parentElement.querySelector(".chartlatest"):null;
+  if(btn)btn.onclick=()=>resetChartView(canvas)}
 const PERIODS=[["intraday","即時走勢"],["1m","1分K"],["5m","5分K"],["15m","15分K"],["30m","30分K"],["60m","60分K"],["1d","日K"],["1wk","週K"],["1mo","月K"]];
 async function barsForSymbol(symbol,period){ // cnyes symbol
   if(period==="intraday"||period==="1m")return{ bars:await cnyesHistory(symbol,"1"),line:period==="intraday"};
@@ -2533,7 +2627,7 @@ async function barsForStock(code,period){
  return{...fb,count:180,note:"FinMind 日K抓取失敗且本地尚無歷史，改鉅亨"+(period==="1d"?"日":period==="1wk"?"週":"月")+"K（未存本地）。"}}
 function chartBlock(id){return`<section class="funcblock chartblock" aria-label="圖表"><div class="periods" id="${id}Periods">${PERIODS.map(([p,l],i)=>`<button data-period="${p}" class="${i===0?"on":""}">${l}</button>`).join("")}</div>
   <div id="${id}Legend" class="small" style="min-height:2.4em"></div>
-  <canvas class="chart" id="${id}Canvas"></canvas><div class="small dim" id="${id}Note"></div></section>`}
+  <div class="chartwrap"><canvas class="chart" id="${id}Canvas"></canvas><button type="button" class="chartlatest" hidden>回到最新</button></div><div class="small dim">拖曳平移看歷史｜雙指捏合縮放｜輕點或長按十字線，再點消失</div><div class="small dim" id="${id}Note"></div></section>`}
 function wireChart(id,loader,opts={}){let period="intraday";
   const load=async()=>{const note=$("#"+id+"Note");if(note)note.textContent="圖表載入中…";
     try{const r=await loader(period);const canvas=$("#"+id+"Canvas");if(!canvas)return;
@@ -2648,7 +2742,7 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
   const body=$("#detailBody");
   if(detailTab==="quote"){body.innerHTML=`<section class="funcblock"><h3>五檔委買／委賣</h3>${introHtml("五檔說明","證交所 MIS 五檔在 HTML 版被瀏覽器跨域（CORS）擋下，無法直接取得，誠實顯示無資料，不以估算冒充五檔。私人完整版由伺服器抓取可看五檔。下方為鉅亨即時 OHLC 與走勢。")}${chartBlock("dq")}</section>`;
     wireChart("dq",p=>barsForSymbol(`TWS:${code}:STOCK`,p),{refLine:()=>q?.prevClose,sourceNote:"來源：鉅亨。"})}
-  else if(detailTab==="tech"){body.innerHTML=`<section class="funcblock"><h3>技術圖表（MA5/10/20/60＋MACD，十字游標）</h3>${chartBlock("dt")}<div id="techStats"></div></section>`;
+  else if(detailTab==="tech"){body.innerHTML=`<section class="funcblock"><h3>技術圖表（MA5/10/20/60＋MACD；拖曳平移、捏合縮放、輕點十字線）</h3>${chartBlock("dt")}<div id="techStats"></div></section>`;
     wireChart("dt",p=>barsForStock(code,p),{refLine:()=>q?.prevClose,sourceNote:"即時/分鐘K鉅亨；日/週/月K FinMind 本地歷史（近三年）。"});
     const bars=(await stockDailyBars(code).catch(()=>({bars:[]}))).bars;
     if(bars.length&&$("#techStats")){const closes=bars.map(b=>b.c);
@@ -2785,7 +2879,7 @@ function parseMoneyDj(html){const start=html.indexOf("持股明細表格");if(st
 /* ---------- 技術分析頁 ---------- */
 let techQueryText="";
 async function viewTech(){const code=parseSharedQuery(techQueryText)?.code||store.favorites[0]?.code||"2330";
-  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD＋十字游標，報價依固定列 3秒／5秒自動更新。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時與分鐘K接鉅亨。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
+  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點或長按顯示十字線（再點消失），平移或縮放後有「回到最新」按鈕。報價依固定列 3秒／5秒自動更新。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時與分鐘K接鉅亨。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
     <span class="pagequeryhint">用<b>最上方查詢欄</b>換股，再按右側「查詢」</span>
     <span id="techFav">${favBtn(code,uniMap.get(code)?.name||code)}</span>
     <button class="btn primary" id="techGo">查詢</button></div></section>
@@ -2793,7 +2887,7 @@ async function viewTech(){const code=parseSharedQuery(techQueryText)?.code||stor
   const load=async c=>{const u=uniMap.get(c);const q=(await cnyesQuotes([c])).get(c);
     $("#techHead").innerHTML=`<b>${esc(c)} ${esc(u?.name||"")}</b> <span class="num ${cls(q?.change)}">${fmt(q?.price)} ${signed(q?.change)} (${signed(q?.changePct)}%)</span>
       <span class="small dim">鉅亨即時 ${esc(q?.time||"")}</span> <button class="btn sm" data-detail="${esc(c)}">詳情頁</button>`;
-    wireChart("tech",p=>barsForStock(c,p),{refLine:()=>q?.prevClose,sourceNote:"即時/分鐘K鉅亨；日/週/月K FinMind 本地歷史（近三年）。MA5/10/20/60、MACD、十字游標。"})};
+    wireChart("tech",p=>barsForStock(c,p),{refLine:()=>q?.prevClose,sourceNote:"即時/分鐘K鉅亨；日/週/月K FinMind 本地歷史（近三年）。MA5/10/20/60、MACD；拖曳平移、捏合縮放、輕點或長按十字線。"})};
   let curCode=code;
   const goTech=hit=>{if(!hit){toast("找不到此代號／名稱，請在最上方查詢欄輸入");$("#search").focus();return}
     curCode=hit.code;techQueryText=`${hit.code} ${hit.name}`;
@@ -3816,7 +3910,7 @@ function buildSpecMd(){
 "",
 "## 八大分類（順序固定）",
 "1. 行情監控：總覽、自選股、追蹤、連線診斷。",
-"2. 技術分析：技術圖表（MA5/10/20/60＋MACD＋十字游標；日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總，日K顯示近 250 根）。",
+"2. 技術分析：技術圖表（MA5/10/20/60＋MACD；K線單指/滑鼠拖曳平移看歷史（拖曳中不切換分頁、不觸發十字線）、雙指捏合或滾輪縮放（改變顯示根數、以捏合中心為錨）、輕點或長按十字線（再點消失）、「回到最新」按鈕；日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總，日K顯示近 250 根）。",
 "3. 籌碼分析：大盤籌碼、個股籌碼（三大法人買賣超、融資融券、外資持股比，FinMind 盤後；首次抓近一年約 260 交易日存本裝置，預設顯示近 30 交易日，可改 60/120/250 日並記住選擇，看表與區間累計依所選天數，之後只增量補抓）。",
 "4. 基本面分析：月營收、EPS/財報、殖利率/本益比（三頁共用同一份清單與查詢歷史，可增刪）、配息紀錄（查詢任一個股/ETF 至少近 10 年配息，可切近 10 年/近 15 年/全部，含年度彙總與明細）。",
 "5. ETF分析：ETF清單、配息行事曆。",
