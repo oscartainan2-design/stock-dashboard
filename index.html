@@ -1171,14 +1171,19 @@ const CATS=[
  {id:"portfolio",label:"庫存損益",short:"庫存",subs:[["holdings","庫存"]]},
  {id:"daytrade",label:"當沖模式",short:"當沖",subs:[["calc","當沖試算"]]}];
 let route={cat:"market",sub:"overview"},detailCode=null,detailTab="quote",indexDetail=null,refreshTimer=null,refreshFn=null,refreshBusy=false;
-/* ---------- 手機「上一步」回上一頁（History API） ----------
-   單頁程式切頁不寫歷史時，手機按上一步找不到上一頁，會直接離開瀏覽器。
-   作法：切分類／子頁／開個股或指數詳情都 pushState 一筆，popstate 依快照
-   還原；回到總覽（第一筆）再按上一步才離開。確認／輸入彈窗與規格包面板
-   也各占一筆，上一步先關彈窗不跳頁。沙盒 iframe／file:// 若 pushState
-   被擋，自動降級為原本行為，不影響看盤。 */
-let navDepth=0,navSeq=0,curNavKey=null,curNavSeq=0,restoringNav=false;
-const layerStack=[];let layerSeq=0;
+/* ---------- 手機「上一步」逐層返回（History API） ----------
+   實機確認模型：最外層主頁面／分類／子頁籤切換與分頁（顯示更多等）
+   不寫逐頁歷史，只 replaceState 更新目前網址 hash；在最外層按手機
+   上一步直接離開專案，不跳「是否退出？」、不顯示任何訊息，也不留
+   保護層。只有真層逐層退：個股／指數詳情、確認／輸入彈窗、規格包
+   面板、搜尋建議選單，每開一層 pushState 一筆專屬歷史，上一步只退
+   最上層；畫面內關閉（返回鈕／取消／確定／點選／切分類）同步以
+   history.back()/go() 消耗對應歷史，不留死紀錄。連續開層（如連續
+   輸入彈窗）排隊等消耗完成才 push，避免競態。沙盒 iframe／file://
+   若 pushState 被擋，降級為原本行為，不影響看盤。 */
+const layerStack=[];let layerSeq=0,pendingConsume=0,currentDetailLayer=null;
+let searchSuggestLayer=null,etfSuggestLayer=null;
+const pendingPushes=[];
 function navSnap(){return{cat:route.cat,sub:route.sub,detail:detailCode,dtab:detailTab,
   idx:indexDetail?{id:indexDetail.id,label:indexDetail.label}:null}}
 function navKeyOf(s){return s.detail?"stock/"+s.detail:s.idx?"index/"+s.idx.id:s.cat+"/"+s.sub}
@@ -1189,50 +1194,76 @@ function histWrite(push,state,hash){
   try{if(push)history.pushState(state,"",hash);else history.replaceState(state,"",hash);return true}catch(e){}
   try{if(push)history.pushState(state,"");else history.replaceState(state,"");return true}catch(e){}
   return false}
-function syncHistory(){ /* render() 開頭呼叫：頁面身分變了才 push，同頁重繪只更新快照 */
-  if(layerStack.length)return;
-  const s=navSnap(),k=navKeyOf(s);
-  if(restoringNav&&k===curNavKey)return; /* popstate 還原中，不重複寫 */
-  restoringNav=false;
-  if(curNavKey===null){curNavKey=k;return}
-  if(k!==curNavKey){navDepth++;curNavSeq=++navSeq;
-    histWrite(true,{sd:1,...s,depth:navDepth,seq:curNavSeq},navHash(s));curNavKey=k}
-  else histWrite(false,{sd:1,...s,depth:navDepth,seq:curNavSeq},navHash(s))}
-function replaceHistory(){ /* 詳情頁籤切換等同頁變化：更新目前這筆快照，不新增歷史 */
-  if(restoringNav||layerStack.length)return;
-  const s=navSnap();histWrite(false,{sd:1,...s,depth:navDepth,seq:curNavSeq},navHash(s))}
-function goBack(fallback){ /* 畫面上的「← 返回」與手機上一步走同一條路，避免歷史分岔 */
-  if(navDepth>0)history.back();else fallback()}
-function pushLayer(dismiss){ /* 彈窗開啟占一筆歷史，上一步先關彈窗 */
-  const layer={token:++layerSeq,dismiss};layerStack.push(layer);
-  const s=navSnap();curNavSeq=++navSeq;
-  histWrite(true,{sd:1,modal:layer.token,...s,depth:navDepth,seq:curNavSeq},navHash(s));
+function syncHistory(){ /* render() 開頭呼叫：最外層只更新 hash，不新增歷史；
+    有真層開啟或消耗中不碰歷史，避免改寫真層那筆 */
+  if(layerStack.length||pendingConsume)return;
+  const s=navSnap();histWrite(false,{sd:2,layer:0},navHash(s))}
+function pushLayer(dismiss,snap,discard){ /* 真層開啟占一筆專屬歷史 */
+  const layer={token:++layerSeq,dismiss,discard:discard||dismiss,pushed:false,cancelled:false};
+  layerStack.push(layer);
+  const doPush=()=>{if(layer.cancelled||!layerStack.includes(layer))return;
+    layer.pushed=histWrite(true,{sd:2,layer:layer.token},navHash(snap||navSnap()))};
+  if(pendingConsume)pendingPushes.push(doPush);else doPush();
   return layer}
-function popLayer(layer){ /* 彈窗以按鈕關閉：把占的那筆改寫成目前頁面快照，不留前進紀錄 */
+function consumeEntries(n){ /* 畫面內關閉同步消耗 n 筆真層歷史（一次 popstate） */
+  if(n<=0)return;pendingConsume++;try{history.go(-n)}catch(e){pendingConsume--}}
+function popLayer(layer){ /* 畫面內關閉真層：移除並消耗它那筆歷史，UI 由呼叫端關閉 */
   const i=layerStack.indexOf(layer);if(i<0)return;layerStack.splice(i,1);
-  const s=navSnap();curNavSeq=++navSeq;
-  histWrite(false,{sd:1,...s,depth:navDepth,seq:curNavSeq},navHash(s))}
+  if(layer.pushed)consumeEntries(1);else layer.cancelled=true}
+function closeLayerInPage(layer){ /* 畫面內「← 返回」：消耗歷史並退回上一層畫面 */
+  if(!layerStack.includes(layer))return;popLayer(layer);layer.dismiss()}
+function goBack(fallback){ /* 畫面上的「← 返回」與手機上一步走同一條路 */
+  const top=layerStack[layerStack.length-1];
+  if(top)closeLayerInPage(top);else fallback()}
+function closeAllLayersInPage(){ /* 切分類／子頁：真層全關並一次消耗其歷史 */
+  if(!layerStack.length)return;
+  const layers=layerStack.splice(0).reverse();
+  consumeEntries(layers.filter(l=>l.pushed).length);
+  layers.forEach(l=>{if(!l.pushed)l.cancelled=true});
+  currentDetailLayer=null;
+  layers.forEach(l=>l.discard())}
+function hideSearchSuggest(){const box=$("#suggest");if(box)box.hidden=true;
+  if(searchSuggestLayer){const l=searchSuggestLayer;searchSuggestLayer=null;popLayer(l)}}
+function showSearchSuggest(){const box=$("#suggest");if(!box)return;box.hidden=false;
+  if(!searchSuggestLayer)searchSuggestLayer=pushLayer(
+    ()=>{box.hidden=true;searchSuggestLayer=null},navSnap(),
+    ()=>{box.hidden=true;searchSuggestLayer=null})}
+function hideEtfSuggest(){const box=$("#etfSuggest");if(box)box.hidden=true;
+  if(etfSuggestLayer){const l=etfSuggestLayer;etfSuggestLayer=null;popLayer(l)}}
+function showEtfSuggestLayer(box){box.hidden=false;
+  if(!etfSuggestLayer)etfSuggestLayer=pushLayer(
+    ()=>{const b=$("#etfSuggest");if(b)b.hidden=true;etfSuggestLayer=null},navSnap(),
+    ()=>{const b=$("#etfSuggest");if(b)b.hidden=true;etfSuggestLayer=null})}
+function closeMenuLayers(){hideSearchSuggest();hideEtfSuggest()}
 window.addEventListener("popstate",e=>{
+  if(pendingConsume>0){ /* 畫面內關閉的消耗落地：不退層，補推排隊的真層 */
+    pendingConsume--;
+    if(!pendingConsume){pendingPushes.splice(0).forEach(f=>f());syncHistory()}
+    return}
   const s=e.state;
-  if(layerStack.length){ /* 上一步先關最上層彈窗，頁面不動 */
-    const layer=layerStack.pop();layer.dismiss();
-    if(s&&s.sd&&s.modal)curNavSeq=s.seq; /* 落在下一層彈窗那筆 */
-    else if(s&&s.sd&&s.depth===navDepth&&navKeyOf(s)===curNavKey)curNavSeq=s.seq; /* 落回彈窗底下的頁面 */
-    else{ /* 彈窗那筆沒寫成功（沙盒擋下）卻已跳頁：補寫目前頁面，留在原地 */
-      const cur=navSnap();curNavSeq=++navSeq;
-      histWrite(true,{sd:1,...cur,depth:navDepth,seq:curNavSeq},navHash(cur))}
-    return}
-  if(!s||!s.sd)return; /* 不是本程式寫的紀錄，交給瀏覽器 */
-  if(s.depth===navDepth&&navKeyOf(s)===curNavKey){
-    /* 彈窗關閉留下的同頁重複紀錄：自動再跳一步，不讓使用者覺得上一步沒反應 */
-    if(s.seq<curNavSeq)history.back();else if(s.seq>curNavSeq)history.forward();
-    return}
-  route={cat:s.cat,sub:s.sub};detailCode=s.detail||null;detailTab=s.dtab||"quote";
-  indexDetail=s.idx||null;navDepth=s.depth;curNavSeq=s.seq;curNavKey=navKeyOf(s);
-  restoringNav=true;Promise.resolve(render()).finally(()=>{restoringNav=false})});
+  if(s&&s.sd===2&&s.layer&&!layerStack.some(l=>l.token===s.layer)){
+    /* 已關閉真層的前進殘留紀錄：自動跳過，不讓上一步停在死紀錄 */
+    consumeEntries(1);return}
+  if(layerStack.length){layerStack.pop().dismiss();return}
+  /* 最外層：不攔截、不詢問、無訊息，交給外框直接離開 */});
+window.addEventListener("pageshow",e=>{
+  if(!e.persisted||!layerStack.length)return;
+  /* 從快取重進：清掉殘留真層回到乾淨狀態，殘留歷史由上一步自動跳過 */
+  layerStack.splice(0).reverse().forEach(l=>l.dismiss());syncHistory()});
+function openDetailLayer(apply){ /* 詳情是真層：記住上一層畫面，上一步只退這一層 */
+  closeMenuLayers();
+  const prev={route:{...route},detailCode,indexDetail:indexDetail?{...indexDetail}:null,
+    detailTab,layer:currentDetailLayer};
+  apply();
+  const layer=pushLayer(()=>{route=prev.route;detailCode=prev.detailCode;
+    indexDetail=prev.indexDetail;detailTab=prev.detailTab;
+    currentDetailLayer=prev.layer;render()},navSnap(),()=>{});
+  currentDetailLayer=layer;render()}
 function initHistory(){
   try{history.scrollRestoration="manual"}catch(e){}
-  /* 網址 hash 帶目前頁面：重新整理／從桌面圖示重開回到原頁；非本程式格式的 hash 不理會 */
+  /* 網址 hash 帶目前頁面：重新整理／從桌面圖示重開回到原頁；非本程式格式的 hash 不理會。
+     深連結到分類／子頁仍是最外層（不墊歷史，上一步直接離開）；
+     深連結到詳情則在總覽之上開一層詳情，上一步退回總覽。 */
   let target=null;const m=String(location.hash||"").match(/^#\/([^/]+)\/([^/]+)(?:\/(.*))?$/);
   if(m){const a=m[1],b=decodeURIComponent(m[2]);
     if(a==="stock"&&b)target={cat:"market",sub:"overview",detail:b,dtab:"quote",idx:null};
@@ -1240,17 +1271,15 @@ function initHistory(){
       idx:{id:b,label:m[3]?decodeURIComponent(m[3]):b}};
     else{const cat=CATS.find(c=>c.id===a);
       if(cat&&cat.subs.some(([id])=>id===b))target={cat:a,sub:b,detail:null,dtab:"quote",idx:null}}}
-  const home={cat:"market",sub:"overview",detail:null,dtab:"quote",idx:null};
-  if(target&&navKeyOf(target)!==navKeyOf(home)){
-    /* 深連結進來：先墊一筆總覽在底下，上一步先回總覽、再按才離開 */
-    histWrite(false,{sd:1,...home,depth:0,seq:++navSeq},navHash(home));
-    route={cat:target.cat,sub:target.sub};detailCode=target.detail;
-    detailTab=target.dtab;indexDetail=target.idx;navDepth=1;curNavSeq=++navSeq;
-    histWrite(true,{sd:1,...target,depth:1,seq:curNavSeq},navHash(target));
+  if(target&&(target.detail||target.idx)){
+    route={cat:target.cat,sub:target.sub};detailCode=null;indexDetail=null;
+    histWrite(false,{sd:2,layer:0},navHash(navSnap()));
+    if(target.detail)openDetailLayer(()=>{detailCode=target.detail;indexDetail=null;detailTab="quote"});
+    else openDetailLayer(()=>{indexDetail=target.idx;detailCode=null});
+    return true;
   }else{
-    navDepth=0;curNavSeq=++navSeq;
-    histWrite(false,{sd:1,...navSnap(),depth:0,seq:curNavSeq},navHash(navSnap()))}
-  curNavKey=navKeyOf(navSnap())}
+    if(target)route={cat:target.cat,sub:target.sub};
+    histWrite(false,{sd:2,layer:0},navHash(navSnap()))}}
 /* 全站共用查詢欄：每頁登記自己的用途（placeholder／Enter／建議鈕），不再各頁一個查詢欄。
    text=該頁目前個股文字（離開自動清空、回來還原）；saveText=切頁前保存輸入。 */
 let pageQuery=null;
@@ -1263,12 +1292,12 @@ function renderNav(){$("#cats").innerHTML=CATS.map(c=>`<button data-cat="${c.id}
   const si=$("#search");if(si)si.placeholder="搜尋代號／名稱";
   const hideQuery=route.cat==="market"&&route.sub==="overview"&&!detailCode&&!indexDetail;
   document.querySelector("header")?.classList.toggle("noquery",hideQuery);
-  if(hideQuery){const sg=$("#suggest");if(sg)sg.hidden=true}
+  if(hideQuery)hideSearchSuggest()
   const cat=CATS.find(c=>c.id===route.cat);
   $("#subrow")?.classList.toggle("single",cat.subs.length===1);
   $("#subs").innerHTML=cat.subs.map(([id,label])=>`<button data-sub="${id}" class="${route.sub===id&&!detailCode&&!indexDetail?"on":""}">${label}</button>`).join("");
-  $$("#cats [data-cat]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);route={cat:b.dataset.cat,sub:CATS.find(c=>c.id===b.dataset.cat).subs[0][0]};detailCode=null;indexDetail=null;render()});
-  $$("#subs [data-sub]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);route.sub=b.dataset.sub;detailCode=null;indexDetail=null;render()});}
+  $$("#cats [data-cat]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);closeAllLayersInPage();route={cat:b.dataset.cat,sub:CATS.find(c=>c.id===b.dataset.cat).subs[0][0]};detailCode=null;indexDetail=null;render()});
+  $$("#subs [data-sub]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);closeAllLayersInPage();route.sub=b.dataset.sub;detailCode=null;indexDetail=null;render()});}
 function refreshMs(){return(store.settings.refreshSec===3?3:5)*1000}
 function setAutoRefresh(fn){refreshFn=fn||null;clearInterval(refreshTimer);
   if(fn)refreshTimer=setInterval(async()=>{if(document.hidden||refreshBusy)return;
@@ -1460,9 +1489,10 @@ function overviewHtml(d){const etfs=(d.etfItems||etfWatchItems()).map(i=>({...i,
    ${etfs.length?"":`<div class="card dim">自選 ETF 目前是空的。用這一區的欄位輸入 ETF 代號或名稱，按「＋ 加入」即可新增，新增後會出現在上方「個股（自選 ETF）」區（與指數分開），並依交易狀態集中排序。</div>`}</div>`}
 
 function showEtfSuggest(){const inp=$("#etfWatchInput"),box=$("#etfSuggest");if(!inp||!box)return;
-  const html=etfSuggestHtml(inp.value);box.innerHTML=html;box.hidden=!html;
+  const html=etfSuggestHtml(inp.value);box.innerHTML=html;
+  if(html)showEtfSuggestLayer(box);else hideEtfSuggest();
   box.onmousedown=e=>e.preventDefault();
-  box.querySelectorAll("[data-etf-add]").forEach(b=>b.onclick=()=>addEtfWatch({code:b.dataset.etfAdd,name:b.dataset.etfName}))}
+  box.querySelectorAll("[data-etf-add]").forEach(b=>b.onclick=()=>{hideEtfSuggest();addEtfWatch({code:b.dataset.etfAdd,name:b.dataset.etfName})})}
 async function addEtfWatch(hit){
   if(!hit||!isEtfCode(hit.code)){toast("這不是 ETF，請輸入 ETF 代號或名稱（例如 0050、00919）");return}
   if(etfWatchItems().some(i=>i.code===hit.code)){toast(`${hit.code} ${hit.name} 已在自選 ETF`);return}
@@ -1474,11 +1504,11 @@ function submitEtfWatch(){const inp=$("#etfWatchInput"),q=(inp?inp.value:etfWatc
   if(!q){toast("請輸入 ETF 代號或名稱（例如 0050、00919）");inp?.focus();return}
   const hit=parseSharedQuery(q);
   if(!hit||!isEtfCode(hit.code)){toast(`「${q}」不是 ETF，請輸入 ETF 代號或名稱（例如 0050、00919）`);inp?.focus();return}
-  addEtfWatch(hit)}
+  hideEtfSuggest();addEtfWatch(hit)}
 function bindEtfWatch(draw){etfWatchRedraw=()=>draw(true);const inp=$("#etfWatchInput");if(!inp)return;
   inp.addEventListener("input",()=>{etfWatchDraft=inp.value;showEtfSuggest()});
   inp.addEventListener("focus",showEtfSuggest);
-  inp.addEventListener("blur",()=>setTimeout(()=>{const box=$("#etfSuggest");if(box)box.hidden=true},180));
+  inp.addEventListener("blur",()=>setTimeout(hideEtfSuggest,180));
   inp.addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();submitEtfWatch()});
   $("#etfWatchAdd").onclick=submitEtfWatch;
   /* 刪除鈕在上方個股區，由 viewOverview 的清單委派處理 */}
@@ -1849,7 +1879,7 @@ function wireChart(id,loader,opts={}){let period="intraday";
     $$("#"+id+"Periods [data-period]").forEach(x=>x.classList.toggle("on",x===b));load()});
   load();return load}
 /* ---------- 指數詳情 ---------- */
-function openIndexDetail(id,label){indexDetail={id,label};detailCode=null;render()}
+function openIndexDetail(id,label){openDetailLayer(()=>{indexDetail={id,label};detailCode=null})}
 async function renderIndexDetail(){const{id,label}=indexDetail;
   $("#view").innerHTML=`<button class="btn" id="backBtn">← 返回總覽</button><h2>${esc(label)}</h2><div id="idxHead" class="card">載入中…</div>${chartBlock("idx")}`;
   $("#backBtn").onclick=()=>goBack(()=>{indexDetail=null;route={cat:"market",sub:"overview"};render()});
@@ -1916,7 +1946,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
         {sourceNote:"來源：Yahoo Finance（東方財富無此指數，可能延遲）。"})}}
 }
 /* ---------- 個股／ETF 詳情 ---------- */
-function openDetail(code){detailCode=code;indexDetail=null;detailTab="quote";render()}
+function openDetail(code,tab="quote"){openDetailLayer(()=>{detailCode=code;indexDetail=null;detailTab=tab})}
 async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{code,name:code,industry:""};
   const isEtf=code.startsWith("00");
   $("#view").innerHTML=`<button class="btn" id="backBtn">← 返回</button>
@@ -1928,7 +1958,7 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
      `<button data-dtab="${t}" class="${detailTab===t?"on":""}">${l}</button>`).join("")}</div>
    <div id="detailBody"></div>`;
   $("#backBtn").onclick=()=>goBack(()=>{detailCode=null;render()});
-  $$("[data-dtab]").forEach(b=>b.onclick=()=>{detailTab=b.dataset.dtab;replaceHistory();renderDetail()});
+  $$("[data-dtab]").forEach(b=>b.onclick=()=>{detailTab=b.dataset.dtab;renderDetail()}); /* 詳情內頁籤切換不寫歷史 */
   $("#addTrackBtn").onclick=()=>{const list=store.tracking[0];
     if(list.items.some(i=>i.code===code)){toast("已在追蹤清單");return}
     list.items.push({code,name:u.name});save();toast(`已加入追蹤 ${code} ${u.name}`)};
@@ -2557,7 +2587,7 @@ async function viewEtfList(){const etfs=UNIVERSE.filter(r=>r[3]==="ETF"||r[0].st
       ${list.slice(0,etfUi.limit).map(itemHtml).join("")}</div>
       ${list.length>etfUi.limit?`<p><button class="btn etfmore" id="etfMore">顯示更多（已顯示 ${etfUi.limit} / ${list.length} 檔）</button></p>`:""}`
       :`<div class="card">沒有符合條件的 ETF。${etfUi.countries.size>1?"多國同時含有門檻較嚴，可降低佔比門檻或減少國家。":"可放寬佔比門檻或清除篩選。"}${noCtryExcluded?`（另有 ${noCtryExcluded} 檔因無國家分布資料未列入）`:""}</div>`;
-    $$("[data-holdings]").forEach(b=>b.onclick=()=>{detailCode=b.dataset.holdings;detailTab="holdings";render()});
+    $$("[data-holdings]").forEach(b=>b.onclick=()=>openDetail(b.dataset.holdings,"holdings"));
     $$("[data-etf-sort]").forEach(b=>b.onclick=()=>setSort(b.dataset.etfSort,true));
     $$("[data-etf-expand]").forEach(b=>b.onclick=()=>{
       const code=b.dataset.etfExpand;
@@ -2865,14 +2895,14 @@ function modalBox(html){return new Promise(resolve=>{const wrap=document.createE
   wrap.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem";
   wrap.innerHTML=`<div class="card" style="max-width:420px;width:100%">${html}</div>`;
   document.body.appendChild(wrap);resolve({wrap,close:()=>wrap.remove()})})}
-async function modalConfirm(msg){const{wrap,close}=await modalBox(`<p>${esc(msg)}</p>
+async function modalConfirm(msg){closeMenuLayers();const{wrap,close}=await modalBox(`<p>${esc(msg)}</p>
   <div class="formrow" style="justify-content:flex-end"><button class="btn" id="mNo">取消</button><button class="btn primary" id="mYes">確定</button></div>`);
   return new Promise(res=>{let done=false;
     const finish=v=>{if(done)return;done=true;close();res(v)};
     const layer=pushLayer(()=>finish(false));
     wrap.querySelector("#mYes").onclick=()=>{popLayer(layer);finish(true)};
     wrap.querySelector("#mNo").onclick=()=>{popLayer(layer);finish(false)}})}
-async function modalPrompt(msg,def=""){const{wrap,close}=await modalBox(`<p>${esc(msg)}</p>
+async function modalPrompt(msg,def=""){closeMenuLayers();const{wrap,close}=await modalBox(`<p>${esc(msg)}</p>
   <input type="text" id="mInput" value="${esc(def)}" style="width:100%">
   <div class="formrow" style="justify-content:flex-end"><button class="btn" id="mNo">取消</button><button class="btn primary" id="mYes">確定</button></div>`);
   wrap.querySelector("#mInput").focus();
@@ -2883,22 +2913,22 @@ async function modalPrompt(msg,def=""){const{wrap,close}=await modalBox(`<p>${es
     wrap.querySelector("#mNo").onclick=()=>{popLayer(layer);finish(null)}})}
 function initSearch(){const input=$("#search"),box=$("#suggest");
   input.addEventListener("input",()=>{const hits=searchUniverse(input.value);
-    if(!hits.length){box.hidden=true;return}
+    if(!hits.length){hideSearchSuggest();return}
     const pq=(!detailCode&&!indexDetail&&pageQuery?.onPick)?pageQuery:null;
     box.innerHTML=hits.map(h=>`<div><span class="grow"><b>${esc(h.code)}</b> ${esc(h.name)}${etfRegionBadge(h.code,h.name)}
       <span class="tiny dim">${esc(h.industry||"")}</span></span>
       ${pq?`<button class="btn sm primary" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}">${esc(pq.pickLabel||"查詢")}</button>`:""}
       ${favBtn(h.code,h.name)}<button class="btn sm" data-detail="${esc(h.code)}">詳情</button></div>`).join("");
-    box.hidden=false;
+    showSearchSuggest();
     box.querySelectorAll("[data-page-pick]").forEach(b=>b.addEventListener("click",()=>{
-      box.hidden=true;if(pageQuery?.onPick)pageQuery.onPick({code:b.dataset.pagePick,name:b.dataset.pagePickName})}));
-    box.querySelectorAll("[data-detail]").forEach(b=>b.addEventListener("click",()=>{box.hidden=true;input.value=""}))});
-  document.addEventListener("click",e=>{if(!e.target.closest(".searchwrap"))box.hidden=true});
+      hideSearchSuggest();if(pageQuery?.onPick)pageQuery.onPick({code:b.dataset.pagePick,name:b.dataset.pagePickName})}));
+    box.querySelectorAll("[data-detail]").forEach(b=>b.addEventListener("click",()=>{hideSearchSuggest();input.value=""}))});
+  document.addEventListener("click",e=>{if(!e.target.closest(".searchwrap"))hideSearchSuggest()});
   input.addEventListener("keydown",e=>{if(e.key!=="Enter")return;
     if(!detailCode&&!indexDetail&&pageQuery?.onEnter){
-      e.preventDefault();box.hidden=true;pageQuery.onEnter();return}
+      e.preventDefault();hideSearchSuggest();pageQuery.onEnter();return}
     const hit=searchUniverse(input.value)[0];
-    if(hit){box.hidden=true;openDetail(hit.code)}});
+    if(hit){hideSearchSuggest();openDetail(hit.code)}});
   $("#voiceBtn").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){toast("此瀏覽器不支援語音辨識，請打字搜尋");return}
     const rec=new SR();rec.lang="zh-TW";toast("請說出代號或名稱…");
@@ -2951,7 +2981,7 @@ function buildSpecMd(){
 "## 介面與操作規則",
 "- 固定列：第一列全站共用查詢欄＋語音搜尋＋3秒／5秒刷新間隔＋右側固定「刷新」鈕；第二列八大分類；第三列子頁籤（只有一個子頁時整列隱藏）。",
 "- 各頁不再放第二查詢欄或第二刷新鈕；查詢一律用共用欄，刷新一律用右側固定鈕（右手好按、位置不變）。",
-"- 手機按「上一步」回軟體裡的上一頁：切分類／子頁／開個股或指數詳情都記一筆瀏覽器歷史，彈窗開啟時上一步先關彈窗；回到總覽再按才離開。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
+"- 手機按「上一步」逐層返回：最外層切分類／子頁籤與分頁不寫逐頁歷史，在最外層按上一步直接離開專案、不跳「是否退出？」確認、無任何訊息；只有真層逐層退——個股／指數詳情、確認／輸入彈窗、規格包面板、搜尋建議選單每開一層記一筆專屬瀏覽器歷史，上一步只退最上層，畫面內關閉同步消耗對應歷史不留死紀錄，重進乾淨無殘留。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
 "- 自動刷新套用到所有即時頁面；操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。",
 "- 代號／中文名稱可切換上下順序，切換前後欄高欄寬不變。",
 "- 自動偵測螢幕尺寸調整版面（手機／平板／桌面／寬螢幕／橫向），手機不需橫向捲動；支援大字版與深／淺色。",
@@ -2988,7 +3018,7 @@ function mailSpec(email){
   const a=document.createElement("a");
   a.href="mailto:"+encodeURIComponent(email)+"?subject="+encodeURIComponent(subject)+"&body="+encodeURIComponent(body);
   document.body.appendChild(a);a.click();a.remove()}
-function openSpecPanel(){
+function openSpecPanel(){closeMenuLayers();
   const wrap=document.createElement("div");wrap.className="specoverlay";
   wrap.innerHTML=`<div class="specpanel" role="dialog" aria-modal="true" aria-label="下載規格包，寄送給好友">
     <h2>下載規格包／寄送給好友</h2>
@@ -3054,7 +3084,7 @@ function initHeader(){
     setTimeout(()=>URL.revokeObjectURL(a.href),4000);
     toast("已匯出單一 HTML 檔，傳到別台裝置用瀏覽器開啟，會自動偵測尺寸調整版面")}}
 /* 換掉 confirm/prompt 的舊呼叫（沙盒與部分手機瀏覽器不支援） */
-computeViewport();initHeader();initSearch();initHistory();render();
+computeViewport();initHeader();initSearch();if(!initHistory())render();
 </script>
 
 
