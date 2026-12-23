@@ -669,6 +669,23 @@ footer{border-top:1px solid var(--section-border);margin-top:.8rem}
 .funcblock.syncblock .btn.syncdanger{border-color:var(--bad);color:var(--bad)}
 .funcblock.syncblock details.intro{border:1px solid var(--sync-border);background:var(--panel)}
 @media(max-width:640px){.synctitle{font-size:1.15rem}.syncpill{font-size:.85rem}}
+/* 追蹤清單左右撥動：一次顯示一份，頂部名稱＋第幾份/共幾份＋小圓點，不在下方排列各清單 */
+.trackpager{touch-action:pan-y}
+.trackhead{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}
+.trackhead .tracktitle{flex:1 1 10rem;min-width:0}
+.trackpos{font-weight:600;white-space:nowrap;margin-left:.45rem}
+.tracknav{flex:0 0 auto;min-width:2.6rem;min-height:2.6rem;font-size:1.25rem;line-height:1;padding:.2rem .5rem}
+.tracknav:disabled{opacity:.35;cursor:default}
+.trackdots{display:flex;flex-wrap:wrap;gap:.1rem;justify-content:center;padding:0 0 .35rem}
+.trackdot{width:1.5rem;height:1.5rem;border:0;background:transparent;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.trackdot::after{content:"";width:.6rem;height:.6rem;border-radius:50%;border:1.5px solid var(--section-border)}
+.trackdot.on::after{background:var(--accent);border-color:var(--accent)}
+#addList:disabled{opacity:.45;cursor:not-allowed}
+@keyframes trackSlideR{from{transform:translateX(26px);opacity:.35}to{transform:none;opacity:1}}
+@keyframes trackSlideL{from{transform:translateX(-26px);opacity:.35}to{transform:none;opacity:1}}
+.trackpager.slide-in-r{animation:trackSlideR .22s ease-out}
+.trackpager.slide-in-l{animation:trackSlideL .22s ease-out}
+@media(prefers-reduced-motion:reduce){.trackpager.slide-in-r,.trackpager.slide-in-l{animation:none}}
 </style>
 </head>
 <body>
@@ -1784,7 +1801,10 @@ function fillForeignQuotes(){
       if(ch){ch.textContent=`${arrow(q.change??q.changePct)} ${signed(q.change)} (${signed(q.changePct)}%)`;
         ch.className=`small num ${cls(q.change??q.changePct)}`}
       const mt=card.querySelector("[data-qmeta],[data-favmeta]");
-      if(mt)mt.textContent=`${normalizeForeignCode(code).country}個股｜${q.currency||""}｜${q.time||""} ${q.source||""}`})})}
+      /* 追蹤清單列不顯示日期與時間；自選股列維持顯示時間 */
+      if(mt)mt.textContent=mt.hasAttribute("data-qmeta")
+        ?`${normalizeForeignCode(code).country}個股｜${q.currency||""}｜${q.source||""}`
+        :`${normalizeForeignCode(code).country}個股｜${q.currency||""}｜${q.time||""} ${q.source||""}`})})}
 function foreignTrackBtn(code,name){
   const inTrack=trackingStocks().some(t=>t.code===code);
   return`<button class="btn sm" data-foreign-track="${esc(code)}" data-foreign-name="${esc(name||"")}" ${inTrack?"disabled":""}>${inTrack?"已在追蹤":"加入追蹤"}</button>`}
@@ -3199,25 +3219,42 @@ function enableGridDrag(grid,list,onDone){if(!grid)return;
         const order=[...grid.querySelectorAll(".favcard")].map(c=>c.dataset.code);
         list.sort((a,b)=>order.indexOf(a.code)-order.indexOf(b.code));onDone()};
       handle.addEventListener("pointermove",move);handle.addEventListener("pointerup",up);handle.addEventListener("pointercancel",up,{once:true})})})}
-/* ---------- 追蹤＋匯出/匯入代碼 ---------- */
+/* ---------- 追蹤＋匯出/匯入代碼 ----------
+   多份追蹤清單一次顯示一份，左右撥動切換（頂部名稱＋第幾份/共幾份＋小圓點），
+   不在下方排列各清單；目前份數只記本次開啟，不存檔、不同步，既有清單資料不變。
+   清單區撥動優先切清單：touch 事件 stopPropagation，不讓外層左右滑切分類搶走；
+   撥動後短暫抑制 click，避免放手誤觸整列進詳情或按鈕。 */
+let trackListIdx=0,trackClickSuppressUntil=0;
+document.addEventListener("click",e=>{if(Date.now()<trackClickSuppressUntil){e.preventDefault();e.stopPropagation()}},true);
 function exportCode(includeHoldings){const payload={v:2,app:"gu-shi-kan-pan",favorites:store.favorites,tracking:store.tracking,fundList:store.fundList,fundHistory:store.fundHistory,fundHistHidden:store.fundHistHidden,intl:store.intl,
   settings:{big:store.settings.big,refreshSec:store.settings.refreshSec,fundHistCollapsed:!!store.settings.fundHistCollapsed,intlMigratedV2:!!store.settings.intlMigratedV2},...(includeHoldings?{holdings:store.holdings}:{})};
   return btoa(unescape(encodeURIComponent(JSON.stringify(payload))))}
-async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(l=>l.items.map(i=>i.code)))];
+async function viewTracking(){if(!Array.isArray(store.tracking)||!store.tracking.length)store.tracking=[{id:"t1",name:"追蹤清單",items:[]}];
+  trackListIdx=Math.min(Math.max(trackListIdx,0),store.tracking.length-1);
+  const allCodes=[...new Set(store.tracking.flatMap(l=>l.items.map(i=>i.code)))];
   const quotes=await cnyesQuotes(allCodes);
-  $("#view").innerHTML=`<h2>追蹤</h2>${introHtml("追蹤說明","點任一檔整列即可進入詳情（國外個股點整列進基本面）；拖左側 ⠿ 排序。本頁不自動刷新（只有行情總覽／自選股依 3秒／5秒自動刷新），進入時顯示最後一次刷新資料，按右上「刷新」手動更新，不會打斷匯出／匯入輸入。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。")}
-   <section class="funcblock"><h3>新增追蹤清單</h3><div class="formrow"><input type="text" id="newListName" placeholder="新清單名稱"><button class="btn" id="addList">新增清單</button>
-   <span class="pagequeryhint">加股：用<b>最上方查詢欄</b>搜尋，點建議的「加入追蹤」<span id="trackTargetNote"></span></span></div></section>
-   ${store.tracking.map((list,li)=>`<section class="funcblock"><h3>${esc(list.name)}（${list.items.length} 檔）
+  /* 一次只顯示目前一份清單；切換時只重繪這一區（沿用已抓報價，不重抓、不跳捲動） */
+  const pagerHtml=dir=>{const li=trackListIdx,list=store.tracking[li],n=store.tracking.length;
+   return`<section class="funcblock trackpager${dir>0?" slide-in-r":dir<0?" slide-in-l":""}" id="trackPager" aria-label="追蹤清單「${esc(list.name)}」，第 ${li+1} 份，共 ${n} 份">
+    <div class="blockhead trackhead">
+     <button type="button" class="btn sm tracknav" id="trackPrev" aria-label="上一份清單" title="上一份清單" ${li===0?"disabled":""}>‹</button>
+     <h3 class="tracktitle">${esc(list.name)}（${list.items.length} 檔）<span class="small dim trackpos">第 ${li+1}／共 ${n} 份${n>1?"・左右撥動切換":""}</span></h3>
+     <button type="button" class="btn sm tracknav" id="trackNext" aria-label="下一份清單" title="下一份清單" ${li===n-1?"disabled":""}>›</button>
      <button class="btn sm" data-add-to="${li}">＋加入個股</button>
-     ${store.tracking.length>1?`<button class="btn sm" data-del-list="${li}">刪除清單</button>`:""}</h3>
-     ${list.items.length?`<div class="favgrid" data-track-grid="${li}">${list.items.map(it=>{const q=quotes.get(it.code);return`<div class="favcard" data-code="${esc(it.code)}" data-row-detail="${esc(it.code)}" title="點整列看詳情">
+     ${n>1?`<button class="btn sm" data-del-list="${li}">刪除清單</button>`:""}
+    </div>
+    ${n>1?`<div class="trackdots" role="group" aria-label="切換追蹤清單">${store.tracking.map((l,i)=>`<button type="button" class="trackdot${i===li?" on":""}" data-track-dot="${i}" aria-label="切到第 ${i+1} 份清單「${esc(l.name)}」" title="${esc(l.name)}"${i===li?' aria-current="true"':""}></button>`).join("")}</div>`:""}
+    ${list.items.length?`<div class="favgrid" data-track-grid="${li}">${list.items.map(it=>{const q=quotes.get(it.code);return`<div class="favcard" data-code="${esc(it.code)}" data-row-detail="${esc(it.code)}" title="點整列看詳情">
        <button class="handle" data-handle="${esc(it.code)}" aria-label="拖曳排序">⠿</button>
-       <div class="mid">${nameBtn(it.code,it.name)}<div class="tiny dim" data-qmeta="${esc(it.code)}">${isForeignCode(it.code)?esc(normalizeForeignCode(it.code).country)+"個股｜現價載入中（Yahoo relay）":`量 ${fmtInt(q?.volume)} 張｜${esc(q?.time||"")}`}</div></div>
+       <div class="mid">${nameBtn(it.code,it.name)}<div class="tiny dim" data-qmeta="${esc(it.code)}">${isForeignCode(it.code)?esc(normalizeForeignCode(it.code).country)+"個股｜現價載入中（Yahoo relay）":`量 ${fmtInt(q?.volume)} 張`}</div></div>
        <div><div class="px num ${cls(q?.change)}" data-qprice="${esc(it.code)}">${fmt(q?.price)}</div><div class="small num ${cls(q?.change)}" data-qchg="${esc(it.code)}" style="text-align:right">${signed(q?.change)} (${signed(q?.changePct)}%)</div></div>
        <div style="display:flex;flex-direction:column;gap:.25rem">
        ${favBtn(it.code,it.name)}<button class="btn sm" data-remove-track="${li}:${esc(it.code)}">移除</button></div></div>`}).join("")}</div>`
-       :`<div class="card dim">此清單是空的，按「＋加入個股」搜尋加入。</div>`}</section>`).join("")}
+       :`<div class="card dim">此清單是空的，按「＋加入個股」搜尋加入。</div>`}</section>`};
+  $("#view").innerHTML=`<h2>追蹤</h2>${introHtml("追蹤說明","多份清單一次顯示一份，在清單區左右撥動切換（頂部顯示目前清單名稱與第幾份／共幾份，也可按 ‹ › 或小圓點），加股加入目前顯示的清單。新增清單必須輸入名稱，名稱欄空白時「新增清單」按鍵無效、不自動命名。點任一檔整列即可進入詳情（國外個股點整列進基本面）；拖左側 ⠿ 排序。本頁不自動刷新（只有行情總覽／自選股依 3秒／5秒自動刷新），進入時顯示最後一次刷新資料，按右上「刷新」手動更新，不會打斷匯出／匯入輸入。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。")}
+   <section class="funcblock"><h3>新增追蹤清單</h3><div class="formrow"><input type="text" id="newListName" placeholder="新清單名稱（必填）" aria-label="新清單名稱（必填）"><button class="btn" id="addList" disabled>新增清單</button>
+   <span class="pagequeryhint">加股：用<b>最上方查詢欄</b>搜尋，點建議的「加入追蹤」<span id="trackTargetNote"></span></span></div></section>
+   ${pagerHtml(0)}
    <section class="funcblock syncblock" aria-label="帳號同步"><h3 class="synchead"><span class="syncicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg></span><span class="synctitle">帳號同步<small>HTML/App 版・跨裝置共享清單</small></span><span id="syncStatePill" class="syncpill ${syncState.token?"is-in":"is-out"}">${syncState.token?"● 已登入":"○ 未登入"}</span></h3><div id="syncBox">${syncBoxHtml()}</div></section>
    <section class="funcblock"><h3>匯出／匯入代碼（兩版搬移）</h3><div class="card">
      ${introHtml("匯出／匯入說明","代碼包含自選股、追蹤清單、自選國際指數與設定；預設不含庫存，勾選下方選項才包含庫存。含庫存的代碼等於公開持股，分享前請想清楚。")}
@@ -3227,12 +3264,17 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
      <div class="formrow"><button class="btn" id="impMerge">匯入（合併）</button><button class="btn" id="impOverwrite">匯入（覆蓋）</button></div>
      ${introHtml("匯入相容說明","舊代碼（無 favorites）覆蓋匯入時不會誤刪現有自選股。")}</div></section>`;
   wireSyncBox();
-  $("#addList").onclick=()=>{const n=$("#newListName").value.trim()||`清單${store.tracking.length+1}`;
-    store.tracking.push({id:"t"+Date.now(),name:n,items:[]});save();render()};
-  $$("[data-del-list]").forEach(b=>b.onclick=async()=>{if(await modalConfirm("刪除此追蹤清單？")){store.tracking.splice(+b.dataset.delList,1);save();render()}});
-  let trackTarget=0;
+  /* 新增清單必須輸入名稱：空白（trim 後空）按鍵 disabled 無效，不自動命名清單1/清單2 */
+  const newName=$("#newListName"),addListBtn=$("#addList");
+  const syncAddListBtn=()=>{addListBtn.disabled=!newName.value.trim()};
+  newName.addEventListener("input",syncAddListBtn);syncAddListBtn();
+  newName.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing&&!addListBtn.disabled)addListBtn.click()});
+  addListBtn.onclick=()=>{const n=newName.value.trim();if(!n)return;
+    store.tracking.push({id:"t"+Date.now(),name:n,items:[]});
+    trackListIdx=store.tracking.length-1;save();render()};
+  let trackTarget=trackListIdx;
   const noteTarget=()=>{const n=$("#trackTargetNote");
-    if(n)n.textContent=store.tracking.length>1?`（目前加入「${store.tracking[trackTarget]?.name||""}」，點各清單「＋加入個股」可切換）`:""};
+    if(n)n.textContent=store.tracking.length>1?`（目前顯示「${store.tracking[trackTarget]?.name||""}」，加股加入這份；左右撥動清單切換）`:""};
   const addToTrack=hit=>{if(!hit){toast("找不到，請在最上方查詢欄輸入代號或名稱");$("#search").focus();return}
     recordFundHistory(hit);
     const list=store.tracking[trackTarget]||store.tracking[0];
@@ -3241,13 +3283,65 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
     toast(`已加入追蹤「${list.name}」：${hit.code} ${hit.name}`);render()};
   setPageQuery({placeholder:"加入追蹤：2330、台積電、AAPL、005930.KS",pickLabel:"加入追蹤",
     onEnter:()=>addToTrack(parseSharedQuery($("#search").value)),onPick:addToTrack});
-  noteTarget();
-  $$("[data-add-to]").forEach(b=>b.onclick=()=>{trackTarget=+b.dataset.addTo;noteTarget();
-    toast(`用最上方查詢欄搜尋，點「加入追蹤」加入「${store.tracking[trackTarget].name}」`);
-    $("#search").focus()});
-  $$("[data-remove-track]").forEach(b=>b.onclick=()=>{const[li,code]=b.dataset.removeTrack.split(":");
-    store.tracking[+li].items=store.tracking[+li].items.filter(i=>i.code!==code);save();render()});
-  store.tracking.forEach((list,li)=>enableGridDrag(document.querySelector(`[data-track-grid="${li}"]`),list.items,()=>{save();render()}));
+  const showList=(idx,dir)=>{const n=store.tracking.length;
+    const next=Math.min(Math.max(idx,0),n-1);if(next===trackListIdx)return;
+    trackListIdx=trackTarget=next;
+    const old=$("#trackPager");if(!old)return;
+    old.outerHTML=pagerHtml(dir||(next>idx?1:-1));
+    wirePager();noteTarget();fillForeignQuotes()};
+  const wirePager=()=>{
+   const prev=$("#trackPrev"),nextBtn=$("#trackNext");
+   if(prev)prev.onclick=()=>showList(trackListIdx-1,-1);
+   if(nextBtn)nextBtn.onclick=()=>showList(trackListIdx+1,1);
+   $$("[data-track-dot]").forEach(b=>b.onclick=()=>{const i=+b.dataset.trackDot;
+     showList(i,i>trackListIdx?1:-1)});
+   $$("[data-del-list]").forEach(b=>b.onclick=async()=>{const li=+b.dataset.delList;
+     if(await modalConfirm(`刪除清單「${store.tracking[li]?.name||""}」？`)){
+       store.tracking.splice(li,1);
+       trackListIdx=Math.min(trackListIdx,store.tracking.length-1);
+       save();render()}});
+   $$("[data-add-to]").forEach(b=>b.onclick=()=>{trackTarget=+b.dataset.addTo;noteTarget();
+     toast(`用最上方查詢欄搜尋，點「加入追蹤」加入「${store.tracking[trackTarget].name}」`);
+     $("#search").focus()});
+   $$("[data-remove-track]").forEach(b=>b.onclick=()=>{const[li,code]=b.dataset.removeTrack.split(":");
+     store.tracking[+li].items=store.tracking[+li].items.filter(i=>i.code!==code);save();render()});
+   const li=trackListIdx;
+   enableGridDrag(document.querySelector(`[data-track-grid="${li}"]`),store.tracking[li].items,()=>{save();render()});
+   /* 左右撥動切清單：清單區優先（stopPropagation，不觸發頁面左右滑切分類）；
+      水平為主才攔截，上下捲動照常；⠿ 拖曳排序區不參與撥動 */
+   const pager=$("#trackPager");
+   if(!pager||store.tracking.length<2)return;
+   let sx=0,sy=0,active=false,swiping=false;
+   const swipeEnd=(x,y)=>{const dx=x-sx,dy=y-sy;
+     if(swiping&&Math.abs(dx)>=48&&Math.abs(dx)>Math.abs(dy)*1.2){
+       trackClickSuppressUntil=Date.now()+400;
+       showList(trackListIdx+(dx<0?1:-1),dx<0?1:-1)}
+     active=false;swiping=false};
+   pager.addEventListener("touchstart",e=>{
+     if(e.touches.length!==1||e.target.closest(".handle")){active=false;return}
+     active=true;swiping=false;sx=e.touches[0].clientX;sy=e.touches[0].clientY;
+     e.stopPropagation()},{passive:true});
+   pager.addEventListener("touchmove",e=>{
+     if(!active||e.touches.length!==1)return;
+     const dx=e.touches[0].clientX-sx,dy=e.touches[0].clientY-sy;
+     if(!swiping&&Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)swiping=true;
+     if(swiping){e.preventDefault();e.stopPropagation()}},{passive:false});
+   pager.addEventListener("touchend",e=>{if(!active)return;e.stopPropagation();
+     const t=e.changedTouches&&e.changedTouches[0];
+     if(t)swipeEnd(t.clientX,t.clientY);else{active=false;swiping=false}},{passive:true});
+   pager.addEventListener("touchcancel",()=>{active=false;swiping=false},{passive:true});
+   /* 桌面滑鼠拖曳同樣可切換（箭頭/小圓點也在） */
+   pager.addEventListener("pointerdown",e=>{
+     if(e.pointerType!=="mouse"||e.button!==0||e.target.closest(".handle"))return;
+     active=true;swiping=false;sx=e.clientX;sy=e.clientY});
+   pager.addEventListener("pointermove",e=>{
+     if(!active||e.pointerType!=="mouse")return;
+     const dx=e.clientX-sx,dy=e.clientY-sy;
+     if(Math.abs(dx)>14&&Math.abs(dx)>Math.abs(dy)*1.4)swiping=true});
+   pager.addEventListener("pointerup",e=>{
+     if(!active||e.pointerType!=="mouse")return;swipeEnd(e.clientX,e.clientY)});
+   pager.addEventListener("pointercancel",()=>{active=false;swiping=false})};
+  noteTarget();wirePager();
   fillForeignQuotes();
   $("#expHold").onchange=e=>{$("#expBtn").textContent=e.target.checked?"產生匯出代碼（含庫存）":"產生匯出代碼（不含庫存）"};
   $("#expBtn").onclick=()=>{$("#expText").value=exportCode($("#expHold").checked);
@@ -3261,7 +3355,7 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
       const ch=document.querySelector(`[data-qchg="${code}"]`);
       if(ch){ch.textContent=`${signed(q.change)} (${signed(q.changePct)}%)`;ch.className=`small num ${cls(q.change)}`}
       const mt=document.querySelector(`[data-qmeta="${code}"]`);
-      if(mt)mt.textContent=`量 ${fmtInt(q.volume)} 張｜${q.time||""}`})});
+      if(mt)mt.textContent=`量 ${fmtInt(q.volume)} 張`})});
   $("#copyExp").onclick=async()=>{if(!$("#expText").value)$("#expBtn").click();
     try{await navigator.clipboard.writeText($("#expText").value);toast("已複製匯出代碼")}catch(e){$("#expText").select();document.execCommand("copy");toast("已複製（備援方式）")}};
   const doImport=overwrite=>{try{const p=JSON.parse(decodeURIComponent(escape(atob($("#expText").value.trim()))));
@@ -6080,6 +6174,7 @@ function buildSpecMd(){
 "- 手機按「上一步」逐層返回：最外層切分類／子頁籤與分頁不寫逐頁歷史，在最外層按上一步直接離開專案、不跳「是否退出？」確認、無任何訊息；只有真層逐層退——個股／指數詳情、確認／輸入彈窗、規格包面板、搜尋建議選單每開一層記一筆專屬瀏覽器歷史，上一步只退最上層，畫面內關閉同步消耗對應歷史不留死紀錄，重進乾淨無殘留。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
 "- 刷新規則：只有行情頁（總覽、自選股）依選定的 3秒／5秒自動刷新；其他所有頁面（追蹤、技術分析、籌碼、基本面、ETF、智慧監控、庫存、當沖、個股/指數詳情、連線診斷）進入時填入最後一次刷新資料、不再自動刷新，畫面不自動重繪、安心看分析，允許按右側固定「刷新」鈕手動更新（有即時欄位的頁只更新欄位；籌碼/基本面/配息等清快取重抓目前頁；條件選股/回測以原條件重跑；當沖試算輸入即算不需刷新）。查詢新標的/切換條件時照常即時抓取查詢，不受影響。頂欄狀態字依頁面顯示「自動3秒/自動5秒」或「手動刷新」，非行情頁 3秒／5秒鈕變淡，在非行情頁改間隔只改設定、回行情頁生效。操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。",
 "- 代號／中文名稱可切換上下順序，切換前後欄高欄寬不變。",
+"- 追蹤清單多份時一次只顯示一份，不在下方排列各清單：在清單區左右撥動切換（清單區撥動優先切清單，不觸發頁面左右滑切分類；上下捲動照常，拖左側 ⠿ 排序不受影響），頂部顯示目前清單名稱與第幾份／共幾份並有小圓點指示，也可按 ‹ › 或小圓點切換；加股加入目前顯示的清單，切換只重繪清單區、不重抓報價、不跳捲動位置，目前份數只記本次開啟、不存檔不同步。新增清單必須輸入名稱：名稱欄空白（去除前後空白後為空）時「新增清單」按鍵 disabled 無效，不自動命名清單1／清單2，輸入名稱後才可新增，新增後直接顯示新清單。追蹤清單各個股列不顯示日期與時間（台股只顯示成交量，國外股顯示國家／幣別／來源）。",
 "- 自動偵測螢幕尺寸調整版面（手機／平板／桌面／寬螢幕／橫向），手機不需橫向捲動；支援大字版與深／淺色。",
 "- 紅漲綠跌（台股慣例）。",
 "",
