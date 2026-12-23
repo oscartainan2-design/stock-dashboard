@@ -2454,6 +2454,31 @@ async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${in
   await draw()}
 /* ---------- K線圖（Canvas，MA/MACD/拖曳平移/捏合縮放/十字線） ---------- */
 function maArr(bars,n){return bars.map((b,i)=>i<n-1?null:bars.slice(i-n+1,i+1).reduce((s,x)=>s+x.c,0)/n)}
+/* SuperTrend 超級趨勢（ATR 10、倍數 3，Wilder ATR 標準算法）：
+   多頭線在K棒下方（綠）、空頭線在上方（紅），翻轉處標記。
+   回傳每根 {v:線值, dir:1多頭/-1空頭, flip:本根翻轉}，ATR 未滿週期前為 null。 */
+function superTrendArr(bars,period=10,mult=3){
+  const n=bars.length,out=new Array(n).fill(null);
+  if(n<period+1)return out;
+  const tr=bars.map((b,i)=>i===0?b.h-b.l
+    :Math.max(b.h-b.l,Math.abs(b.h-bars[i-1].c),Math.abs(b.l-bars[i-1].c)));
+  let atr=0;for(let i=0;i<period;i++)atr+=tr[i];atr/=period;
+  let prevFU=null,prevFL=null,prevDir=null;
+  for(let i=period-1;i<n;i++){
+    if(i>period-1)atr=(atr*(period-1)+tr[i])/period;
+    const b=bars[i],hl2=(b.h+b.l)/2;
+    const bU=hl2+mult*atr,bL=hl2-mult*atr;
+    let fU,fL;
+    if(prevFU==null){fU=bU;fL=bL}
+    else{fU=(bU<prevFU||bars[i-1].c>prevFU)?bU:prevFU;
+         fL=(bL>prevFL||bars[i-1].c<prevFL)?bL:prevFL}
+    let dir;
+    if(prevDir==null)dir=b.c>=hl2?1:-1;
+    else if(prevDir>0)dir=b.c<fL?-1:1;
+    else dir=b.c>fU?1:-1;
+    out[i]={v:dir>0?fL:fU,dir,flip:prevDir!=null&&dir!==prevDir};
+    prevFU=fU;prevFL=fL;prevDir=dir}
+  return out}
 function emaArr(vals,n){const k=2/(n+1);let prev=null;return vals.map(v=>{prev=prev==null?v:v*k+prev*(1-k);return prev})}
 function aggregate(bars,mins){const out=[];let cur=null;
   for(const b of bars){const bucket=Math.floor(b.t/(mins*60))*(mins*60);
@@ -2474,6 +2499,8 @@ function resetChartView(canvas){const st=canvas._chart;if(!st||st.locked)return;
 const MA_COLS=["#e8b93e","#5aa2e8","#a678e8","#e88a4d"];
 const MA_LS_KEY="guShiKanPanShowMA";
 function chartShowMA(){try{return localStorage.getItem(MA_LS_KEY)!=="0"}catch(e){return true}}
+const ST_LS_KEY="guShiKanPanShowST";
+function chartShowST(){try{return localStorage.getItem(ST_LS_KEY)!=="0"}catch(e){return true}}
 function drawChart(canvas,bars,opts={}){chartRegistry.set(canvas,{bars,opts});
   let st=canvas._chart;
   if(!st||st.bars!==bars){
@@ -2483,12 +2510,13 @@ function drawChart(canvas,bars,opts={}){chartRegistry.set(canvas,{bars,opts});
     const want=opts.line?Math.min(opts.count||180,180):widthCount;
     const def=Math.max(1,Math.min(want,opts.line?180:widthCount,Math.max(bars.length,1)));
     st=canvas._chart={bars,opts,end:bars.length,count:def,defCount:def,crossFrac:null,yDisp:null,yLocked:false,yAnim:null,
-      pointers:new Map(),mode:"",ma:null,macdArr:null,geom:null,showMA:chartShowMA(),
+      pointers:new Map(),mode:"",ma:null,macdArr:null,stArr:null,geom:null,showMA:chartShowMA(),showST:chartShowST(),
       locked:false,tool:null,draft:null,drawings:[],selId:null,drawKey:undefined,infoText:"",legendText:"",rangeText:""};
     if(bars.length){st.ma={};[5,10,20,60].forEach(n=>st.ma[n]=maArr(bars,n));
       const closes=bars.map(b=>b.c),e12=emaArr(closes,12),e26=emaArr(closes,26);
       const dif=closes.map((_,i)=>e12[i]-e26[i]),dea=emaArr(dif,9);
-      st.macdArr={dif,dea,hist:dif.map((v,i)=>(v-dea[i])*2)}}}
+      st.macdArr={dif,dea,hist:dif.map((v,i)=>(v-dea[i])*2)};
+      st.stArr=superTrendArr(bars)}}
   st.opts=opts;
   if(opts.drawKey!==st.drawKey){st.drawKey=opts.drawKey||null;st.selId=null;st.draft=null;st.tool=null;hydrateDrawings(st)}
   bindChartGestures(canvas);renderChart(canvas)}
@@ -2566,6 +2594,27 @@ function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opt
       for(let abs=from;abs<to;abs++){const v=st.ma[n][abs];if(v==null)continue;
         if(!started){ctx.moveTo(x(abs),y(v));started=true}else ctx.lineTo(x(abs),y(v))}ctx.stroke()});
     ctx.restore()}
+  /* SuperTrend 超級趨勢（ATR10×3）：多頭綠線在K棒下方、空頭紅線在上方；
+     翻轉處三角形＋多/空標記，翻轉點不連斜線 */
+  if(st.showST!==false&&st.stArr){ctx.save();ctx.lineWidth=1.7;ctx.lineJoin="round";
+    let runDir=null;
+    for(let abs=from;abs<to;abs++){const s=st.stArr[abs];
+      if(!s){if(runDir!=null)ctx.stroke();runDir=null;continue}
+      if(s.dir!==runDir){if(runDir!=null)ctx.stroke();
+        ctx.strokeStyle=s.dir>0?col("--down"):col("--up");
+        ctx.beginPath();ctx.moveTo(x(abs),y(s.v));runDir=s.dir}
+      else ctx.lineTo(x(abs),y(s.v))}
+    if(runDir!=null)ctx.stroke();
+    ctx.font="bold 10px sans-serif";ctx.textAlign="center";
+    for(let abs=from;abs<to;abs++){const s=st.stArr[abs];if(!s||!s.flip)continue;
+      const b=bars[abs],xx=x(abs);
+      ctx.fillStyle=s.dir>0?col("--down"):col("--up");
+      ctx.beginPath();
+      if(s.dir>0){const yy=y(b.l)+5;ctx.moveTo(xx,yy);ctx.lineTo(xx-5,yy+8);ctx.lineTo(xx+5,yy+8)}
+      else{const yy=y(b.h)-5;ctx.moveTo(xx,yy);ctx.lineTo(xx-5,yy-8);ctx.lineTo(xx+5,yy-8)}
+      ctx.closePath();ctx.fill();
+      ctx.fillText(s.dir>0?"多":"空",xx,s.dir>0?y(b.l)+23:y(b.h)-16)}
+    ctx.textAlign="left";ctx.restore()}
   ctx.restore();
   /* 最新價水平虛線＋右軸標籤（顏色依漲跌；十字線標籤在其上層） */
   {const last=bars[bars.length-1],prev=bars.length>1?bars[bars.length-2].c:last.o;
@@ -2580,17 +2629,21 @@ function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opt
      ctx.fillStyle="#fff";ctx.font="bold 11px sans-serif";ctx.textAlign="center";
      ctx.fillText(fmt(last.c,Math.abs(last.c)>1000?0:2),W-padR+padR/2,tagY+4);
      ctx.textAlign="left";ctx.restore()}}
-  /* MA 圖例：主圖右上內側彩色小標籤 */
-  if(st.showMA!==false){ctx.save();ctx.font="bold 11px sans-serif";
-    const labels=[5,10,20,60].map(n=>"MA"+n);
+  /* MA／超級趨勢 圖例：主圖右上內側彩色小標籤（超級趨勢依目前多空著色） */
+  {const labels=[],cols=[];
+   if(st.showMA!==false)[5,10,20,60].forEach((n,mi)=>{labels.push("MA"+n);cols.push(MA_COLS[mi])});
+   if(st.showST!==false&&st.stArr){let ls=null;
+     for(let i=st.stArr.length-1;i>=0;i--)if(st.stArr[i]){ls=st.stArr[i];break}
+     labels.push("超級趨勢");cols.push(ls&&ls.dir<0?col("--up"):col("--down"))}
+   if(labels.length){ctx.save();ctx.font="bold 11px sans-serif";
     const widths=labels.map(t=>ctx.measureText(t).width);
     const boxW=widths.reduce((a,b)=>a+b,0)+labels.length*10+8,boxH=20;
     const bx=W-padR-boxW-6,by=padT+6;
     ctx.globalAlpha=.72;ctx.fillStyle=col("--panel");ctx.fillRect(bx,by,boxW,boxH);
     ctx.globalAlpha=.55;ctx.strokeStyle=col("--line");ctx.strokeRect(bx+.5,by+.5,boxW-1,boxH-1);
     ctx.globalAlpha=1;let lx=bx+8;
-    labels.forEach((t,i)=>{ctx.fillStyle=MA_COLS[i];ctx.fillText(t,lx,by+14);lx+=widths[i]+10});
-    ctx.restore()}
+    labels.forEach((t,i)=>{ctx.fillStyle=cols[i];ctx.fillText(t,lx,by+14);lx+=widths[i]+10});
+    ctx.restore()}}
   /* 畫線工具物件＋草稿（座標綁K棒索引/價格，平移縮放跟隨移動） */
   st.drawings.forEach(d=>drawOneDrawing(ctx,st,d,x,y,col,d.id===st.selId,false));
   if(st.draft)drawOneDrawing(ctx,st,st.draft,x,y,col,true,true);
@@ -2635,9 +2688,12 @@ function renderChart(canvas){const st=canvas._chart;if(!st)return;const{bars,opt
   const showLegend=abs=>{const b=bars[abs];if(!b)return;
     const prevC=abs>0?bars[abs-1].c:b.o,chg=b.c-prevC,pct=prevC?chg/Math.abs(prevC)*100:null;
     const maTxt=[5,10,20,60].map(n=>`MA${n} ${fmt(st.ma[n][abs])}`).join(" ");
-    st.legendText=`${dateTxt(b)} 開 ${fmt(b.o)} 高 ${fmt(b.h)} 低 ${fmt(b.l)} 收 ${fmt(b.c)} 漲跌 ${signed(chg)}（${signed(pct)}%） 量 ${fmtInt(b.v)}${st.showMA!==false?" "+maTxt:""}`;
+    const sv=st.stArr?st.stArr[abs]:null;
+    const stTxt=sv?`超級趨勢 ${fmt(sv.v)} ${sv.dir>0?"多頭":"空頭"}`:"超級趨勢 --";
+    st.legendText=`${dateTxt(b)} 開 ${fmt(b.o)} 高 ${fmt(b.h)} 低 ${fmt(b.l)} 收 ${fmt(b.c)} 漲跌 ${signed(chg)}（${signed(pct)}%） 量 ${fmtInt(b.v)}${st.showMA!==false?" "+maTxt:""}${st.showST!==false?" "+stTxt:""}`;
     if(legend)legend.innerHTML=`<b>${dateTxt(b)}</b> 開 ${fmt(b.o)} 高 ${fmt(b.h)} 低 ${fmt(b.l)} 收 <b class="${cls(chg)}">${fmt(b.c)}</b> <span class="${cls(chg)}">${signed(chg)}（${signed(pct)}%）</span> 量 ${fmtInt(b.v)}`+
-      (st.showMA!==false?" "+[5,10,20,60].map((n,mi)=>`<span style="color:${MA_COLS[mi]}">MA${n} ${fmt(st.ma[n][abs])}</span>`).join(" "):"")};
+      (st.showMA!==false?" "+[5,10,20,60].map((n,mi)=>`<span style="color:${MA_COLS[mi]}">MA${n} ${fmt(st.ma[n][abs])}</span>`).join(" "):"")+
+      (st.showST!==false?` <span style="color:${sv?(sv.dir>0?"var(--down)":"var(--up)"):"inherit"}">${stTxt}</span>`:"")};
   /* 固定十字線：畫面位置不動，拖曳時K棒滑過十字線，數值即時跟著變 */
   if(st.crossFrac!=null){const xx=padL+st.crossFrac*plotW;
     const idx=Math.max(0,Math.min(bars.length-1,Math.round(startI+st.crossFrac*(st.count-1))));
@@ -2818,6 +2874,14 @@ function syncChartTools(canvas){const st=canvas._chart;if(!st)return;
       try{localStorage.setItem(MA_LS_KEY,next?"1":"0")}catch(e){}
       chartRegistry.forEach((a,c)=>{if(c._chart)c._chart.showMA=next;if(c.isConnected)renderChart(c)});
       toast(next?"MA5/10/20/60 已顯示":"MA 已隱藏")}}
+  const stBtn=block.querySelector("[data-act=st]");
+  if(stBtn){const on=st.showST!==false;
+    stBtn.classList.toggle("on",on);stBtn.setAttribute("aria-pressed",on?"true":"false");
+    stBtn.disabled=!has;
+    stBtn.onclick=()=>{const next=!(st.showST!==false);
+      try{localStorage.setItem(ST_LS_KEY,next?"1":"0")}catch(e){}
+      chartRegistry.forEach((a,c)=>{if(c._chart)c._chart.showST=next;if(c.isConnected)renderChart(c)});
+      toast(next?"超級趨勢（ATR10×3）已顯示":"超級趨勢已隱藏")}}
   const delBtn=block.querySelector("[data-act=del]");
   if(delBtn){delBtn.disabled=!st.selId;
     delBtn.onclick=()=>{st.drawings=st.drawings.filter(d=>d.id!==st.selId);
@@ -3076,6 +3140,7 @@ function chartBlock(id){return`<section class="funcblock chartblock" aria-label=
   <div class="charttools" role="group" aria-label="定位與畫線工具">
     <button type="button" data-act="lock" aria-pressed="false">定位</button>
     <button type="button" data-act="ma" aria-pressed="true">MA</button>
+    <button type="button" data-act="st" aria-pressed="true">超級趨勢</button>
     <span class="ctsep" aria-hidden="true"></span><span class="ctlabel">畫線</span>
     <button type="button" data-tool="fib" aria-pressed="false">Fibonacci回撤</button>
     <button type="button" data-tool="trend" aria-pressed="false">趨勢線</button>
@@ -3089,7 +3154,7 @@ function chartBlock(id){return`<section class="funcblock chartblock" aria-label=
   <div class="chartwrap"><canvas class="chart" id="${id}Canvas"></canvas><button type="button" class="chartlatest" hidden>回到最新</button></div>
   <div class="chartrange"></div>
   <div class="drawinfo small" aria-live="polite"></div>
-  <div class="small dim">輕點固定十字線（再點關閉），拖曳移動K線、數值跟著變｜雙指捏合縮放｜MA鈕開關均線｜K線下方常駐成交量｜定位鎖定後選工具，從十字線交叉點拖曳畫線，解除定位後可再拖曳</div><div class="small dim" id="${id}Note"></div></section>`}
+  <div class="small dim">輕點固定十字線（再點關閉），拖曳移動K線、數值跟著變｜雙指捏合縮放｜MA鈕開關均線、超級趨勢鈕開關趨勢線（ATR10×3，綠多紅空）｜K線下方常駐成交量｜定位鎖定後選工具，從十字線交叉點拖曳畫線，解除定位後可再拖曳</div><div class="small dim" id="${id}Note"></div></section>`}
 function wireChart(id,loader,opts={}){let period="intraday";
   const load=async()=>{const note=$("#"+id+"Note");if(note)note.textContent="圖表載入中…";
     try{const r=await loader(period);const canvas=$("#"+id+"Canvas");if(!canvas)return;
@@ -3209,7 +3274,7 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
   const body=$("#detailBody");
   if(detailTab==="quote"){body.innerHTML=`<section class="funcblock"><h3>五檔委買／委賣</h3>${introHtml("五檔說明","證交所 MIS 五檔在 HTML 版被瀏覽器跨域（CORS）擋下，無法直接取得，誠實顯示無資料，不以估算冒充五檔。私人完整版由伺服器抓取可看五檔。下方為鉅亨即時 OHLC 與走勢。")}${chartBlock("dq")}</section>`;
     wireChart("dq",p=>barsForSymbol(`TWS:${code}:STOCK`,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"來源：鉅亨。"})}
-  else if(detailTab==="tech"){body.innerHTML=`<section class="funcblock"><h3>技術圖表（MA5/10/20/60＋MACD；拖曳平移、捏合縮放、輕點固定十字線、定位鎖定後畫線/截圖）</h3>${chartBlock("dt")}<div id="techStats"></div></section>`;
+  else if(detailTab==="tech"){body.innerHTML=`<section class="funcblock"><h3>技術圖表（MA5/10/20/60＋MACD＋超級趨勢ATR10×3；拖曳平移、捏合縮放、輕點固定十字線、定位鎖定後畫線/截圖）</h3>${chartBlock("dt")}<div id="techStats"></div></section>`;
     wireChart("dt",p=>barsForStock(code,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"即時/分鐘K鉅亨；日/週/月K FinMind 本地歷史（近三年）。"});
     const bars=(await stockDailyBars(code).catch(()=>({bars:[]}))).bars;
     if(bars.length&&$("#techStats")){const closes=bars.map(b=>b.c);
@@ -3346,7 +3411,7 @@ function parseMoneyDj(html){const start=html.indexOf("持股明細表格");if(st
 /* ---------- 技術分析頁 ---------- */
 let techQueryText="";
 async function viewTech(){const code=parseSharedQuery(techQueryText)?.code||store.favorites[0]?.code||"2330";
-  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後有「回到最新」按鈕。十字線固定、K線拖到想要位置後按「定位」鎖定圖表（不再平移/縮放，再按解除），旁邊可選 Fibonacci回撤／趨勢線／水平線／測量，從十字線交叉點拖曳拉出，數值顯示在圖上標籤與圖下方資訊列；畫線依標的+週期存本機，輕點選取可刪除。「截圖」把標的/週期/數值/十字線/畫線合成圖片，可下載或分享。報價依固定列 3秒／5秒自動更新。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時與分鐘K接鉅亨。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
+  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD＋SuperTrend超級趨勢（ATR10、倍數3；多頭綠線在K棒下方、空頭紅線在上方，翻轉處三角形＋多/空標記，工具列「超級趨勢」鈕開關並記住狀態，十字線資訊列顯示當根值與多空，日/週/月/分鐘K適用）；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後有「回到最新」按鈕。十字線固定、K線拖到想要位置後按「定位」鎖定圖表（不再平移/縮放，再按解除），旁邊可選 Fibonacci回撤／趨勢線／水平線／測量，從十字線交叉點拖曳拉出，數值顯示在圖上標籤與圖下方資訊列；畫線依標的+週期存本機，輕點選取可刪除。「截圖」把標的/週期/數值/十字線/畫線合成圖片，可下載或分享。報價依固定列 3秒／5秒自動更新。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時與分鐘K接鉅亨。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
     <span class="pagequeryhint">用<b>最上方查詢欄</b>換股，再按右側「查詢」</span>
     <span id="techFav">${favBtn(code,uniMap.get(code)?.name||code)}</span>
     <button class="btn primary" id="techGo">查詢</button></div></section>
@@ -4377,7 +4442,7 @@ function buildSpecMd(){
 "",
 "## 八大分類（順序固定）",
 "1. 行情監控：總覽、自選股、追蹤、連線診斷。",
-"2. 技術分析：技術圖表（MA5/10/20/60＋MACD；K線單指/滑鼠拖曳平移看歷史（拖曳中不切換分頁、不觸發十字線）、雙指捏合或滾輪縮放（改變顯示根數、以捏合中心為錨）、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動，長按可移十字線位置；平移/縮放中Y軸範圍鎖定不晃動，結束平滑調整）、「回到最新」按鈕；「定位」按鈕鎖定圖表不再平移/縮放（再按解除；按下定位/解除不顯示提示註解，僅按鈕文字與狀態色變化），旁邊畫線工具 Fibonacci回撤（0/23.6/38.2/50/61.8/78.6/100% 水平線+價格標籤）/趨勢線（起訖價與漲跌幅）/水平線（價格與距現價%）/測量（價差/漲跌幅/根數/天數），選工具後以十字線交叉點為起點拖曳拉出第二點，資訊顯示圖上標籤＋圖外資訊列，已畫物件輕點選取刪除/清除全部，依標的+週期存本機，平移縮放跟隨K棒；「截圖」合成標的/週期/數值/十字線/畫線圖片，預覽後可下載或分享：App 內優先呼叫原生橋接 window.StockApp.saveImage(base64,filename) 存相簿／shareImage(base64,filename) 開系統分享（base64 為純 PNG base64、不含 data: 前綴），無橋接時才用 Web 下載／Web Share／複製圖片／長按圖片儲存備援，成功或失敗都在彈窗內顯示提示；日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；K線預設依圖寬顯示約90~125根不擠團、MA細線半透明可開關、格線淡化、最新價虛線+右軸標籤、K線下方常駐成交量副圖與MACD並存）。",
+"2. 技術分析：技術圖表（MA5/10/20/60＋MACD＋SuperTrend超級趨勢（ATR週期10、倍數3，Wilder ATR標準算法；多頭綠線在K棒下方、空頭紅線在上方，翻轉處三角形＋多/空標記，工具列「超級趨勢」鈕開關並記住狀態，十字線資訊列顯示當根SuperTrend值與多空狀態，截圖包含，日/週/月/分鐘K都適用）；K線單指/滑鼠拖曳平移看歷史（拖曳中不切換分頁、不觸發十字線）、雙指捏合或滾輪縮放（改變顯示根數、以捏合中心為錨）、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動，長按可移十字線位置；平移/縮放中Y軸範圍鎖定不晃動，結束平滑調整）、「回到最新」按鈕；「定位」按鈕鎖定圖表不再平移/縮放（再按解除；按下定位/解除不顯示提示註解，僅按鈕文字與狀態色變化），旁邊畫線工具 Fibonacci回撤（0/23.6/38.2/50/61.8/78.6/100% 水平線+價格標籤）/趨勢線（起訖價與漲跌幅）/水平線（價格與距現價%）/測量（價差/漲跌幅/根數/天數），選工具後以十字線交叉點為起點拖曳拉出第二點，資訊顯示圖上標籤＋圖外資訊列，已畫物件輕點選取刪除/清除全部，依標的+週期存本機，平移縮放跟隨K棒；「截圖」合成標的/週期/數值/十字線/畫線圖片，預覽後可下載或分享：App 內優先呼叫原生橋接 window.StockApp.saveImage(base64,filename) 存相簿／shareImage(base64,filename) 開系統分享（base64 為純 PNG base64、不含 data: 前綴），無橋接時才用 Web 下載／Web Share／複製圖片／長按圖片儲存備援，成功或失敗都在彈窗內顯示提示；日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；K線預設依圖寬顯示約90~125根不擠團、MA細線半透明可開關、格線淡化、最新價虛線+右軸標籤、K線下方常駐成交量副圖與MACD並存）。",
 "3. 籌碼分析：大盤籌碼、個股籌碼（三大法人買賣超、融資融券、外資持股比，FinMind 盤後；首次抓近一年約 260 交易日存本裝置，預設顯示近 30 交易日，可改 60/120/250 日並記住選擇，看表與區間累計依所選天數，之後只增量補抓）。",
 "4. 基本面分析：月營收、EPS/財報、殖利率/本益比（三頁共用同一份清單與查詢歷史，可增刪）、配息紀錄（查詢任一個股/ETF 至少近 10 年配息，可切近 10 年/近 15 年/全部，含年度彙總與明細）。",
 "5. ETF分析：ETF清單、配息行事曆。",
