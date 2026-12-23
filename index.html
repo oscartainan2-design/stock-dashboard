@@ -757,22 +757,42 @@ function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){
    後端：Cloudflare Pages Worker+KV。App origin 為 https://stock.local、
    GitHub 版亦跨來源呼叫同一 API base；同網域部署時亦可。
    同步範圍：favorites/tracking/intl/alerts/fundList/fundHistory/
-   fundHistHidden 與相關 settings（theme/refreshSec/fundHistCollapsed/
-   chipRange/divRange/遷移旗標）；holdings 僅開關開啟時納入。
+   fundHistHidden 與相關 settings（theme/refreshSec/chipRange/
+   divRange/遷移旗標）；holdings 僅開關開啟時納入。
    裝置專屬不同步：settings.big（大字版）、settings.etfUi（ETF 篩選/
-   搜尋狀態）；idxCache/etfCache 等行情快取不同步。
-   token/帳號/最後同步時間/庫存開關存獨立 localStorage key，
-   不混入匯出碼；密碼不存本機。登入無期限、不會自動登出，只有手動
-   登出或刪除帳號才失效；登入中可改密碼（POST /change-password，
-   Bearer token，body {oldPassword,newPassword}）。 */
+   搜尋狀態）、fundHistCollapsed（查詢歷史展開狀態）；行情快取不同步。
+   同步準度：本機變更後 0.5 秒 debounce 上傳；已登入且頁面可見時
+   每 15 秒檢查雲端，開啟/回前景立刻檢查，背景暫停輪詢省額度。
+   分項合併：自選股/追蹤/指數/警示/基本面清單/設定/庫存各記
+   per-section updatedAt（sectionAt，隨雲端資料一起存），上傳/下載
+   時逐項取較新者合併，兩台同時改不同項目不互蓋；同一項目同時改
+   才以該項最後修改為準。查詢歷史聯集合併（見 syncMergeCloud）。
+   舊版整包資料相容：雲端無 sectionAt 時各項以整包 updatedAt 為準
+   （不被本機舊資料蓋掉），新版資料缺某項時間視為 0；本機舊版升級
+   時以本機最後修改時間為各項起始時間，之後逐項更新。
+   token/帳號/最後同步時間/庫存開關/分項時間存獨立 localStorage
+   key，不混入匯出碼；密碼不存本機。登入無期限、不會自動登出，
+   只有手動登出或刪除帳號才失效；登入中可改密碼
+   （POST /change-password，Bearer token，body {oldPassword,newPassword}）。 */
 const SYNC_API_BASE="https://awsc8086.pages.dev/api";
 const SYNC_LS_KEY="guShiKanPanSyncV1";
+const SYNC_SECTIONS=["favorites","tracking","intl","alerts","fundList","settings","holdings","fundHistory"];
 let syncState={token:"",username:"",lastSyncAt:0,syncHoldings:false,
- localUpdatedAt:0,cloudUpdatedAt:0,needsInitial:false,pendingChoice:false};
+ localUpdatedAt:0,cloudUpdatedAt:0,needsInitial:false,pendingChoice:false,sectionAt:{}};
 try{const p=JSON.parse(localStorage.getItem(SYNC_LS_KEY)||"null");
  if(p&&typeof p==="object")syncState={...syncState,...p}}catch(e){}
+if(!syncState.sectionAt||typeof syncState.sectionAt!=="object")syncState.sectionAt={};
+/* 舊版升級：沒有分項時間時，以本機最後修改時間為各項起始時間
+   （查詢歷史以最新一筆查詢時間估計），之後逐項更新 */
+let syncSectionMigrated=false;
+for(const s of SYNC_SECTIONS)if(typeof syncState.sectionAt[s]!=="number"){
+ syncState.sectionAt[s]=s==="fundHistory"
+  ?(Array.isArray(store.fundHistory)
+    ?store.fundHistory.reduce((m,f)=>Math.max(m,(f&&f.at)||0),0):0)
+  :(syncState.localUpdatedAt||0);
+ syncSectionMigrated=true}
 let syncStatus=syncState.token?(syncState.pendingChoice?"等待選擇同步方向":"已登入，待同步檢查"):"未登入（本機模式）";
-let syncBusy=false,syncApplying=false,syncUploadTimer=null,syncUploadQueued=false,syncAuthMsg="";
+let syncBusy=false,syncApplying=false,syncUploadTimer=null,syncUploadQueued=false,syncUploadForce=false,syncAuthMsg="";
 /* 改密碼表單狀態：草稿只存記憶體（不存 localStorage），區塊重繪時保留輸入 */
 let syncPwOpen=false,syncPwBusy=false,syncPwMsg="",syncPwMsgOk=false;
 let syncPwDraft={old:"",neu:"",confirm:""};
@@ -787,27 +807,50 @@ function syncSettings(){const st=store.settings;return{theme:st.theme||"",
 function syncBlob(updatedAt){const b={version:1,updatedAt:updatedAt||0,
  favorites:store.favorites,tracking:store.tracking,intl:store.intl,alerts:store.alerts,
  fundList:store.fundList,fundHistory:store.fundHistory,fundHistHidden:store.fundHistHidden,
- settings:syncSettings()};
- if(syncState.syncHoldings)b.holdings=store.holdings;return b}
-function syncBlobStr(){return JSON.stringify(syncBlob(0))}
-let syncLastBlobStr=syncBlobStr();
-function syncComparable(data){if(!data||typeof data!=="object")return"";
- const st=data.settings||{};
- const norm={version:1,updatedAt:0,
-  favorites:Array.isArray(data.favorites)?data.favorites:[],
-  tracking:Array.isArray(data.tracking)?data.tracking:[],
-  intl:Array.isArray(data.intl)?data.intl:[],
-  alerts:Array.isArray(data.alerts)?data.alerts:[],
-  fundList:data.fundList??null,
-  fundHistory:Array.isArray(data.fundHistory)?data.fundHistory:[],
-  fundHistHidden:Array.isArray(data.fundHistHidden)?data.fundHistHidden:[],
-  settings:{theme:st.theme||"",refreshSec:st.refreshSec===3?3:5,
-   fundHistCollapsed:!!st.fundHistCollapsed,
-   chipRange:[30,60,120,250].includes(Number(st.chipRange))?Number(st.chipRange):30,
-   divRange:st.divRange!=null&&[10,15,0].includes(Number(st.divRange))?Number(st.divRange):10,
-   intlMigratedV2:!!st.intlMigratedV2,vixInIntlV1:!!st.vixInIntlV1}};
+ settings:syncSettings(),sectionAt:{...syncState.sectionAt}};
+ if(syncState.syncHoldings)b.holdings=store.holdings;
+ else delete b.sectionAt.holdings;
+ return b}
+/* 內容正規化：本機與雲端用同一套規則，合併/比對/變更偵測都以此為準。
+   fundHistCollapsed 是本機畫面狀態，不納入比對，展開/收起歷史不觸發
+   上傳、也不與另一台互蓋；sectionAt/updatedAt 不納入內容比對。 */
+function syncNormList(a){return(Array.isArray(a)?a:[]).filter(f=>f&&f.code)
+ .map(f=>({code:String(f.code),name:f.name||String(f.code)}))}
+function syncNormTracking(a){const t=(Array.isArray(a)?a:[])
+  .filter(l=>l&&Array.isArray(l.items))
+  .map((l,i)=>({id:l.id||("t"+(i+1)),name:l.name||("清單"+(i+1)),
+   items:syncNormList(l.items)}));
+ return t.length?t:[{id:"t1",name:"追蹤清單",items:[]}]}
+function syncNormSettings(st){st=st||{};return{theme:st.theme||"",
+ refreshSec:st.refreshSec===3?3:5,
+ chipRange:[30,60,120,250].includes(Number(st.chipRange))?Number(st.chipRange):30,
+ divRange:st.divRange!=null&&[10,15,0].includes(Number(st.divRange))?Number(st.divRange):10,
+ intlMigratedV2:!!st.intlMigratedV2,vixInIntlV1:!!st.vixInIntlV1}}
+function syncNormContent(data){if(!data||typeof data!=="object")data={};
+ const norm={favorites:syncNormList(data.favorites),
+  tracking:syncNormTracking(data.tracking),
+  intl:(Array.isArray(data.intl)?data.intl:[]).filter(x=>typeof x==="string"),
+  alerts:(Array.isArray(data.alerts)?data.alerts:[]).filter(a=>a&&a.code),
+  fundList:Array.isArray(data.fundList)?syncNormList(data.fundList):null,
+  fundHistory:(Array.isArray(data.fundHistory)?data.fundHistory:[])
+   .filter(f=>f&&f.code)
+   .map(f=>({code:String(f.code),name:f.name||String(f.code),at:f.at||0})).slice(0,30),
+  fundHistHidden:(Array.isArray(data.fundHistHidden)?data.fundHistHidden:[])
+   .filter(c=>typeof c==="string"),
+  settings:syncNormSettings(data.settings)};
  if(syncState.syncHoldings&&Array.isArray(data.holdings))norm.holdings=data.holdings;
- return JSON.stringify(norm)}
+ return norm}
+function syncLocalContent(){return syncNormContent(syncBlob(0))}
+function syncContentStr(content){return JSON.stringify(content)}
+function syncBlobStr(){return syncContentStr(syncLocalContent())}
+function syncComparable(data){if(!data||typeof data!=="object")return"";
+ return syncContentStr(syncNormContent(data))}
+function syncSectionStr(content,s){return s==="fundHistory"
+ ?JSON.stringify({h:content.fundHistory,hidden:content.fundHistHidden})
+ :JSON.stringify(content[s]===undefined?null:content[s])}
+let syncLastContent=syncLocalContent();
+let syncLastBlobStr=syncContentStr(syncLastContent);
+let syncLastCloudStr=""; /* 最近已知雲端內容，避免無變更重複上傳浪費寫入額度 */
 function syncLocalIsEmpty(){const trackItems=store.tracking.reduce((n,l)=>n+((l.items||[]).length),0);
  return !store.favorites.length&&!trackItems&&!store.alerts.length&&
   !(Array.isArray(store.fundList)&&store.fundList.length)&&!store.fundHistory.length&&
@@ -830,100 +873,180 @@ async function syncApi(path,method,body){const ctl=new AbortController();
    ...(body?{body:JSON.stringify(body)}:{})});
   let data=null;try{data=await r.json()}catch(e){}
   return{status:r.status,ok:r.ok,data}}finally{clearTimeout(to)}}
-function syncAuthExpired(){syncPwClear();syncState.token="";syncState.needsInitial=false;
+function syncAuthExpired(){syncPwClear();syncLastCloudStr="";syncState.token="";syncState.needsInitial=false;
  syncState.pendingChoice=false;syncSaveState();
  syncAuthMsg="登入失效，請重新登入";syncStatus="登入失效，請重新登入";
  refreshSyncBox();toast("登入失效，請重新登入")}
-function syncApplyData(data,cloudUpdatedAt){if(!data||typeof data!=="object")return false;
- /* 查詢歷史不整包覆蓋：本機在雲端版本之後查的個股（at 較新、雲端還沒有）
-    要保留並合併，否則另一台裝置/App 上傳舊清單會把本機歷史洗到只剩舊的幾筆。
-    比雲端舊、雲端已沒有的紀錄視為已在別台刪除/清除，不復活。 */
- const localHistBefore=(Array.isArray(store.fundHistory)?store.fundHistory:[]).slice();
- let histMergedExtra=false;
+function syncCloudSectionAt(data,cloudAt,s){
+ const sa=data&&data.sectionAt;
+ if(sa&&typeof sa==="object"&&typeof sa[s]==="number")return sa[s];
+ if(sa&&typeof sa==="object")return 0; /* 新版資料缺該項時間視為 0 */
+ return cloudAt||0} /* 舊版整包資料：各項以整包更新時間為準 */
+function syncMergeCloud(data,cloudAt,force){
+ /* 分項合併：逐項比較本機/雲端修改時間，取較新者；兩台同時改不同
+    項目時合併保留，不整包互蓋。force="cloud" 為首次登入選下載覆蓋、
+    force="local" 為選上傳覆蓋（各項時間一併推新，讓其他裝置接受）。
+    查詢歷史聯集合併：雲端紀錄全保留，本機在雲端歷史最後修改之後
+    新查的紀錄也保留並待上傳補齊；比雲端歷史時間舊、雲端已沒有的
+    紀錄視為已在別台刪除/清除，不復活。 */
+ const local=syncLocalContent(),cloud=syncNormContent(data);
+ const merged={},mergedAt={},changedSections=[],visibleChanged=[];
+ let changedLocal=false,needsUpload=false;
+ for(const s of SYNC_SECTIONS){
+  if(s==="holdings"&&!syncState.syncHoldings)continue;
+  if(s==="holdings"&&!("holdings" in cloud)){
+   /* 雲端沒有庫存（另一台未開啟同步庫存）：保留本機，待上傳補齊 */
+   merged.holdings=local.holdings;
+   mergedAt.holdings=syncState.sectionAt.holdings||0;
+   needsUpload=true;continue}
+  if(s==="fundHistory"){
+   const cloudT=syncCloudSectionAt(data,cloudAt,s),
+    localT=syncState.sectionAt[s]||0;
+   const cloudCodes=new Set(cloud.fundHistory.map(f=>f.code));
+   const extra=local.fundHistory
+    .filter(f=>!cloudCodes.has(f.code)&&(f.at||0)>cloudT);
+   merged.fundHistory=[...extra,...cloud.fundHistory]
+    .sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,30);
+   let hidden=(force==="cloud"||cloudT>=localT)
+    ?cloud.fundHistHidden.slice():local.fundHistHidden.slice();
+   if(extra.length){const keep=new Set(merged.fundHistory.map(f=>f.code));
+    hidden=hidden.filter(c=>!keep.has(c))}
+   merged.fundHistHidden=hidden;
+   mergedAt[s]=Math.max(localT,cloudT,
+    merged.fundHistory.reduce((m,f)=>Math.max(m,f.at||0),0));
+   if(syncSectionStr(merged,s)!==syncSectionStr(local,s)){
+    changedLocal=true;changedSections.push(s)}
+   if(syncSectionStr(merged,s)!==syncSectionStr(cloud,s))needsUpload=true;
+   continue}
+  const localT=syncState.sectionAt[s]||0,
+   cloudT=syncCloudSectionAt(data,cloudAt,s);
+  const ls=syncSectionStr(local,s),cs=syncSectionStr(cloud,s);
+  let takeCloud;
+  if(force==="cloud")takeCloud=true;
+  else if(force==="local")takeCloud=false;
+  else if(cloudT>localT)takeCloud=true;
+  else if(localT>cloudT)takeCloud=false;
+  else takeCloud=ls!==cs&&(cloudAt||0)>=syncState.localUpdatedAt;
+  merged[s]=takeCloud?cloud[s]:local[s];
+  mergedAt[s]=Math.max(localT,cloudT);
+  if(ls!==cs){
+   if(takeCloud){changedLocal=true;changedSections.push(s);
+    if(s!=="settings")visibleChanged.push(s)}
+   else needsUpload=true}}
+ if(force==="local"){const ts=Math.max(Date.now(),(cloudAt||0)+1);
+  for(const s of SYNC_SECTIONS)if(s in mergedAt)
+   mergedAt[s]=Math.max(mergedAt[s],ts);
+  needsUpload=true}
+ return{merged,mergedAt,changedLocal,needsUpload,changedSections,
+  visibleChanged,cloudStr:syncContentStr(cloud)}}
+function syncApplyMerged(res,cloudAt){
+ const m=res.merged;
  syncApplying=true;
  try{
-  if(Array.isArray(data.favorites))store.favorites=data.favorites.filter(f=>f&&f.code)
-   .map(f=>({code:String(f.code),name:f.name||String(f.code)}));
-  if(Array.isArray(data.tracking)&&data.tracking.length)
-   store.tracking=data.tracking.filter(l=>l&&Array.isArray(l.items))
-    .map((l,i)=>({id:l.id||("t"+(i+1)),name:l.name||("清單"+(i+1)),
-     items:l.items.filter(it=>it&&it.code)
-      .map(it=>({code:String(it.code),name:it.name||String(it.code)}))}));
-  if(!store.tracking.length)store.tracking=[{id:"t1",name:"追蹤清單",items:[]}];
-  if(Array.isArray(data.intl))store.intl=data.intl.filter(x=>typeof x==="string");
-  if(Array.isArray(data.alerts))store.alerts=data.alerts.filter(a=>a&&a.code);
-  if("fundList" in data)store.fundList=Array.isArray(data.fundList)
-   ?data.fundList.filter(f=>f&&f.code).map(f=>({code:String(f.code),name:f.name||String(f.code)})):null;
-  if(Array.isArray(data.fundHistory)){
-   const cloudHist=data.fundHistory.filter(f=>f&&f.code)
-    .map(f=>({code:String(f.code),name:f.name||String(f.code),at:f.at||0})).slice(0,30);
-   const cloudCodes=new Set(cloudHist.map(f=>f.code));
-   const cutoff=cloudUpdatedAt||data.updatedAt||0;
-   const extra=localHistBefore.filter(f=>f&&f.code&&!cloudCodes.has(String(f.code))&&(f.at||0)>cutoff)
-    .map(f=>({code:String(f.code),name:f.name||String(f.code),at:f.at||0}));
-   histMergedExtra=extra.length>0;
-   store.fundHistory=[...extra,...cloudHist].sort((a,b)=>(b.at||0)-(a.at||0)).slice(0,30)}
-  if(Array.isArray(data.fundHistHidden)){
-   store.fundHistHidden=data.fundHistHidden.filter(c=>typeof c==="string");
-   if(histMergedExtra){const keep=new Set(store.fundHistory.map(f=>f.code));
-    store.fundHistHidden=store.fundHistHidden.filter(c=>!keep.has(c))}}
-  if(syncState.syncHoldings&&Array.isArray(data.holdings))store.holdings=data.holdings;
-  const st=data.settings||{};
-  if(st.theme==="light"||st.theme==="dark"||st.theme==="")store.settings.theme=st.theme;
-  if(st.refreshSec===3||st.refreshSec===5)store.settings.refreshSec=st.refreshSec;
-  /* fundHistCollapsed 是本機畫面狀態，不套用雲端值，避免同步下載把使用者
-     正在展開的查詢歷史收起、吃掉點選 */
-  if([30,60,120,250].includes(Number(st.chipRange)))store.settings.chipRange=Number(st.chipRange);
-  if(st.divRange!=null&&[10,15,0].includes(Number(st.divRange)))store.settings.divRange=Number(st.divRange);
-  if(typeof st.intlMigratedV2==="boolean")store.settings.intlMigratedV2=st.intlMigratedV2;
-  if(typeof st.vixInIntlV1==="boolean")store.settings.vixInIntlV1=st.vixInIntlV1;
-  save();
+  store.favorites=m.favorites;
+  store.tracking=m.tracking;
+  store.intl=m.intl;
+  store.alerts=m.alerts;
+  store.fundList=m.fundList;
+  store.fundHistory=m.fundHistory;
+  store.fundHistHidden=m.fundHistHidden;
+  if(syncState.syncHoldings&&Array.isArray(m.holdings))
+   store.holdings=m.holdings;
+  const st=m.settings||{};
+  if(st.theme==="light"||st.theme==="dark"||st.theme==="")
+   store.settings.theme=st.theme;
+  if(st.refreshSec===3||st.refreshSec===5)
+   store.settings.refreshSec=st.refreshSec;
+  /* fundHistCollapsed 是本機畫面狀態，不套用雲端值，避免同步下載把
+     使用者正在展開的查詢歷史收起、吃掉點選 */
+  if([30,60,120,250].includes(Number(st.chipRange)))
+   store.settings.chipRange=Number(st.chipRange);
+  if(st.divRange!=null&&[10,15,0].includes(Number(st.divRange)))
+   store.settings.divRange=Number(st.divRange);
+  if(typeof st.intlMigratedV2==="boolean")
+   store.settings.intlMigratedV2=st.intlMigratedV2;
+  if(typeof st.vixInIntlV1==="boolean")
+   store.settings.vixInIntlV1=st.vixInIntlV1;
+  if(res.changedLocal)save();
  }finally{syncApplying=false}
- syncState.cloudUpdatedAt=cloudUpdatedAt||data.updatedAt||syncState.cloudUpdatedAt;
- syncState.localUpdatedAt=syncState.cloudUpdatedAt;
- syncState.lastSyncAt=Date.now();syncState.needsInitial=false;syncState.pendingChoice=false;
- syncSaveState();syncLastBlobStr=syncBlobStr();
- try{drawHistoryBar()}catch(e){}
- if(histMergedExtra){/* 合併回本機較新的查詢歷史後，上傳讓雲端也補齊 */
-  syncState.localUpdatedAt=Math.max(Date.now(),syncState.cloudUpdatedAt+1);syncSaveState();
-  scheduleSyncUpload(2000)}
- try{applyRefreshToggle()}catch(e){}
- if(store.settings.theme)document.documentElement.dataset.theme=store.settings.theme;
- else delete document.documentElement.dataset.theme;
- return true}
-function syncRerender(){refreshSyncBox();
+ for(const s of SYNC_SECTIONS)if(typeof res.mergedAt[s]==="number")
+  syncState.sectionAt[s]=Math.max(syncState.sectionAt[s]||0,res.mergedAt[s]);
+ syncState.cloudUpdatedAt=Math.max(syncState.cloudUpdatedAt||0,cloudAt||0);
+ syncState.localUpdatedAt=Math.max(syncState.localUpdatedAt||0,cloudAt||0,
+  ...SYNC_SECTIONS.map(s=>syncState.sectionAt[s]||0));
+ syncState.lastSyncAt=Date.now();
+ syncState.needsInitial=false;syncState.pendingChoice=false;
+ syncSaveState();
+ syncLastContent=syncLocalContent();
+ syncLastBlobStr=syncContentStr(syncLastContent);
+ syncLastCloudStr=res.cloudStr;
+ if(res.changedSections.includes("fundHistory"))
+  try{drawHistoryBar()}catch(e){}
+ if(res.changedSections.includes("settings")){
+  try{applyRefreshToggle()}catch(e){}
+  if(store.settings.theme)
+   document.documentElement.dataset.theme=store.settings.theme;
+  else delete document.documentElement.dataset.theme}}
+function syncRerender(){
+ const ae=document.activeElement;
+ const inSyncBox=ae&&ae.closest&&ae.closest("#syncBox");
+ if(!inSyncBox)refreshSyncBox();
  if(typeof detailCode!=="undefined"&&(detailCode||indexDetail))return;
  if(!store.settings.fundHistCollapsed)return; /* 查詢歷史展開中不整頁重繪，避免吃掉點選 */
- const ae=document.activeElement;
  if(ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName))return;
  const y=window.scrollY;
  Promise.resolve(render()).then(()=>window.scrollTo(0,y)).catch(()=>{})}
-function scheduleSyncUpload(ms){clearTimeout(syncUploadTimer);
- syncUploadTimer=setTimeout(()=>{syncUpload()},ms==null?2000:ms)}
+function scheduleSyncUpload(ms,force){if(force)syncUploadForce=true;
+ clearTimeout(syncUploadTimer);
+ syncUploadTimer=setTimeout(()=>{syncUpload()},ms==null?500:ms)}
 function syncOnLocalSave(){if(syncApplying)return;
- const str=syncBlobStr();if(str===syncLastBlobStr)return;
- syncLastBlobStr=str;
- syncState.localUpdatedAt=Math.max(Date.now(),syncState.localUpdatedAt+1);syncSaveState();
- if(syncState.token&&!syncState.pendingChoice&&!syncState.needsInitial)scheduleSyncUpload(2000)}
-async function syncUpload(){if(!syncState.token||syncApplying||syncState.pendingChoice||syncState.needsInitial)return false;
+ const content=syncLocalContent(),str=syncContentStr(content);
+ if(str===syncLastBlobStr)return;
+ /* 只把實際有變的項目時間推新，其他項目不跟著變新、避免蓋掉別台 */
+ const ts=Math.max(Date.now(),syncState.localUpdatedAt+1);
+ for(const s of SYNC_SECTIONS)
+  if(syncSectionStr(content,s)!==syncSectionStr(syncLastContent,s))
+   syncState.sectionAt[s]=Math.max(ts,(syncState.sectionAt[s]||0)+1);
+ syncLastContent=content;syncLastBlobStr=str;
+ syncState.localUpdatedAt=ts;syncSaveState();
+ if(syncState.token&&!syncState.pendingChoice&&!syncState.needsInitial)
+  scheduleSyncUpload(500)}
+async function syncUpload(){
+ if(!syncState.token||syncApplying||syncState.pendingChoice
+  ||syncState.needsInitial)return false;
  if(syncBusy){syncUploadQueued=true;return false}
+ clearTimeout(syncUploadTimer);
+ const force=syncUploadForce;syncUploadForce=false;
+ if(!force&&syncLastCloudStr&&syncBlobStr()===syncLastCloudStr){
+  syncState.lastSyncAt=Date.now();syncSaveState();
+  syncSetStatus("已同步");return true}
  syncBusy=true;syncSetStatus("同步中…");
  try{
-  if(syncState.localUpdatedAt<=syncState.cloudUpdatedAt)
-   syncState.localUpdatedAt=Math.max(Date.now(),syncState.cloudUpdatedAt+1);
-  const updatedAt=syncState.localUpdatedAt,blob=syncBlob(updatedAt),sentStr=syncBlobStr();
-  const r=await syncApi("/data","PUT",{data:blob,updatedAt});
-  if(r.status===401){syncAuthExpired();return false}
-  if(r.status===409&&r.data&&r.data.data){
-   syncApplyData(r.data.data,r.data.updatedAt);
-   syncSetStatus("已同步（雲端較新，已下載套用）");
-   toast("雲端清單較新，已下載套用");syncRerender();return true}
-  if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
-  syncState.cloudUpdatedAt=(r.data&&r.data.updatedAt)||updatedAt;
-  syncState.lastSyncAt=Date.now();syncSaveState();syncLastBlobStr=sentStr;
-  syncSetStatus("已同步");
-  if(syncBlobStr()!==sentStr)scheduleSyncUpload(2000);
-  return true;
+  for(let attempt=0;attempt<3;attempt++){
+   if(syncState.localUpdatedAt<=syncState.cloudUpdatedAt)
+    syncState.localUpdatedAt=Math.max(Date.now(),syncState.cloudUpdatedAt+1);
+   const updatedAt=syncState.localUpdatedAt,blob=syncBlob(updatedAt),
+    sentStr=syncBlobStr();
+   const r=await syncApi("/data","PUT",{data:blob,updatedAt});
+   if(r.status===401){syncAuthExpired();return false}
+   if(r.status===409&&r.data&&r.data.data){
+    /* 上傳期間雲端已被別台更新：分項合併後再上傳，不整包覆蓋 */
+    const cloudAt=r.data.updatedAt||0;
+    const res=syncMergeCloud(r.data.data,cloudAt);
+    syncApplyMerged(res,cloudAt);
+    if(res.visibleChanged.length){
+     toast("已合併雲端最新清單");syncRerender()}
+    if(!res.needsUpload){syncSetStatus("已同步");return true}
+    syncState.localUpdatedAt=Math.max(Date.now(),cloudAt+1);
+    syncSaveState();continue}
+   if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
+   syncState.cloudUpdatedAt=(r.data&&r.data.updatedAt)||updatedAt;
+   syncState.lastSyncAt=Date.now();syncSaveState();
+   syncLastCloudStr=sentStr;
+   syncSetStatus("已同步");
+   if(syncBlobStr()!==sentStr)scheduleSyncUpload(500);
+   return true}
+  syncSetStatus("同步失敗，稍後自動重試");return false;
  }catch(e){syncSetStatus("同步失敗，稍後自動重試");return false}
  finally{syncBusy=false;
   if(syncUploadQueued){syncUploadQueued=false;scheduleSyncUpload(500)}}}
@@ -931,22 +1054,27 @@ async function syncCheck(manual){if(!syncState.token||syncBusy)return;
  if(syncState.pendingChoice){if(manual)syncInitialReconcile();return}
  if(syncState.needsInitial){syncInitialReconcile();return}
  syncBusy=true;if(manual)syncSetStatus("同步中…");
+ let needUpload=false;
  try{
   const r=await syncApi("/data","GET");
   if(r.status===401){syncAuthExpired();return}
   if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
   const cloud=r.data||{},cloudAt=cloud.updatedAt||0;
-  if(!cloud.data){syncBusy=false;await syncUpload();return}
-  if(cloudAt>syncState.cloudUpdatedAt&&cloudAt>=syncState.localUpdatedAt){
-   syncApplyData(cloud.data,cloudAt);syncSetStatus("已同步");
-   toast("已同步雲端最新清單");syncRerender();return}
-  if(syncState.localUpdatedAt>cloudAt||syncComparable(cloud.data)!==syncBlobStr()){
-   syncState.cloudUpdatedAt=Math.max(syncState.cloudUpdatedAt,cloudAt);syncSaveState();
-   syncBusy=false;await syncUpload();return}
-  syncState.cloudUpdatedAt=cloudAt;syncState.lastSyncAt=Date.now();syncSaveState();
-  syncSetStatus("已同步");
+  if(!cloud.data){syncLastCloudStr="";needUpload=true}
+  else{
+   const res=syncMergeCloud(cloud.data,cloudAt);
+   syncApplyMerged(res,cloudAt);
+   needUpload=res.needsUpload;
+   if(res.visibleChanged.length){
+    toast("已同步雲端最新清單");syncRerender()}}
+  if(!needUpload){
+   syncState.lastSyncAt=Date.now();syncSaveState();
+   syncSetStatus("已同步")}
  }catch(e){syncSetStatus("同步失敗，稍後自動重試")}
- finally{syncBusy=false}}
+ finally{syncBusy=false}
+ if(needUpload)await syncUpload();
+ else if(syncUploadQueued){
+  syncUploadQueued=false;scheduleSyncUpload(500)}}
 function syncChoiceDialog(cloud){return new Promise(async resolve=>{
  const trackCount=a=>(Array.isArray(a)?a:[]).reduce((n,l)=>n+(((l||{}).items||[]).length),0);
  const cd=cloud.data||{};
@@ -965,32 +1093,40 @@ function syncChoiceDialog(cloud){return new Promise(async resolve=>{
  wrap.querySelector("#syncChooseLater").onclick=()=>{popLayer(layer);finish(null)}})}
 async function syncInitialReconcile(){if(!syncState.token||syncBusy)return;
  syncBusy=true;syncSetStatus("同步中…");
+ let needUpload=false,forceUpload=false,uploadToast="";
  try{
   const r=await syncApi("/data","GET");
   if(r.status===401){syncAuthExpired();return}
   if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
   const cloud=r.data||{},cloudAt=cloud.updatedAt||0;
-  if(!cloud.data){syncState.needsInitial=false;syncState.pendingChoice=false;syncSaveState();
-   syncBusy=false;await syncUpload();return}
-  if(syncComparable(cloud.data)===syncBlobStr()){
-   syncState.cloudUpdatedAt=cloudAt;
-   syncState.localUpdatedAt=Math.max(syncState.localUpdatedAt,cloudAt);
-   syncState.lastSyncAt=Date.now();syncState.needsInitial=false;syncState.pendingChoice=false;
-   syncSaveState();syncLastBlobStr=syncBlobStr();syncSetStatus("已同步");return}
-  if(syncLocalIsEmpty()){syncApplyData(cloud.data,cloudAt);syncSetStatus("已同步");
-   toast("已同步雲端最新清單");syncRerender();return}
-  syncState.pendingChoice=true;syncSaveState();syncSetStatus("等待選擇同步方向");
-  syncBusy=false;
-  const choice=await syncChoiceDialog(cloud);
-  if(choice==="download"){syncApplyData(cloud.data,cloudAt);syncSetStatus("已同步");
-   toast("已下載雲端清單覆蓋本機");syncRerender()}
-  else if(choice==="upload"){syncState.pendingChoice=false;syncState.needsInitial=false;
-   syncState.cloudUpdatedAt=cloudAt;
-   syncState.localUpdatedAt=Math.max(Date.now(),cloudAt+1);syncSaveState();
-   if(await syncUpload())toast("已上傳本機清單覆蓋雲端")}
-  else syncSetStatus("等待選擇同步方向（按「立即同步」再選）");
+  if(!cloud.data){syncState.needsInitial=false;syncState.pendingChoice=false;
+   syncLastCloudStr="";syncSaveState();needUpload=true}
+  else if(syncComparable(cloud.data)===syncBlobStr()){
+   syncApplyMerged(syncMergeCloud(cloud.data,cloudAt),cloudAt);
+   syncSetStatus("已同步")}
+  else if(syncLocalIsEmpty()){
+   const res=syncMergeCloud(cloud.data,cloudAt,"cloud");
+   syncApplyMerged(res,cloudAt);needUpload=res.needsUpload;
+   syncSetStatus("已同步");toast("已同步雲端最新清單");syncRerender()}
+  else{
+   syncState.pendingChoice=true;syncSaveState();
+   syncSetStatus("等待選擇同步方向");
+   syncBusy=false;
+   const choice=await syncChoiceDialog(cloud);
+   if(choice==="download"){
+    const res=syncMergeCloud(cloud.data,cloudAt,"cloud");
+    syncApplyMerged(res,cloudAt);needUpload=res.needsUpload;
+    syncSetStatus("已同步");toast("已下載雲端清單覆蓋本機");syncRerender()}
+   else if(choice==="upload"){
+    const res=syncMergeCloud(cloud.data,cloudAt,"local");
+    syncApplyMerged(res,cloudAt);
+    needUpload=true;forceUpload=true;
+    uploadToast="已上傳本機清單覆蓋雲端"}
+   else syncSetStatus("等待選擇同步方向（按「立即同步」再選）")}
  }catch(e){syncSetStatus("同步失敗，稍後自動重試")}
- finally{syncBusy=false;refreshSyncBox()}}
+ finally{syncBusy=false;refreshSyncBox()}
+ if(needUpload){if(forceUpload)syncUploadForce=true;
+  if(await syncUpload()&&uploadToast)toast(uploadToast)}}
 async function syncAuth(kind){
  const user=(($("#syncUser")||{}).value||"").trim(),pass=($("#syncPass")||{}).value||"";
  if(!/^[A-Za-z0-9_.\-]{3,32}$/.test(user)){
@@ -1006,7 +1142,7 @@ async function syncAuth(kind){
   if(!r.ok||!r.data||!r.data.token)
    throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
   syncState.token=r.data.token;syncState.username=r.data.username||user;
-  syncState.cloudUpdatedAt=0;syncState.lastSyncAt=0;
+  syncState.cloudUpdatedAt=0;syncState.lastSyncAt=0;syncLastCloudStr="";
   syncState.needsInitial=true;syncState.pendingChoice=false;syncSaveState();
   syncStatus="已登入，同步中…";refreshSyncBox();
   toast(kind==="register"?"註冊成功，已登入":"登入成功");
@@ -1038,7 +1174,7 @@ async function syncChangePassword(){
   const b=$("#syncPwSubmit");if(b){b.disabled=false;b.textContent="確認改密碼"}}}
 async function syncLogout(){
  try{await syncApi("/logout","POST",{})}catch(e){}
- syncPwClear();
+ syncPwClear();syncLastCloudStr="";
  syncState.token="";syncState.needsInitial=false;syncState.pendingChoice=false;
  syncSaveState();syncAuthMsg="";syncStatus="未登入（本機模式）";
  refreshSyncBox();toast("已登出，本機資料保留")}
@@ -1049,7 +1185,7 @@ async function syncDeleteAccount(){
  try{const r=await syncApi("/account","DELETE");
   if(r.status===401){syncAuthExpired();return}
   if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
-  syncPwClear();
+  syncPwClear();syncLastCloudStr="";
   syncState.token="";syncState.needsInitial=false;syncState.pendingChoice=false;
   syncState.cloudUpdatedAt=0;syncState.lastSyncAt=0;syncSaveState();
   syncStatus="未登入（本機模式）";refreshSyncBox();
@@ -1058,7 +1194,7 @@ async function syncDeleteAccount(){
 function syncBoxHtml(){
  const banner=syncState.token?`<div class="syncbanner is-in"><span class="syncdot" aria-hidden="true"></span><span><b>已登入：${esc(syncState.username)}</b>　清單會自動同步到其他裝置</span></div>`
   :`<div class="syncbanner is-out"><span class="syncdot" aria-hidden="true"></span><span><b>未登入（本機模式）</b>　清單只存在這台裝置，登入後才能跨裝置共享</span></div>`;
- const intro=introHtml("帳號同步說明","自建帳號：另一台裝置或 App 登入同一帳號，即共享自選股、追蹤清單、指數選擇、警示、基本面清單與相關設定，雙邊都可編輯，改完自動同步、衝突以最後修改為準。庫存損益預設不同步，開啟下方開關才同步（關閉時上傳不含庫存、下載不覆蓋本機庫存）。密碼請勿與銀行／證券共用；沒登入維持本機模式。帳號同步目前僅 HTML/App 版，私人版／公開版不接。大字版與 ETF 篩選搜尋狀態屬裝置專屬，不同步；行情快取不同步。<br><b>登入無期限，不會自動登出；只有手動登出或刪除帳號才失效。</b>登入中可在下方「改密碼」輸入目前密碼換新密碼。忘記密碼且全部裝置都已登出時，因未綁 email 無法自助重設，可重新註冊新帳號，再把本機清單上傳同步（本機清單保留、不會消失）。");
+ const intro=introHtml("帳號同步說明","自建帳號：另一台裝置或 App 登入同一帳號，即共享自選股、追蹤清單、指數選擇、警示、基本面清單與相關設定，雙邊都可編輯。改完約 0.5 秒自動上傳；開啟中每 15 秒檢查雲端（背景暫停、回前景立刻檢查），下方顯示最後同步時間。自選股／追蹤／指數／警示／基本面清單／設定／庫存各記修改時間逐項合併，兩台同時改不同項目不互蓋，同一項目同時改以該項最後修改為準，查詢歷史聯集合併。庫存損益預設不同步，開啟下方開關才同步（關閉時上傳不含庫存、下載不覆蓋本機庫存）。密碼請勿與銀行／證券共用；沒登入維持本機模式。帳號同步目前僅 HTML/App 版，私人版／公開版不接。大字版與 ETF 篩選搜尋狀態屬裝置專屬，不同步；行情快取不同步。<br><b>登入無期限，不會自動登出；只有手動登出或刪除帳號才失效。</b>登入中可在下方「改密碼」輸入目前密碼換新密碼。忘記密碼且全部裝置都已登出時，因未綁 email 無法自助重設，可重新註冊新帳號，再把本機清單上傳同步（本機清單保留、不會消失）。");
  if(!syncState.token)return`${banner}${intro}
   <div class="formrow"><label class="f">帳號<input type="text" id="syncUser" value="${esc(syncState.username||"")}" placeholder="3–32 字元英數／底線／點／連字號" autocomplete="username"></label>
   <label class="f">密碼<input type="password" id="syncPass" placeholder="至少 6 字元" autocomplete="current-password"></label></div>
@@ -1095,11 +1231,14 @@ function wireSyncBox(){
    if(e.key==="Enter")syncChangePassword()})});
  const del=$("#syncDelete");if(del)del.onclick=()=>syncDeleteAccount();
  const hold=$("#syncHoldings");
- if(hold)hold.onchange=()=>{syncState.syncHoldings=hold.checked;syncSaveState();
-  syncLastBlobStr=syncBlobStr();
-  syncState.localUpdatedAt=Math.max(Date.now(),syncState.localUpdatedAt+1);syncSaveState();
+ if(hold)hold.onchange=()=>{syncState.syncHoldings=hold.checked;
+  const ts=Math.max(Date.now(),syncState.localUpdatedAt+1);
+  syncState.sectionAt.holdings=ts;syncState.localUpdatedAt=ts;syncSaveState();
+  syncLastContent=syncLocalContent();
+  syncLastBlobStr=syncContentStr(syncLastContent);
   toast(hold.checked?"已開啟同步庫存損益":"已關閉同步庫存損益（上傳不含庫存）");
-  if(syncState.token&&!syncState.pendingChoice&&!syncState.needsInitial)scheduleSyncUpload(500)}}
+  if(syncState.token&&!syncState.pendingChoice&&!syncState.needsInitial)
+   scheduleSyncUpload(500,true)}}
 function refreshSyncBox(){const el=$("#syncBox");if(!el)return;
  /* 區塊重繪前保留改密碼輸入與展開狀態（僅登入中；登出/失效時已清除） */
  if(syncState.token){
@@ -1112,10 +1251,15 @@ function refreshSyncBox(){const el=$("#syncBox");if(!el)return;
   pill.textContent=syncState.token?"● 已登入":"○ 未登入"}
  wireSyncBox()}
 function syncInit(){
+ if(syncSectionMigrated)syncSaveState();
  if(syncState.token)setTimeout(()=>syncCheck(),800);
- setInterval(()=>{if(syncState.token&&!document.hidden)syncCheck()},60000);
+ /* 已登入且頁面可見時每 15 秒檢查雲端；背景暫停輪詢省額度，
+    回前景/重新連線立刻檢查 */
+ setInterval(()=>{if(syncState.token&&!document.hidden)syncCheck()},15000);
  document.addEventListener("visibilitychange",()=>{
-  if(!document.hidden&&syncState.token)syncCheck()})}
+  if(!document.hidden&&syncState.token)syncCheck()});
+ window.addEventListener("online",()=>{
+  if(syncState.token&&!document.hidden)syncCheck()})}
 
 const inFav=code=>store.favorites.some(f=>f.code===code);
 function addFav(code,name){if(inFav(code)){toast(code+" 已在自選股");return}if(store.favorites.length>=100){toast("自選股上限 100 檔");return}recordFundHistory({code,name});store.favorites.push({code,name});save();toast(`已加入自選股 ${code} ${name}`);refreshFavButtons()}
@@ -5952,8 +6096,8 @@ function buildSpecMd(){
 "",
 "## 帳號同步（僅 HTML/App 版）",
 "- 「追蹤」頁匯出／匯入區塊旁有「帳號同步」紫色醒目區塊（紫色粗框＋淡紫底＋紫色標題列，與其他灰藍功能框明顯區分；大標題加同步圖示，標題列右側有狀態標籤、區塊上方有狀態橫幅：未登入琥珀色「○ 未登入（本機模式）」、已登入綠色「● 已登入：帳號」，一眼可辨；登入／立即同步為紫色主按鈕，輸入框維持全站藍框慣例，說明縮排）：未登入可註冊自建帳號（3–32 字元英數／底線／點／連字號）或登入（密碼至少 6 字元，勿與銀行／證券共用）；沒登入維持本機模式。已登入顯示帳號、同步狀態與最後同步時間、「立即同步」「登出」；「改密碼」縮排內輸入目前密碼＋新密碼＋確認新密碼（新密碼至少 6 字元，勿與銀行／證券共用）即可在登入中改密碼，成功顯示提示、失敗顯示後端錯誤（新密碼太短、確認不一致先在本機擋下並提示，目前密碼錯誤顯示後端錯誤，輸入保留不清空）。進階／危險區可刪除帳號與雲端資料（二次確認，本機清單保留）。區塊說明縮排註明：登入無期限、不會自動登出，只有手動登出或刪除帳號才失效；忘記密碼且全部裝置都已登出時，因未綁 email 無法自助重設，可重新註冊新帳號再把本機清單上傳同步（本機清單保留）。",
-"- 同步範圍：自選股、追蹤清單、指數選擇、警示、基本面清單與查詢歷史、相關設定（深淺色、刷新間隔、籌碼／配息顯示天數等）；庫存損益預設不同步，開關開啟才同步，關閉時上傳不含庫存、下載不覆蓋本機庫存。大字版與 ETF 篩選搜尋狀態屬裝置專屬不同步，行情快取不同步。密碼不存明文，登入憑證存本機獨立位置、不混入匯出碼。",
-"- 同步行為：本機變更後約 2 秒自動上傳；開啟頁面、回前景、每 60 秒檢查雲端，雲端較新自動下載套用並提示，衝突以最後修改為準（查詢歷史例外：下載雲端時保留本機在雲端版本之後新查的紀錄並合併上傳，不被另一台的舊清單洗掉；已在別台刪除/清除的舊紀錄不復活）。首次登入雲端與本機清單不同時，先讓使用者選下載雲端覆蓋本機或上傳本機覆蓋雲端，選前不自動覆蓋任一邊。網路或伺服器失敗誠實顯示同步失敗並稍後自動重試，不擋本機使用。登入憑證無期限、不會自動登出，只有手動登出或刪除帳號才失效（帳號在別台被刪除等失效情況回到未登入狀態並提示重新登入）。後端為自建帳號服務（Cloudflare Worker+KV），App 與 HTML 版共用同一帳號與資料；改密碼呼叫後端 change-password（帶登入憑證驗證目前密碼後換新密碼）。",
+"- 同步範圍：自選股、追蹤清單、指數選擇、警示、基本面清單與查詢歷史、相關設定（深淺色、刷新間隔、籌碼／配息顯示天數等）；庫存損益預設不同步，開關開啟才同步，關閉時上傳不含庫存、下載不覆蓋本機庫存。大字版、ETF 篩選搜尋狀態與查詢歷史展開狀態屬裝置專屬不同步，行情快取不同步。密碼不存明文，登入憑證與各項目修改時間存本機獨立位置、不混入匯出碼。",
+"- 同步行為：本機變更後 0.5 秒 debounce 自動上傳；開啟頁面、回前景、重新連線立刻檢查雲端，已登入且頁面可見時每 15 秒檢查一次，背景暫停輪詢省額度；同步區塊顯示同步狀態與最後同步時間。分項合併：自選股／追蹤清單／指數選擇／警示／基本面清單／相關設定／庫存（開啟同步時）各記 per-section updatedAt（隨雲端資料一起存），上傳／下載時逐項取較新者合併，兩台同時改不同項目合併保留、不整包互蓋，同一項目同時改才以該項最後修改為準；上傳撞到雲端已被別台更新（409）時先分項合併再上傳。查詢歷史聯集合併：保留本機在雲端歷史最後修改之後新查的紀錄並合併上傳，不被另一台的舊清單洗掉，已在別台刪除／清除的舊紀錄不復活。舊版整包資料相容：雲端無分項時間時各項以整包更新時間為準，新版資料缺某項時間視為 0，本機舊版升級以本機最後修改時間為各項起始時間。無變更不重複上傳。首次登入雲端與本機清單不同時，先讓使用者選下載雲端覆蓋本機或上傳本機覆蓋雲端（上傳覆蓋時各項時間一併推新），選前不自動覆蓋任一邊。網路或伺服器失敗誠實顯示同步失敗並稍後自動重試，不擋本機使用。登入憑證無期限、不會自動登出，只有手動登出或刪除帳號才失效（帳號在別台被刪除等失效情況回到未登入狀態並提示重新登入）。後端為自建帳號服務（Cloudflare Worker+KV），App 與 HTML 版共用同一帳號與資料；改密碼呼叫後端 change-password（帶登入憑證驗證目前密碼後換新密碼）。免費額度估算（Cloudflare KV 免費方案）：讀取每天 100,000 次，15 秒檢查一台開 12 小時約 2,880 次、兩台約 5,760 次，遠低於上限；寫入每天 1,000 次為整個 Cloudflare 帳號共用，每次同步上傳算 1 次（只在本機有變更時上傳），正常使用一天幾十次以內；若很多朋友共用同一後端又頻繁改清單才可能接近上限，超量不扣款（未綁卡），只是當天寫入失敗、隔天台北早上 8 點重置，免費方案夠用不用升級。",
 "",
 "## 規格包功能（每個專案都要有）",
 "- 最上方有「規格包／寄好友」按鈕，開啟面板可：下載規格包（.md 檔）、複製規格文字、輸入好友 email 用郵件寄送（預填主旨與內文，規格包檔案由寄送者手動附加）。",
