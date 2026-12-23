@@ -587,10 +587,10 @@ input[type=checkbox],input[type=radio]{accent-color:var(--field-border)}
 /* ---------- 功能區塊框線：同一頁不同功能各自成框，標題在框內成標題列 ----------
    外框用灰藍實線（與藍色輸入框、金色重點區分）；框內的子區塊（表格/指標卡/
    說明/反查/成分股展開）用淡框＋底色，不與外框混淆。 */
-:root{--section-border:#7d90a6;--section-head:#e8edf3}
-@media(prefers-color-scheme:dark){:root{--section-border:#5d7288;--section-head:#1c2632}}
-html[data-theme=light]{--section-border:#7d90a6;--section-head:#e8edf3}
-html[data-theme=dark]{--section-border:#5d7288;--section-head:#1c2632}
+:root{--section-border:#7d90a6;--section-head:#e8edf3;--sync-border:#7c3aed;--sync-head:#e9e2ff;--sync-bg:#f6f2ff;--sync-title:#4c1d95;--sync-sub:#6d28d9;--sync-btn:#7c3aed;--sync-out-bg:#fef3c7;--sync-out-ink:#92400e;--sync-out-border:#d97706;--sync-in-bg:#d1fae5;--sync-in-ink:#065f46;--sync-in-border:#059669}
+@media(prefers-color-scheme:dark){:root{--section-border:#5d7288;--section-head:#1c2632;--sync-border:#a78bfa;--sync-head:#2a1b4d;--sync-bg:#171126;--sync-title:#e9e2ff;--sync-sub:#c4b5fd;--sync-btn:#8b5cf6;--sync-out-bg:#3a2a08;--sync-out-ink:#fcd34d;--sync-out-border:#d97706;--sync-in-bg:#06392a;--sync-in-ink:#6ee7b7;--sync-in-border:#10b981}}
+html[data-theme=light]{--section-border:#7d90a6;--section-head:#e8edf3;--sync-border:#7c3aed;--sync-head:#e9e2ff;--sync-bg:#f6f2ff;--sync-title:#4c1d95;--sync-sub:#6d28d9;--sync-btn:#7c3aed;--sync-out-bg:#fef3c7;--sync-out-ink:#92400e;--sync-out-border:#d97706;--sync-in-bg:#d1fae5;--sync-in-ink:#065f46;--sync-in-border:#059669}
+html[data-theme=dark]{--section-border:#5d7288;--section-head:#1c2632;--sync-border:#a78bfa;--sync-head:#2a1b4d;--sync-bg:#171126;--sync-title:#e9e2ff;--sync-sub:#c4b5fd;--sync-btn:#8b5cf6;--sync-out-bg:#3a2a08;--sync-out-ink:#fcd34d;--sync-out-border:#d97706;--sync-in-bg:#06392a;--sync-in-ink:#6ee7b7;--sync-in-border:#10b981}
 .funcblock,.ovsection{background:var(--panel);border:1.5px solid var(--section-border);border-radius:12px;padding:.65rem .7rem;margin:.65rem 0}
 .ovsection{margin-bottom:.65rem}
 .funcblock>h3:first-child,.funcblock>.blockhead:first-child,.ovsection>.ovsechead:first-child{
@@ -648,6 +648,27 @@ footer{border-top:1px solid var(--section-border);margin-top:.8rem}
 }
 .syncdanger{border-color:var(--bad);color:var(--bad);background:var(--panel2)}
 #syncBox input[type=text],#syncBox input[type=password]{min-width:min(16rem,100%)}
+/* 帳號同步：紫色醒目區塊，與灰藍功能框、金色重點、藍色輸入框明顯區分 */
+.funcblock.syncblock{background:var(--sync-bg);border:2.5px solid var(--sync-border)}
+.funcblock.syncblock>h3.synchead{display:flex;align-items:center;gap:.55rem;flex-wrap:wrap;background:var(--sync-head);border-bottom:2px solid var(--sync-border);color:var(--sync-title)}
+.syncicon{flex:0 0 auto;width:2.2rem;height:2.2rem;border-radius:50%;background:var(--sync-btn);color:#fff;display:inline-flex;align-items:center;justify-content:center}
+.syncicon svg{width:1.35rem;height:1.35rem;display:block}
+.synctitle{display:flex;flex-direction:column;font-size:1.25rem;font-weight:900;line-height:1.2}
+.synctitle small{font-size:.78rem;font-weight:700;color:var(--sync-sub)}
+.syncpill{margin-left:auto;border:1.5px solid;border-radius:999px;padding:.22rem .7rem;font-size:.9rem;font-weight:900;white-space:nowrap}
+.syncpill.is-out,.syncbanner.is-out{background:var(--sync-out-bg);color:var(--sync-out-ink);border-color:var(--sync-out-border)}
+.syncpill.is-in,.syncbanner.is-in{background:var(--sync-in-bg);color:var(--sync-in-ink);border-color:var(--sync-in-border)}
+.syncbanner{display:flex;gap:.5rem;align-items:center;border:1.5px solid;border-radius:10px;padding:.55rem .7rem;margin-bottom:.55rem;font-size:.95rem;line-height:1.45}
+.syncdot{flex:0 0 auto;width:.7rem;height:.7rem;border-radius:50%;background:currentColor}
+.syncbanner.is-out .syncdot{background:transparent;border:2.5px solid currentColor}
+.syncstatustext{font-weight:800;color:var(--sync-title)}
+#syncBox label.f{color:var(--sync-sub);font-weight:700}
+#syncBox input[type=checkbox]{accent-color:var(--sync-border)}
+.funcblock.syncblock .btn{border:1.5px solid var(--sync-border);background:var(--panel);color:var(--sync-title);font-weight:800;min-height:2.6rem;padding:.45rem .9rem}
+.funcblock.syncblock .btn.primary{background:var(--sync-btn);border-color:var(--sync-btn);color:#fff}
+.funcblock.syncblock .btn.syncdanger{border-color:var(--bad);color:var(--bad)}
+.funcblock.syncblock details.intro{border:1px solid var(--sync-border);background:var(--panel)}
+@media(max-width:640px){.synctitle{font-size:1.15rem}.syncpill{font-size:.85rem}}
 </style>
 </head>
 <body>
@@ -1003,14 +1024,16 @@ async function syncDeleteAccount(){
   toast("帳號與雲端資料已刪除，本機清單保留");
  }catch(e){syncSetStatus("同步失敗，稍後自動重試");toast("刪除失敗："+syncErrText(e))}}
 function syncBoxHtml(){
+ const banner=syncState.token?`<div class="syncbanner is-in"><span class="syncdot" aria-hidden="true"></span><span><b>已登入：${esc(syncState.username)}</b>　清單會自動同步到其他裝置</span></div>`
+  :`<div class="syncbanner is-out"><span class="syncdot" aria-hidden="true"></span><span><b>未登入（本機模式）</b>　清單只存在這台裝置，登入後才能跨裝置共享</span></div>`;
  const intro=introHtml("帳號同步說明","自建帳號：另一台裝置或 App 登入同一帳號，即共享自選股、追蹤清單、指數選擇、警示、基本面清單與相關設定，雙邊都可編輯，改完自動同步、衝突以最後修改為準。庫存損益預設不同步，開啟下方開關才同步（關閉時上傳不含庫存、下載不覆蓋本機庫存）。密碼請勿與銀行／證券共用；沒登入維持本機模式。帳號同步目前僅 HTML/App 版，私人版／公開版不接。大字版與 ETF 篩選搜尋狀態屬裝置專屬，不同步；行情快取不同步。");
- if(!syncState.token)return`${intro}
+ if(!syncState.token)return`${banner}${intro}
   <div class="formrow"><label class="f">帳號<input type="text" id="syncUser" value="${esc(syncState.username||"")}" placeholder="3–32 字元英數／底線／點／連字號" autocomplete="username"></label>
   <label class="f">密碼<input type="password" id="syncPass" placeholder="至少 6 字元" autocomplete="current-password"></label></div>
-  <div class="formrow"><button class="btn primary" id="syncLogin">登入</button><button class="btn" id="syncRegister">註冊新帳號</button><span class="small dim" id="syncStatus">${esc(syncStatus)}</span></div>
+  <div class="formrow"><button class="btn primary" id="syncLogin">登入</button><button class="btn" id="syncRegister">註冊新帳號</button><span class="syncstatustext" id="syncStatus">${esc(syncStatus)}</span></div>
   ${syncAuthMsg?`<div class="small" style="color:var(--bad)">${esc(syncAuthMsg)}</div>`:""}`;
- return`${intro}
-  <div class="formrow" style="align-items:center"><span>帳號：<b>${esc(syncState.username)}</b></span><span class="small dim" id="syncStatus">${esc(syncStatus)}</span><span class="small dim" id="syncLastTime">${esc(syncLastSyncText())}</span></div>
+ return`${banner}${intro}
+  <div class="formrow" style="align-items:center"><span class="syncstatustext" id="syncStatus">${esc(syncStatus)}</span><span class="small dim" id="syncLastTime">${esc(syncLastSyncText())}</span></div>
   <label class="f" style="flex-direction:row;align-items:center;gap:.4rem"><input type="checkbox" id="syncHoldings" ${syncState.syncHoldings?"checked":""} style="width:1.2rem;height:1.2rem"> 同步庫存損益（預設關；開啟後庫存會上傳雲端）</label>
   <div class="formrow"><button class="btn primary" id="syncNow">立即同步</button><button class="btn" id="syncLogout">登出</button></div>
   <details class="intro"><summary><span class="introtitle">進階／危險區</span></summary><div class="introbody">
@@ -1031,7 +1054,11 @@ function wireSyncBox(){
   toast(hold.checked?"已開啟同步庫存損益":"已關閉同步庫存損益（上傳不含庫存）");
   if(syncState.token&&!syncState.pendingChoice&&!syncState.needsInitial)scheduleSyncUpload(500)}}
 function refreshSyncBox(){const el=$("#syncBox");if(!el)return;
- el.innerHTML=syncBoxHtml();wireSyncBox()}
+ el.innerHTML=syncBoxHtml();
+ const pill=$("#syncStatePill");
+ if(pill){pill.className="syncpill "+(syncState.token?"is-in":"is-out");
+  pill.textContent=syncState.token?"● 已登入":"○ 未登入"}
+ wireSyncBox()}
 function syncInit(){
  if(syncState.token)setTimeout(()=>syncCheck(),800);
  setInterval(()=>{if(syncState.token&&!document.hidden)syncCheck()},60000);
@@ -2995,7 +3022,7 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
        <div style="display:flex;flex-direction:column;gap:.25rem">
        ${favBtn(it.code,it.name)}<button class="btn sm" data-remove-track="${li}:${esc(it.code)}">移除</button></div></div>`}).join("")}</div>`
        :`<div class="card dim">此清單是空的，按「＋加入個股」搜尋加入。</div>`}</section>`).join("")}
-   <section class="funcblock"><h3>帳號同步（HTML/App 版）</h3><div id="syncBox">${syncBoxHtml()}</div></section>
+   <section class="funcblock syncblock" aria-label="帳號同步"><h3 class="synchead"><span class="syncicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg></span><span class="synctitle">帳號同步<small>HTML/App 版・跨裝置共享清單</small></span><span id="syncStatePill" class="syncpill ${syncState.token?"is-in":"is-out"}">${syncState.token?"● 已登入":"○ 未登入"}</span></h3><div id="syncBox">${syncBoxHtml()}</div></section>
    <section class="funcblock"><h3>匯出／匯入代碼（兩版搬移）</h3><div class="card">
      ${introHtml("匯出／匯入說明","代碼包含自選股、追蹤清單、自選國際指數與設定；預設不含庫存，勾選下方選項才包含庫存。含庫存的代碼等於公開持股，分享前請想清楚。")}
      <label class="f" style="flex-direction:row;align-items:center;gap:.4rem"><input type="checkbox" id="expHold" style="width:1.2rem;height:1.2rem"> 匯出包含庫存</label>
@@ -5872,7 +5899,7 @@ function buildSpecMd(){
 "- 自選警示只在本頁開啟時依刷新間隔檢查，無法在關閉頁面時背景通知。",
 "",
 "## 帳號同步（僅 HTML/App 版）",
-"- 「追蹤」頁匯出／匯入區塊旁有「帳號同步」框線區塊（藍色輸入框、說明縮排）：未登入可註冊自建帳號（3–32 字元英數／底線／點／連字號）或登入（密碼至少 6 字元，勿與銀行／證券共用）；沒登入維持本機模式。已登入顯示帳號、同步狀態與最後同步時間、「立即同步」「登出」，進階／危險區可刪除帳號與雲端資料（二次確認，本機清單保留）。",
+"- 「追蹤」頁匯出／匯入區塊旁有「帳號同步」紫色醒目區塊（紫色粗框＋淡紫底＋紫色標題列，與其他灰藍功能框明顯區分；大標題加同步圖示，標題列右側有狀態標籤、區塊上方有狀態橫幅：未登入琥珀色「○ 未登入（本機模式）」、已登入綠色「● 已登入：帳號」，一眼可辨；登入／立即同步為紫色主按鈕，輸入框維持全站藍框慣例，說明縮排）：未登入可註冊自建帳號（3–32 字元英數／底線／點／連字號）或登入（密碼至少 6 字元，勿與銀行／證券共用）；沒登入維持本機模式。已登入顯示帳號、同步狀態與最後同步時間、「立即同步」「登出」，進階／危險區可刪除帳號與雲端資料（二次確認，本機清單保留）。",
 "- 同步範圍：自選股、追蹤清單、指數選擇、警示、基本面清單與查詢歷史、相關設定（深淺色、刷新間隔、籌碼／配息顯示天數等）；庫存損益預設不同步，開關開啟才同步，關閉時上傳不含庫存、下載不覆蓋本機庫存。大字版與 ETF 篩選搜尋狀態屬裝置專屬不同步，行情快取不同步。密碼不存明文，登入憑證存本機獨立位置、不混入匯出碼。",
 "- 同步行為：本機變更後約 2 秒自動上傳；開啟頁面、回前景、每 60 秒檢查雲端，雲端較新自動下載套用並提示，衝突以最後修改為準（查詢歷史例外：下載雲端時保留本機在雲端版本之後新查的紀錄並合併上傳，不被另一台的舊清單洗掉；已在別台刪除/清除的舊紀錄不復活）。首次登入雲端與本機清單不同時，先讓使用者選下載雲端覆蓋本機或上傳本機覆蓋雲端，選前不自動覆蓋任一邊。網路或伺服器失敗誠實顯示同步失敗並稍後自動重試，不擋本機使用；登入失效回到未登入狀態。後端為自建帳號服務（Cloudflare Worker+KV），App 與 HTML 版共用同一帳號與資料。",
 "",
