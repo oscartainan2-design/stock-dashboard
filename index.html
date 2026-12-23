@@ -762,7 +762,9 @@ function save(){try{localStorage.setItem(LS_KEY,JSON.stringify(store))}catch(e){
    裝置專屬不同步：settings.big（大字版）、settings.etfUi（ETF 篩選/
    搜尋狀態）；idxCache/etfCache 等行情快取不同步。
    token/帳號/最後同步時間/庫存開關存獨立 localStorage key，
-   不混入匯出碼；密碼不存本機。 */
+   不混入匯出碼；密碼不存本機。登入無期限、不會自動登出，只有手動
+   登出或刪除帳號才失效；登入中可改密碼（POST /change-password，
+   Bearer token，body {oldPassword,newPassword}）。 */
 const SYNC_API_BASE="https://awsc8086.pages.dev/api";
 const SYNC_LS_KEY="guShiKanPanSyncV1";
 let syncState={token:"",username:"",lastSyncAt:0,syncHoldings:false,
@@ -771,6 +773,11 @@ try{const p=JSON.parse(localStorage.getItem(SYNC_LS_KEY)||"null");
  if(p&&typeof p==="object")syncState={...syncState,...p}}catch(e){}
 let syncStatus=syncState.token?(syncState.pendingChoice?"等待選擇同步方向":"已登入，待同步檢查"):"未登入（本機模式）";
 let syncBusy=false,syncApplying=false,syncUploadTimer=null,syncUploadQueued=false,syncAuthMsg="";
+/* 改密碼表單狀態：草稿只存記憶體（不存 localStorage），區塊重繪時保留輸入 */
+let syncPwOpen=false,syncPwBusy=false,syncPwMsg="",syncPwMsgOk=false;
+let syncPwDraft={old:"",neu:"",confirm:""};
+function syncPwClear(){syncPwOpen=false;syncPwBusy=false;syncPwMsg="";syncPwMsgOk=false;
+ syncPwDraft={old:"",neu:"",confirm:""}}
 function syncSaveState(){try{localStorage.setItem(SYNC_LS_KEY,JSON.stringify(syncState))}catch(e){}}
 function syncSettings(){const st=store.settings;return{theme:st.theme||"",
  refreshSec:st.refreshSec===3?3:5,fundHistCollapsed:!!st.fundHistCollapsed,
@@ -823,7 +830,7 @@ async function syncApi(path,method,body){const ctl=new AbortController();
    ...(body?{body:JSON.stringify(body)}:{})});
   let data=null;try{data=await r.json()}catch(e){}
   return{status:r.status,ok:r.ok,data}}finally{clearTimeout(to)}}
-function syncAuthExpired(){syncState.token="";syncState.needsInitial=false;
+function syncAuthExpired(){syncPwClear();syncState.token="";syncState.needsInitial=false;
  syncState.pendingChoice=false;syncSaveState();
  syncAuthMsg="登入失效，請重新登入";syncStatus="登入失效，請重新登入";
  refreshSyncBox();toast("登入失效，請重新登入")}
@@ -1006,8 +1013,32 @@ async function syncAuth(kind){
   syncInitialReconcile();
  }catch(e){syncAuthMsg=(kind==="register"?"註冊失敗：":"登入失敗：")+syncErrText(e);
   syncStatus="未登入（本機模式）";refreshSyncBox()}}
+function syncPwSetMsg(text,ok){syncPwMsg=text;syncPwMsgOk=!!ok;
+ const el=$("#syncPwMsg");if(el){el.textContent=text;
+  el.style.color=ok?"var(--sync-in-ink)":"var(--bad)"}}
+async function syncChangePassword(){
+ if(syncPwBusy||!syncState.token)return;
+ const oldEl=$("#syncPwOld"),newEl=$("#syncPwNew"),cfEl=$("#syncPwConfirm");
+ const oldPw=oldEl?oldEl.value:"",newPw=newEl?newEl.value:"",cfPw=cfEl?cfEl.value:"";
+ syncPwDraft={old:oldPw,neu:newPw,confirm:cfPw};
+ if(!oldPw){syncPwSetMsg("請輸入目前密碼");if(oldEl)oldEl.focus();return}
+ if(newPw.length<6){syncPwSetMsg("新密碼至少 6 字元");if(newEl)newEl.focus();return}
+ if(newPw!==cfPw){syncPwSetMsg("新密碼與確認密碼不一致，請重新輸入");if(cfEl)cfEl.focus();return}
+ syncPwBusy=true;syncPwSetMsg("");
+ const btn=$("#syncPwSubmit");if(btn){btn.disabled=true;btn.textContent="改密碼中…"}
+ try{
+  const r=await syncApi("/change-password","POST",{oldPassword:oldPw,newPassword:newPw});
+  if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
+  syncPwDraft={old:"",neu:"",confirm:""};
+  if(oldEl)oldEl.value="";if(newEl)newEl.value="";if(cfEl)cfEl.value="";
+  syncPwSetMsg("密碼已修改，下次登入請用新密碼",true);
+  toast("密碼已修改，下次登入請用新密碼");
+ }catch(e){syncPwSetMsg("改密碼失敗："+syncErrText(e))}
+ finally{syncPwBusy=false;
+  const b=$("#syncPwSubmit");if(b){b.disabled=false;b.textContent="確認改密碼"}}}
 async function syncLogout(){
  try{await syncApi("/logout","POST",{})}catch(e){}
+ syncPwClear();
  syncState.token="";syncState.needsInitial=false;syncState.pendingChoice=false;
  syncSaveState();syncAuthMsg="";syncStatus="未登入（本機模式）";
  refreshSyncBox();toast("已登出，本機資料保留")}
@@ -1018,6 +1049,7 @@ async function syncDeleteAccount(){
  try{const r=await syncApi("/account","DELETE");
   if(r.status===401){syncAuthExpired();return}
   if(!r.ok)throw new Error((r.data&&r.data.error)||("HTTP "+r.status));
+  syncPwClear();
   syncState.token="";syncState.needsInitial=false;syncState.pendingChoice=false;
   syncState.cloudUpdatedAt=0;syncState.lastSyncAt=0;syncSaveState();
   syncStatus="未登入（本機模式）";refreshSyncBox();
@@ -1026,7 +1058,7 @@ async function syncDeleteAccount(){
 function syncBoxHtml(){
  const banner=syncState.token?`<div class="syncbanner is-in"><span class="syncdot" aria-hidden="true"></span><span><b>已登入：${esc(syncState.username)}</b>　清單會自動同步到其他裝置</span></div>`
   :`<div class="syncbanner is-out"><span class="syncdot" aria-hidden="true"></span><span><b>未登入（本機模式）</b>　清單只存在這台裝置，登入後才能跨裝置共享</span></div>`;
- const intro=introHtml("帳號同步說明","自建帳號：另一台裝置或 App 登入同一帳號，即共享自選股、追蹤清單、指數選擇、警示、基本面清單與相關設定，雙邊都可編輯，改完自動同步、衝突以最後修改為準。庫存損益預設不同步，開啟下方開關才同步（關閉時上傳不含庫存、下載不覆蓋本機庫存）。密碼請勿與銀行／證券共用；沒登入維持本機模式。帳號同步目前僅 HTML/App 版，私人版／公開版不接。大字版與 ETF 篩選搜尋狀態屬裝置專屬，不同步；行情快取不同步。");
+ const intro=introHtml("帳號同步說明","自建帳號：另一台裝置或 App 登入同一帳號，即共享自選股、追蹤清單、指數選擇、警示、基本面清單與相關設定，雙邊都可編輯，改完自動同步、衝突以最後修改為準。庫存損益預設不同步，開啟下方開關才同步（關閉時上傳不含庫存、下載不覆蓋本機庫存）。密碼請勿與銀行／證券共用；沒登入維持本機模式。帳號同步目前僅 HTML/App 版，私人版／公開版不接。大字版與 ETF 篩選搜尋狀態屬裝置專屬，不同步；行情快取不同步。<br><b>登入無期限，不會自動登出；只有手動登出或刪除帳號才失效。</b>登入中可在下方「改密碼」輸入目前密碼換新密碼。忘記密碼且全部裝置都已登出時，因未綁 email 無法自助重設，可重新註冊新帳號，再把本機清單上傳同步（本機清單保留、不會消失）。");
  if(!syncState.token)return`${banner}${intro}
   <div class="formrow"><label class="f">帳號<input type="text" id="syncUser" value="${esc(syncState.username||"")}" placeholder="3–32 字元英數／底線／點／連字號" autocomplete="username"></label>
   <label class="f">密碼<input type="password" id="syncPass" placeholder="至少 6 字元" autocomplete="current-password"></label></div>
@@ -1036,6 +1068,15 @@ function syncBoxHtml(){
   <div class="formrow" style="align-items:center"><span class="syncstatustext" id="syncStatus">${esc(syncStatus)}</span><span class="small dim" id="syncLastTime">${esc(syncLastSyncText())}</span></div>
   <label class="f" style="flex-direction:row;align-items:center;gap:.4rem"><input type="checkbox" id="syncHoldings" ${syncState.syncHoldings?"checked":""} style="width:1.2rem;height:1.2rem"> 同步庫存損益（預設關；開啟後庫存會上傳雲端）</label>
   <div class="formrow"><button class="btn primary" id="syncNow">立即同步</button><button class="btn" id="syncLogout">登出</button></div>
+  <details class="intro" id="syncPwDetails"${syncPwOpen?" open":""}><summary><span class="introtitle">改密碼</span></summary><div class="introbody">
+  <p>登入中可改密碼：輸入目前密碼與新密碼（至少 6 字元，勿與銀行／證券共用）。</p>
+  <input type="text" autocomplete="username" value="${esc(syncState.username||"")}" style="display:none" aria-hidden="true" tabindex="-1">
+  <div class="formrow"><label class="f">目前密碼<input type="password" id="syncPwOld" value="${esc(syncPwDraft.old)}" placeholder="目前使用的密碼" autocomplete="current-password"></label>
+  <label class="f">新密碼<input type="password" id="syncPwNew" value="${esc(syncPwDraft.neu)}" placeholder="至少 6 字元" autocomplete="new-password"></label>
+  <label class="f">確認新密碼<input type="password" id="syncPwConfirm" value="${esc(syncPwDraft.confirm)}" placeholder="再輸入一次新密碼" autocomplete="new-password"></label></div>
+  <div class="formrow"><button class="btn primary" id="syncPwSubmit"${syncPwBusy?" disabled":""}>${syncPwBusy?"改密碼中…":"確認改密碼"}</button></div>
+  <div class="small" id="syncPwMsg" role="status" style="color:${syncPwMsgOk?"var(--sync-in-ink)":"var(--bad)"}">${esc(syncPwMsg)}</div>
+  </div></details>
   <details class="intro"><summary><span class="introtitle">進階／危險區</span></summary><div class="introbody">
   <p>刪除帳號會刪除雲端帳號與雲端同步資料，無法復原；本機清單保留。</p>
   <button class="btn syncdanger" id="syncDelete">刪除帳號與雲端資料</button></div></details>`}
@@ -1046,6 +1087,12 @@ function wireSyncBox(){
  if(pass)pass.addEventListener("keydown",e=>{if(e.key==="Enter")syncAuth("login")});
  const now=$("#syncNow");if(now)now.onclick=()=>syncCheck(true);
  const out=$("#syncLogout");if(out)out.onclick=()=>syncLogout();
+ const pwDet=$("#syncPwDetails");
+ if(pwDet)pwDet.addEventListener("toggle",()=>{syncPwOpen=pwDet.open});
+ const pwBtn=$("#syncPwSubmit");if(pwBtn)pwBtn.onclick=()=>syncChangePassword();
+ ["#syncPwOld","#syncPwNew","#syncPwConfirm"].forEach(sel=>{
+  const el=$(sel);if(el)el.addEventListener("keydown",e=>{
+   if(e.key==="Enter")syncChangePassword()})});
  const del=$("#syncDelete");if(del)del.onclick=()=>syncDeleteAccount();
  const hold=$("#syncHoldings");
  if(hold)hold.onchange=()=>{syncState.syncHoldings=hold.checked;syncSaveState();
@@ -1054,6 +1101,11 @@ function wireSyncBox(){
   toast(hold.checked?"已開啟同步庫存損益":"已關閉同步庫存損益（上傳不含庫存）");
   if(syncState.token&&!syncState.pendingChoice&&!syncState.needsInitial)scheduleSyncUpload(500)}}
 function refreshSyncBox(){const el=$("#syncBox");if(!el)return;
+ /* 區塊重繪前保留改密碼輸入與展開狀態（僅登入中；登出/失效時已清除） */
+ if(syncState.token){
+  const o=$("#syncPwOld"),n=$("#syncPwNew"),c=$("#syncPwConfirm"),d=$("#syncPwDetails");
+  if(o&&n&&c)syncPwDraft={old:o.value,neu:n.value,confirm:c.value};
+  if(d)syncPwOpen=d.open}
  el.innerHTML=syncBoxHtml();
  const pill=$("#syncStatePill");
  if(pill){pill.className="syncpill "+(syncState.token?"is-in":"is-out");
@@ -5899,9 +5951,9 @@ function buildSpecMd(){
 "- 自選警示只在本頁開啟時依刷新間隔檢查，無法在關閉頁面時背景通知。",
 "",
 "## 帳號同步（僅 HTML/App 版）",
-"- 「追蹤」頁匯出／匯入區塊旁有「帳號同步」紫色醒目區塊（紫色粗框＋淡紫底＋紫色標題列，與其他灰藍功能框明顯區分；大標題加同步圖示，標題列右側有狀態標籤、區塊上方有狀態橫幅：未登入琥珀色「○ 未登入（本機模式）」、已登入綠色「● 已登入：帳號」，一眼可辨；登入／立即同步為紫色主按鈕，輸入框維持全站藍框慣例，說明縮排）：未登入可註冊自建帳號（3–32 字元英數／底線／點／連字號）或登入（密碼至少 6 字元，勿與銀行／證券共用）；沒登入維持本機模式。已登入顯示帳號、同步狀態與最後同步時間、「立即同步」「登出」，進階／危險區可刪除帳號與雲端資料（二次確認，本機清單保留）。",
+"- 「追蹤」頁匯出／匯入區塊旁有「帳號同步」紫色醒目區塊（紫色粗框＋淡紫底＋紫色標題列，與其他灰藍功能框明顯區分；大標題加同步圖示，標題列右側有狀態標籤、區塊上方有狀態橫幅：未登入琥珀色「○ 未登入（本機模式）」、已登入綠色「● 已登入：帳號」，一眼可辨；登入／立即同步為紫色主按鈕，輸入框維持全站藍框慣例，說明縮排）：未登入可註冊自建帳號（3–32 字元英數／底線／點／連字號）或登入（密碼至少 6 字元，勿與銀行／證券共用）；沒登入維持本機模式。已登入顯示帳號、同步狀態與最後同步時間、「立即同步」「登出」；「改密碼」縮排內輸入目前密碼＋新密碼＋確認新密碼（新密碼至少 6 字元，勿與銀行／證券共用）即可在登入中改密碼，成功顯示提示、失敗顯示後端錯誤（新密碼太短、確認不一致先在本機擋下並提示，目前密碼錯誤顯示後端錯誤，輸入保留不清空）。進階／危險區可刪除帳號與雲端資料（二次確認，本機清單保留）。區塊說明縮排註明：登入無期限、不會自動登出，只有手動登出或刪除帳號才失效；忘記密碼且全部裝置都已登出時，因未綁 email 無法自助重設，可重新註冊新帳號再把本機清單上傳同步（本機清單保留）。",
 "- 同步範圍：自選股、追蹤清單、指數選擇、警示、基本面清單與查詢歷史、相關設定（深淺色、刷新間隔、籌碼／配息顯示天數等）；庫存損益預設不同步，開關開啟才同步，關閉時上傳不含庫存、下載不覆蓋本機庫存。大字版與 ETF 篩選搜尋狀態屬裝置專屬不同步，行情快取不同步。密碼不存明文，登入憑證存本機獨立位置、不混入匯出碼。",
-"- 同步行為：本機變更後約 2 秒自動上傳；開啟頁面、回前景、每 60 秒檢查雲端，雲端較新自動下載套用並提示，衝突以最後修改為準（查詢歷史例外：下載雲端時保留本機在雲端版本之後新查的紀錄並合併上傳，不被另一台的舊清單洗掉；已在別台刪除/清除的舊紀錄不復活）。首次登入雲端與本機清單不同時，先讓使用者選下載雲端覆蓋本機或上傳本機覆蓋雲端，選前不自動覆蓋任一邊。網路或伺服器失敗誠實顯示同步失敗並稍後自動重試，不擋本機使用；登入失效回到未登入狀態。後端為自建帳號服務（Cloudflare Worker+KV），App 與 HTML 版共用同一帳號與資料。",
+"- 同步行為：本機變更後約 2 秒自動上傳；開啟頁面、回前景、每 60 秒檢查雲端，雲端較新自動下載套用並提示，衝突以最後修改為準（查詢歷史例外：下載雲端時保留本機在雲端版本之後新查的紀錄並合併上傳，不被另一台的舊清單洗掉；已在別台刪除/清除的舊紀錄不復活）。首次登入雲端與本機清單不同時，先讓使用者選下載雲端覆蓋本機或上傳本機覆蓋雲端，選前不自動覆蓋任一邊。網路或伺服器失敗誠實顯示同步失敗並稍後自動重試，不擋本機使用。登入憑證無期限、不會自動登出，只有手動登出或刪除帳號才失效（帳號在別台被刪除等失效情況回到未登入狀態並提示重新登入）。後端為自建帳號服務（Cloudflare Worker+KV），App 與 HTML 版共用同一帳號與資料；改密碼呼叫後端 change-password（帶登入憑證驗證目前密碼後換新密碼）。",
 "",
 "## 規格包功能（每個專案都要有）",
 "- 最上方有「規格包／寄好友」按鈕，開啟面板可：下載規格包（.md 檔）、複製規格文字、輸入好友 email 用郵件寄送（預填主旨與內文，規格包檔案由寄送者手動附加）。",
