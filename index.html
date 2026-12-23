@@ -45,6 +45,14 @@ details.intro .introbody{color:var(--dim);line-height:1.55;padding:.15rem .35rem
 .seg button{border:0;background:transparent;padding:.32rem .6rem;white-space:nowrap;min-height:2.1rem}
 .seg button.on{background:var(--accent);color:#111;font-weight:800}
 .seg.autoff{opacity:.45}
+.refreshstate{flex:0 0 auto;font-size:.78rem;font-weight:700;color:var(--dim);white-space:nowrap}
+.refreshstate.auto{color:var(--accent)}
+/* 基本面精簡摘要條：小字橫排、框線區分，取代上方大卡片 */
+.fundsummary{display:flex;flex-wrap:wrap;gap:.35rem;margin:.45rem 0}
+.fundsummary .fsitem{flex:1 1 128px;min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);padding:.3rem .5rem;font-size:.82rem;line-height:1.4;color:var(--dim)}
+.fundsummary .fsitem b{color:var(--ink);font-size:.95rem;margin-left:.3rem;white-space:nowrap}
+.fundsummary .fsitem .tiny{display:block;font-size:.72rem}
+@media(max-width:640px){.fundsummary .fsitem{flex:1 1 42%}}
 .favcard[data-row-detail]{cursor:pointer}
 .grid{display:grid;gap:.5rem}.cols{grid-template-columns:repeat(var(--cols,1),1fr)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.65rem .75rem}
@@ -641,7 +649,7 @@ footer{border-top:1px solid var(--section-border);margin-top:.8rem}
       <div id="suggest" class="suggest" hidden=""></div>
     </div>
     <button class="btn" id="voiceBtn" title="語音搜尋" aria-label="語音搜尋">🎙</button>
-    <span class="seg dockseg" role="group" aria-label="自動刷新間隔（即時頁）"><button id="refresh3" title="每3秒刷新即時資料">3秒</button><button id="refresh5" title="每5秒刷新即時資料">5秒</button></span>
+    <span class="seg dockseg" role="group" aria-label="自動刷新間隔（只有行情總覽／自選股自動刷新）"><button id="refresh3" title="行情頁每3秒自動刷新">3秒</button><button id="refresh5" title="行情頁每5秒自動刷新">5秒</button></span><span class="refreshstate" id="refreshState" title="只有行情總覽／自選股依3秒／5秒自動刷新，其他頁面手動刷新">手動刷新</span>
     <button id="dockRefresh" title="立即刷新目前頁面的即時資料（固定在右側，右手好按）">↻ 刷新</button>
   </div>
   <nav class="cats" id="cats" aria-label="主分類"></nav>
@@ -1054,7 +1062,7 @@ async function finmindHist(dataset,dataId,calDays){
  const key=`fm:${dataset}:${dataId||""}`,targetStart=isoDaysAgo(calDays);
  const cached=await histGet(key),oldRows=cached?.rows||[];
  const covered=oldRows.length&&cached.from&&cached.from<=targetStart;
- if(covered&&Date.now()-(cached.updatedAt||0)<30*60e3)
+ if(covered&&!forceHistRefresh&&Date.now()-(cached.updatedAt||0)<30*60e3)
   return{rows:oldRows,stale:false,fromCache:true,updatedAt:cached.updatedAt,persisted:histPersisted!==false};
  const lastDate=oldRows.length?oldRows[oldRows.length-1].date:null;
  const fetchStart=covered&&lastDate?isoMinusDays(lastDate,14):targetStart;
@@ -1106,7 +1114,7 @@ async function yahooDividends(code){
   .filter(r=>r.date&&r.cash>0)}
 async function dividendHistory(code){
  const key=`div:${code}`,cached=await histGet(key),oldRows=cached?.rows||[];
- if(oldRows.length&&Date.now()-(cached.updatedAt||0)<6*3600e3)
+ if(oldRows.length&&!forceHistRefresh&&Date.now()-(cached.updatedAt||0)<6*3600e3)
   return{rows:oldRows,stale:false,fromCache:true,updatedAt:cached.updatedAt,yahooUsed:!!cached.yahooUsed,persisted:histPersisted!==false};
  let rows=[],yahooUsed=false,finOk=false;
  try{rows=normDivRows(await finmind("TaiwanStockDividend",code,"2005-01-01"));finOk=true}catch(e){}
@@ -1143,11 +1151,11 @@ function dividendHtml(code,u,res){
   byYear[y].cash+=r.cash;byYear[y].stock+=r.stock;byYear[y].n++}
  const yearRows=Object.keys(byYear).sort().reverse();
  return`<section class="funcblock"><h3>配息摘要</h3>${divRangeHtml()}
- <div class="kv">
-  <div class="card">${years?"近"+years+"年":"全部"}現金股利合計（元/股）<b class="num">${fmt(cashTotal,3)}</b></div>
-  <div class="card">平均每年現金（元/股）<b class="num">${fmt(cashTotal/spanYears,3)}</b></div>
-  <div class="card">${years?"近"+years+"年":"全部"}股票股利合計（元/股）<b class="num">${fmt(stockTotal,3)}</b></div>
-  <div class="card">配息次數<b class="num">${rows.length} 次</b><span class="tiny dim">資料涵蓋 ${esc(cover)}（共 ${all.length} 筆）</span></div>
+ <div class="fundsummary">
+  <span class="fsitem">${years?"近"+years+"年":"全部"}現金合計（元/股）<b class="num">${fmt(cashTotal,3)}</b></span>
+  <span class="fsitem">平均每年現金<b class="num">${fmt(cashTotal/spanYears,3)}</b></span>
+  <span class="fsitem">${years?"近"+years+"年":"全部"}股票合計（元/股）<b class="num">${fmt(stockTotal,3)}</b></span>
+  <span class="fsitem">配息次數<b class="num">${rows.length} 次</b><span class="tiny">涵蓋 ${esc(cover)}（共 ${all.length} 筆）</span></span>
  </div></section>
  <section class="funcblock"><h3>年度彙總（依除權息日年份）</h3>
  <div class="tblwrap"><table><tr><th>年度</th><th>現金合計</th><th>股票合計</th><th>次數</th></tr>
@@ -1156,6 +1164,540 @@ function dividendHtml(code,u,res){
  <div class="tblwrap chiptbl"><table><tr><th>除權息日</th><th>現金股利</th><th>股票股利</th><th>發放日</th><th>股利年度</th></tr>
  ${rows.map(r=>`<tr><td>${esc(r.date)}${r.date>today?"（即將）":""}${r.stockDate&&r.cashDate&&r.stockDate!==r.cashDate?`<span class="tiny dim"> 除權 ${esc(r.stockDate.slice(5))}</span>`:""}${r.src==="yahoo"?`<span class="tiny dim"> Yahoo補</span>`:""}</td><td class="num">${r.cash>0?fmt(r.cash,3):"--"}</td><td class="num">${r.stock>0?fmt(r.stock,3):"--"}</td><td>${esc(r.pay||"--")}</td><td>${esc(r.year||"--")}</td></tr>`).join("")}</table></div></section>
  ${introHtml("配息紀錄來源說明",note)}`}
+/* ---------- 國外個股基本面（美股／其他國家成分股） ----------
+   辨識：AAPL、NVDA（美股）、005930.KS（韓國）、7203.T（日本）、0700.HK、
+   600519.SS、300750.SZ 等 Yahoo 代號格式；成分股快照的 market（US/JP/KS/HK/SH/SZ）
+   也可轉成 Yahoo 代號。來源順序（依序嘗試、成功就用、畫面標示實際來源）：
+   1) Yahoo：fundamentals-timeseries 財報（季／年營收、毛利、營益、淨利、股東權益、
+      股數、本益比、淨值比）＋ chart 報價／配息事件＋ recommendations 同業，
+      quoteSummary 試抓預估本益比等（多被 Yahoo 以 crumb 擋下，擋下誠實標 --）。
+      Yahoo 無 CORS，一律經現有 CORS relay（fetchViaRelay 競速＋冷卻）。
+   2) 美股財報備援 SEC EDGAR companyfacts（營收／EPS 稀釋／淨利／毛利／營益／權益）；
+      美股報價／配息備援 Nasdaq API。
+   3) 其他市場報價備援 Stooq CSV。全部失敗誠實標示，不編造。
+   國外股沒有台灣式月營收：月營收頁明示改看季營收，不假裝有月資料。
+   EPS：Yahoo timeseries 無 EPS 欄位時以「淨利÷期末股數」估算並標示「估」；
+   SEC 備援有申報稀釋 EPS 時用申報值。幣別一律標示（財報幣別／報價幣別）。 */
+const FOREIGN_SUFFIX_COUNTRY={KS:"韓國",KQ:"韓國",T:"日本",HK:"香港",SS:"中國",SZ:"中國",L:"英國",DE:"德國",PA:"法國",AS:"荷蘭",SW:"瑞士",TO:"加拿大",AX:"澳洲",SI:"新加坡",BK:"泰國",KL:"馬來西亞",JK:"印尼",NS:"印度",BO:"印度",SA:"巴西",MX:"墨西哥",NZ:"紐西蘭",ST:"瑞典",MI:"義大利",MC:"西班牙",OL:"挪威",CO:"丹麥",HE:"芬蘭",VI:"奧地利",LS:"葡萄牙",IR:"愛爾蘭",BR:"比利時",WA:"波蘭",IS:"土耳其",TA:"以色列",SR:"沙烏地阿拉伯",AE:"阿聯酋",QA:"卡達",SN:"智利",BA:"阿根廷",LM:"秘魯",EG:"埃及",NG:"奈及利亞",KE:"肯亞",PK:"巴基斯坦",BD:"孟加拉",CM:"斯里蘭卡",PR:"捷克",HU:"匈牙利",RO:"羅馬尼亞",UA:"烏克蘭",ME:"俄羅斯",VN:"越南",PS:"菲律賓",JO:"南非"};
+const MARKET_YAHOO_SUFFIX={JP:"T",KS:"KS",KR:"KS",HK:"HK",SH:"SS",SS:"SS",SZ:"SZ",GB:"L",UK:"L",DE:"DE",FR:"PA",CH:"SW",NL:"AS",CA:"TO",AU:"AX",SG:"SI",IN:"NS",TH:"BK",MY:"KL",ID:"JK",BR:"SA",MX:"MX",NZ:"NZ",SE:"ST",IT:"MI",ES:"MC",NO:"OL",DK:"CO",FI:"HE",AT:"VI",PT:"LS",IE:"IR",BE:"BR",PL:"WA",TR:"IS",IL:"TA",SA:"SR",AE:"AE",QA:"QA",CL:"SN",AR:"BA",PE:"LM",EG:"EG",NG:"NG",KE:"KE",PK:"PK",BD:"BD",LK:"CM",CZ:"PR",HU:"HU",RO:"RO",UA:"UA",RU:"ME",VN:"VN",PH:"PS",ZA:"JO"};
+const FOREIGN_KNOWN_NAME={"005930.KS":"三星電子／Samsung Electronics","000660.KS":"SK海力士／SK hynix","7203.T":"豐田汽車／Toyota","6758.T":"索尼／Sony","9984.T":"軟銀集團／SoftBank Group","0700.HK":"騰訊控股／Tencent","9988.HK":"阿里巴巴／Alibaba","3690.HK":"美團／Meituan","600519.SS":"貴州茅台","300750.SZ":"寧德時代","000333.SZ":"美的集團","688981.SS":"中芯國際","2330.TW":"台積電"};
+function normalizeForeignCode(code,market){
+  let raw=String(code||"").trim().toUpperCase().replace(/\//g,".");
+  if(!raw||market==="TW"||market==="TF")return null;
+  if(market&&market!=="US"){
+    const suf=MARKET_YAHOO_SUFFIX[market];if(!suf)return null;
+    let base=raw.split(".")[0];
+    if(!/^[0-9A-Z]{3,8}$/.test(base))return null;
+    if(suf==="HK")base=base.padStart(4,"0");
+    if(suf==="KS"||suf==="KQ")base=base.padStart(6,"0");
+    const disp=base+"."+suf;
+    return{code:disp,yahoo:disp,country:FOREIGN_SUFFIX_COUNTRY[suf]||market,market}}
+  if(market==="US"){
+    if(!/^[A-Z]{1,6}([.-][A-Z])?$/.test(raw))return null;
+    const disp=raw.replace("-",".");
+    return{code:disp,yahoo:disp.replace(".","-"),country:"美國",market:"US"}}
+  if(uniMap.has(raw))return null;
+  if(/\.(TW|TWO)$/.test(raw))return null;
+  let m=raw.match(/^([0-9A-Z]{3,8})\.([A-Z]{1,3})$/);
+  if(m&&FOREIGN_SUFFIX_COUNTRY[m[2]]){
+    let base=m[1];
+    if(m[2]==="HK")base=base.padStart(4,"0");
+    if(m[2]==="KS"||m[2]==="KQ")base=base.padStart(6,"0");
+    const disp=base+"."+m[2];
+    return{code:disp,yahoo:disp,country:FOREIGN_SUFFIX_COUNTRY[m[2]],market:m[2]}}
+  m=raw.match(/^([A-Z]{1,6})(?:[.-]([A-Z]))?$/);
+  if(m&&(FOREIGN_ZH[m[1]]||m[1].length>=2)){
+    const disp=m[2]?m[1]+"."+m[2]:m[1];
+    return{code:disp,yahoo:disp.replace(".","-"),country:"美國",market:"US"}}
+  return null}
+function isForeignCode(code,market){return!!normalizeForeignCode(code,market)}
+function foreignDisplayName(code,fallback){
+  const info=normalizeForeignCode(code);if(!info)return fallback||code;
+  if(FOREIGN_KNOWN_NAME[info.code])return FOREIGN_KNOWN_NAME[info.code];
+  const base=info.code.split(".")[0],zh=FOREIGN_ZH[base];
+  if(zh&&info.country==="美國")return zh[0]+"／"+zh[1];
+  return fallback&&fallback!==code?fallback:info.code}
+function foreignHit(code,market,name){
+  const info=normalizeForeignCode(code,market);if(!info)return null;
+  return{code:info.code,name:foreignDisplayName(info.code,name),type:"foreign",
+    industry:info.country+"個股",foreign:true,country:info.country}}
+async function fetchTextViaRelay(url,ms=9000){
+  const now=Date.now();
+  const avail=CORS_RELAYS.filter(r=>(relayState.get(r.name)?.coolUntil||0)<=now);
+  if(!avail.length)throw new Error("relay 冷卻中");
+  return Promise.any(avail.map(async r=>{
+    try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),ms);
+      let t;try{const resp=await fetch(r.wrap(url),{cache:"no-store",signal:ctl.signal});
+        if(!resp.ok)throw new Error("HTTP "+resp.status);t=await resp.text()}
+      finally{clearTimeout(to)}
+      if(!t||/^\s*</.test(t))throw new Error("非 CSV 內容");
+      relayState.set(r.name,{fails:0,coolUntil:0});return t}
+    catch(e){const fails=((relayState.get(r.name)||{}).fails||0)+1;
+      relayState.set(r.name,{fails,coolUntil:Date.now()+Math.min(300000,60000*Math.pow(2,fails-1))});
+      throw e}}))}
+const fpct=(v,prev)=>(v==null||prev==null||prev===0)?null:(v/prev-1)*100;
+const fpctHtml=v=>v==null?`<span class="dim">--</span>`:`<span class="num ${cls(v)}">${signed(v,1)}%</span>`;
+const fyi=v=>v==null?"--":Math.abs(v)>=1e12?fmt(v/1e12,2)+" 兆":Math.abs(v)>=1e8?fmt(v/1e8,1)+" 億":fmt(v/1e4,0)+" 萬";
+function foreignQuarterRows(byDate){
+  const rows=[...byDate.values()].sort((a,b)=>a.date.localeCompare(b.date));
+  rows.forEach((x,i)=>{
+    x.label=x.date.slice(0,7)+" 季末";
+    const prev=rows[i-1],prevY=rows[i-4];
+    x.revQoQ=prev?fpct(x.rev,prev.rev):null;
+    x.revYoY=prevY?fpct(x.rev,prevY.rev):null;
+    x.epsYoY=prevY&&prevY.eps>0?fpct(x.eps,prevY.eps):null;
+    x.gm=x.rev&&x.gp!=null?x.gp/x.rev*100:null;
+    x.om=x.rev&&x.op!=null?x.op/x.rev*100:null;
+    x.nm=x.rev&&x.ni!=null?x.ni/x.rev*100:null;
+    const last4=rows.slice(Math.max(0,i-3),i+1);
+    x.epsTtm=last4.length===4&&last4.every(y=>y.eps!=null)?last4.reduce((s,y)=>s+y.eps,0):null;
+    x.revTtm=last4.length===4&&last4.every(y=>y.rev!=null)?last4.reduce((s,y)=>s+y.rev,0):null;
+    const niTtm=last4.length===4&&last4.every(y=>y.ni!=null)?last4.reduce((s,y)=>s+y.ni,0):null;
+    const eqAvg=x.equity?(x.equity+((prevY&&prevY.equity)||x.equity))/2:null;
+    x.roe=niTtm!=null&&eqAvg?niTtm/eqAvg*100:null});
+  return rows}
+async function yahooTimeseries(sym){
+  const fields=["OperatingRevenue","GrossProfit","OperatingIncome","NetIncomeCommonStockholders",
+    "NetIncome","StockholdersEquity","OrdinarySharesNumber","PeRatio","PbRatio","PsRatio"];
+  const types=[...fields.map(f=>"quarterly"+f),
+    ...["OperatingRevenue","GrossProfit","OperatingIncome","NetIncomeCommonStockholders","NetIncome","StockholdersEquity","OrdinarySharesNumber"].map(f=>"annual"+f),
+    "trailingOperatingRevenue","trailingNetIncomeCommonStockholders","trailingNetIncome"];
+  const p1=Math.floor(Date.now()/1000)-10*365*86400,p2=Math.floor(Date.now()/1000)+86400;
+  const url=`https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(sym)}?symbol=${encodeURIComponent(sym)}&period1=${p1}&period2=${p2}&type=${types.join(",")}`;
+  const d=await fetchViaRelay(url,14000);
+  const series={};
+  for(const s of d?.timeseries?.result||[]){
+    const t=s?.meta?.type?.[0];if(!t)continue;
+    series[t]=(s[t]||[]).filter(x=>x&&x.reportedValue&&x.reportedValue.raw!=null)
+      .map(x=>({date:x.asOfDate,val:x.reportedValue.raw,cur:x.currencyCode||""}))
+      .sort((a,b)=>a.date.localeCompare(b.date))}
+  const build=prefix=>{
+    const byDate=new Map();
+    const put=(field,key)=>{for(const p of series[prefix+field]||[]){
+      if(!byDate.has(p.date))byDate.set(p.date,{date:p.date});
+      const row=byDate.get(p.date);if(row[key]==null)row[key]=p.val;
+      if(p.cur&&!row.cur)row.cur=p.cur}};
+    put("OperatingRevenue","rev");put("GrossProfit","gp");put("OperatingIncome","op");
+    put("NetIncomeCommonStockholders","ni");put("NetIncome","ni");
+    put("StockholdersEquity","equity");put("OrdinarySharesNumber","shares");
+    put("PeRatio","pe");put("PbRatio","pb");put("PsRatio","ps");
+    for(const row of byDate.values())
+      if(row.eps==null&&row.ni!=null&&row.shares)row.eps=row.ni/row.shares;
+    return byDate};
+  const quarters=foreignQuarterRows(build("quarterly"))
+    .filter(r=>r.rev!=null||r.ni!=null);
+  const annual=[...build("annual").values()].filter(r=>r.rev!=null||r.ni!=null)
+    .sort((a,b)=>a.date.localeCompare(b.date));
+  annual.forEach((x,i)=>{x.revYoY=i?fpct(x.rev,annual[i-1].rev):null;
+    x.epsYoY=i&&annual[i-1].eps>0?fpct(x.eps,annual[i-1].eps):null});
+  const cur=(series.quarterlyOperatingRevenue||[]).find(p=>p.cur)?.cur||"";
+  return{quarters,annual,cur,
+    pe:(series.quarterlyPeRatio||[]).at(-1)||null,
+    pb:(series.quarterlyPbRatio||[]).at(-1)||null,
+    ps:(series.quarterlyPsRatio||[]).at(-1)||null,
+    shares:(series.quarterlyOrdinarySharesNumber||[]).at(-1)?.val??null}}
+async function yahooChartForeign(sym){
+  const p1=Math.floor(Date.UTC(2005,0,1)/1000),p2=Math.floor(Date.now()/1000)+366*86400;
+  const url=`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?period1=${p1}&period2=${p2}&interval=1mo&events=div`;
+  const d=await fetchViaRelay(url,14000);
+  const r=d?.chart?.result?.[0];if(!r)throw new Error("Yahoo chart 無結果");
+  const meta=r.meta||{};
+  const divs=Object.values(r.events?.dividends||{})
+    .map(x=>({date:tpDate(x.date),amount:num(x.amount)}))
+    .filter(x=>x.date&&x.amount>0).sort((a,b)=>b.date.localeCompare(a.date));
+  return{price:num(meta.regularMarketPrice),currency:meta.currency||"",
+    exchange:meta.fullExchangeName||meta.exchangeName||"",
+    name:meta.longName||meta.shortName||"",
+    time:meta.regularMarketTime?tpDate(meta.regularMarketTime)+" "+tpTime(meta.regularMarketTime):"",
+    dividends:divs}}
+async function yahooQuoteSummaryForeign(sym){
+  const mods="price,summaryDetail,defaultKeyStatistics,financialData,assetProfile";
+  const url=`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(sym)}?modules=${mods}`;
+  const d=await fetchViaRelay(url,12000);
+  const r=d?.quoteSummary?.result?.[0];if(!r)throw new Error("quoteSummary 無結果（多為 crumb 擋下）");
+  const raw=(o,k)=>num(o?.[k]?.raw);
+  return{forwardPE:raw(r.summaryDetail,"forwardPE"),trailingPE:raw(r.summaryDetail,"trailingPE"),
+    yield:raw(r.summaryDetail,"dividendYield")!=null?raw(r.summaryDetail,"dividendYield")*100:null,
+    mktcap:raw(r.price,"marketCap")??raw(r.summaryDetail,"marketCap"),
+    pbr:raw(r.defaultKeyStatistics,"priceToBook"),
+    roe:raw(r.financialData,"returnOnEquity")!=null?raw(r.financialData,"returnOnEquity")*100:null,
+    sector:r.assetProfile?.sector||"",industry:r.assetProfile?.industry||"",
+    country:r.assetProfile?.country||""}}
+async function yahooRecommendations(sym){
+  const url=`https://query2.finance.yahoo.com/v6/finance/recommendationsbysymbol/${encodeURIComponent(sym)}`;
+  const d=await fetchViaRelay(url,12000);
+  const rec=d?.finance?.result?.[0]?.recommendedSymbols||[];
+  return rec.map(x=>x.symbol).filter(Boolean).slice(0,5)}
+let secCikCache=null;
+async function secEdgarForeign(ticker){
+  if(!secCikCache){
+    const d=await fetchViaRelay("https://www.sec.gov/files/company_tickers.json",20000);
+    secCikCache=new Map(Object.values(d||{}).map(x=>[String(x.ticker||"").toUpperCase(),x.cik_str]))}
+  const cik=secCikCache.get(ticker.replace("-",".").toUpperCase())??secCikCache.get(ticker.toUpperCase());
+  if(!cik)throw new Error("SEC 查無 CIK");
+  const pad=String(cik).padStart(10,"0");
+  const d=await fetchViaRelay(`https://data.sec.gov/api/xbrl/companyfacts/CIK${pad}.json`,30000);
+  const gaap=d?.facts?.usGaap||d?.facts?.["us-gaap"]||{};
+  const pick=(names,unit)=>{
+    for(const n of names){const u=gaap[n]?.units?.[unit];if(u&&u.length)return u}
+    return[]};
+  const dur=(a,b)=>a&&b?(Date.parse(b)-Date.parse(a))/864e5:null;
+  const collect=(entries,isEps)=>{
+    const q=new Map(),a=new Map();
+    for(const e of entries||[]){
+      if(e.val==null||!e.end)continue;
+      const days=dur(e.start,e.end);
+      const bucket=days!=null&&days>=70&&days<=110?q:days!=null&&days>=330&&days<=400?a:null;
+      if(!bucket)continue;
+      const old=bucket.get(e.end);
+      if(!old||String(e.filed||"")>String(old.filed||""))bucket.set(e.end,e)}
+    return{q,a}};
+  const rev=collect(pick(["RevenueFromContractWithCustomerExcludingAssessedTax","SalesRevenueNet","Revenues","RevenueFromContractWithCustomerIncludingAssessedTax"],"USD"));
+  const gp=collect(pick(["GrossProfit"],"USD"));
+  const op=collect(pick(["OperatingIncomeLoss"],"USD"));
+  const ni=collect(pick(["NetIncomeLoss","ProfitLoss"],"USD"));
+  const eps=collect(pick(["EarningsPerShareDiluted","EarningsPerShareBasic"],"USD/shares"),true);
+  const eqEntries=pick(["StockholdersEquity","StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"],"USD");
+  const eq=new Map();
+  for(const e of eqEntries){if(e.val==null||!e.end)continue;
+    const old=eq.get(e.end);if(!old||String(e.filed||"")>String(old.filed||""))eq.set(e.end,e)}
+  const build=which=>{
+    const byDate=new Map();
+    const put=(src,key)=>{for(const[date,e]of src[which]){
+      if(!byDate.has(date))byDate.set(date,{date,cur:"USD"});
+      byDate.get(date)[key]=e.val}};
+    put(rev,"rev");put(gp,"gp");put(op,"op");put(ni,"ni");put(eps,"eps");
+    for(const row of byDate.values()){const e=eq.get(row.date);if(e)row.equity=e.val}
+    return byDate};
+  const quarters=foreignQuarterRows(build("q")).filter(r=>r.rev!=null||r.ni!=null).slice(-12);
+  const annual=[...build("a").values()].filter(r=>r.rev!=null||r.ni!=null)
+    .sort((a,b)=>a.date.localeCompare(b.date)).slice(-6);
+  annual.forEach((x,i)=>{x.revYoY=i?fpct(x.rev,annual[i-1].rev):null;
+    x.epsYoY=i&&annual[i-1].eps>0?fpct(x.eps,annual[i-1].eps):null});
+  if(!quarters.length&&!annual.length)throw new Error("SEC 無財報數據");
+  return{quarters,annual,cur:"USD",name:d?.entityName||"",epsReported:true}}
+async function nasdaqForeign(ticker,wantDiv){
+  const base=`https://api.nasdaq.com/api/quote/${encodeURIComponent(ticker)}`;
+  if(wantDiv){
+    const d=await fetchViaRelay(base+"/dividends?assetclass=stocks",14000);
+    const rows=d?.data?.dividends?.rows||[];
+    const divs=rows.map(r=>({date:String(r.exOrEffDate||"").replace(/^(\d{2})\/(\d{2})\/(\d{4})$/,"$3-$1-$2"),
+      amount:num(String(r.cashAmount||"").replace(/[$,]/g,""))}))
+      .filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x.date)&&x.amount>0)
+      .sort((a,b)=>b.date.localeCompare(a.date));
+    if(!divs.length)throw new Error("Nasdaq 無配息資料");
+    return{dividends:divs}}
+  const d=await fetchViaRelay(base+"/info?assetclass=stocks",14000);
+  const p=d?.data?.primaryData||{};
+  const price=num(String(p.lastSalePrice||"").replace(/[$,]/g,""));
+  if(price==null)throw new Error("Nasdaq 無報價");
+  return{price,currency:"USD",name:d?.data?.companyName||"",
+    changePct:num(String(p.percentageChange||"").replace(/[%+,]/g,"")),
+    time:p.lastTradeTimestamp||""}}
+const STOOQ_SUFFIX={US:"us",T:"jp",KS:"kr",KQ:"kr",HK:"hk",SS:"cn",SZ:"cn",L:"uk",DE:"de",TO:"ca",AX:"au",SI:"sg",PA:"fr",AS:"nl",SW:"ch",MI:"it",MC:"es",ST:"se",NS:"in",BO:"in",SA:"br",MX:"mx",NZ:"nz"};
+async function stooqForeign(info){
+  const suf=info.country==="美國"?"us":STOOQ_SUFFIX[info.code.split(".")[1]||""];
+  if(!suf)throw new Error("Stooq 無此市場對照");
+  const sym=(info.code.split(".")[0].toLowerCase())+"."+suf;
+  const t=await fetchTextViaRelay(`https://stooq.com/q/l/?s=${encodeURIComponent(sym)}&f=sd2t2ohlcv&h&e=csv`,12000);
+  const lines=t.trim().split(/\r?\n/);
+  if(lines.length<2)throw new Error("Stooq 無資料");
+  const head=lines[0].split(",").map(x=>x.trim().toLowerCase());
+  const cells=lines[1].split(",");
+  const get=k=>cells[head.indexOf(k)];
+  const close=num(get("close")),open=num(get("open"));
+  if(close==null)throw new Error("Stooq 無收盤價");
+  return{price:close,date:get("date")||"",changePct:open?fpct(close,open):null}}
+const foreignCache=new Map(),foreignQuoteCache=new Map();
+function foreignData(code){
+  const info=normalizeForeignCode(code);
+  if(!info)return Promise.reject(new Error("無法辨識國外代號"));
+  if(foreignCache.has(info.code))return foreignCache.get(info.code);
+  const p=loadForeign(info);foreignCache.set(info.code,p);return p}
+async function loadForeign(info){
+  const sym=info.yahoo,notes=[],sources={};
+  const settled=async(p,label)=>{try{return await p}catch(e){notes.push(label+"："+e.message);return null}};
+  const[ts,chart,qs,recs]=await Promise.all([
+    settled(yahooTimeseries(sym),"Yahoo 財報"),
+    settled(yahooChartForeign(sym),"Yahoo 報價/配息"),
+    settled(yahooQuoteSummaryForeign(sym),"Yahoo quoteSummary（預估本益比等）"),
+    settled(yahooRecommendations(sym),"Yahoo 同業推薦")]);
+  let quarters=ts?.quarters||[],annual=ts?.annual||[],cur=ts?.cur||chart?.currency||"";
+  let epsReported=false;
+  if(quarters.length||annual.length)sources.fin="Yahoo Finance 財報（fundamentals-timeseries，經 relay）";
+  if(!quarters.length&&info.country==="美國"){
+    const sec=await settled(secEdgarForeign(sym),"SEC EDGAR 備援");
+    if(sec){quarters=sec.quarters;annual=sec.annual;cur=sec.cur;epsReported=!!sec.epsReported;
+      sources.fin="SEC EDGAR companyfacts（Yahoo 財報失效，自動切換備援）"}}
+  let price=chart?.price??null,currency=chart?.currency||cur;
+  let dividends=chart?.dividends||[],changePct=null,priceTime=chart?.time||"",priceDate="";
+  if(price!=null){sources.price="Yahoo Finance 報價（chart，經 relay）";
+    if(dividends.length)sources.div="Yahoo Finance 配息事件（chart，經 relay）"}
+  if(price==null&&info.country==="美國"){
+    const nq=await settled(nasdaqForeign(sym,false),"Nasdaq 報價備援");
+    if(nq){price=nq.price;currency=nq.currency;changePct=nq.changePct;priceTime=nq.time;
+      sources.price="Nasdaq API（Yahoo 報價失效，自動切換備援）"}}
+  if(!dividends.length&&info.country==="美國"){
+    const nd=await settled(nasdaqForeign(sym,true),"Nasdaq 配息備援");
+    if(nd){dividends=nd.dividends;sources.div="Nasdaq API 配息（Yahoo 配息失效，自動切換備援）"}}
+  if(price==null){
+    const st=await settled(stooqForeign(info),"Stooq 報價備援");
+    if(st){price=st.price;priceDate=st.date;changePct=st.changePct;
+      sources.price="Stooq（Yahoo 報價失效，自動切換備援）"}}
+  const lastQ=quarters[quarters.length-1]||null;
+  const shares=ts?.shares??lastQ?.shares??null;
+  const div12=dividends.filter(x=>x.date>=isoDaysAgo(365)).reduce((s,x)=>s+x.amount,0);
+  const peers=[];
+  if(recs&&recs.length){
+    sources.peers="Yahoo Finance 推薦同業（recommendationsbysymbol，經 relay）";
+    /* 同業逐檔只抓輕量欄位（本益比/淨值比/季營收）並循序抓，避免 relay/Yahoo 限流整批失敗 */
+    for(const ps of recs){
+      const pinfo=normalizeForeignCode(ps);
+      const row={code:pinfo?pinfo.code:ps,name:foreignDisplayName(ps),pe:null,pb:null,rev:null,cur:""};
+      try{const p1=Math.floor(Date.now()/1000)-2*365*86400,p2=Math.floor(Date.now()/1000)+86400;
+        const url=`https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(ps)}?symbol=${encodeURIComponent(ps)}&period1=${p1}&period2=${p2}&type=quarterlyPeRatio,quarterlyPbRatio,quarterlyOperatingRevenue`;
+        const d=await fetchViaRelay(url,12000);
+        for(const ser of d?.timeseries?.result||[]){
+          const t=ser?.meta?.type?.[0];
+          const arr=(ser[t]||[]).filter(x=>x&&x.reportedValue?.raw!=null);
+          const last=arr[arr.length-1];if(!last)continue;
+          if(t==="quarterlyPeRatio")row.pe=last.reportedValue.raw;
+          if(t==="quarterlyPbRatio")row.pb=last.reportedValue.raw;
+          if(t==="quarterlyOperatingRevenue"){row.rev=last.reportedValue.raw;row.cur=last.currencyCode||""}}}
+      catch(e){}
+      peers.push(row)}}
+  return{info,code:info.code,country:info.country,
+    name:foreignDisplayName(info.code,chart?.name||""),
+    quarters,annual,cur:cur||currency,currency,price,changePct,priceTime,priceDate,
+    exchange:chart?.exchange||"",dividends,div12,
+    yield:qs?.yield??(price&&div12?div12/price*100:null),
+    yieldNote:qs?.yield!=null?"Yahoo quoteSummary":"近12月配息÷現價計算",
+    pe:ts?.pe?.val??qs?.trailingPE??(price&&lastQ?.epsTtm>0?price/lastQ.epsTtm:null),
+    peDate:ts?.pe?.date||"",
+    forwardPE:qs?.forwardPE??null,
+    pb:ts?.pb?.val??qs?.pbr??null,pbDate:ts?.pb?.date||"",
+    ps:ts?.ps?.val??null,
+    mktcap:qs?.mktcap??(price&&shares?price*shares:null),
+    mktcapNote:qs?.mktcap!=null?"Yahoo quoteSummary":"現價×期末股數估算",
+    roe:qs?.roe??lastQ?.roe??null,sector:qs?.sector||"",industry:qs?.industry||"",
+    epsReported,peers,sources,notes,lastQ}}
+async function foreignQuote(code){
+  const info=normalizeForeignCode(code);if(!info)return null;
+  const hit=foreignQuoteCache.get(info.code);
+  if(hit&&Date.now()-hit.at<60000)return hit.q;
+  let q=null;
+  try{const url=`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(info.yahoo)}?range=5d&interval=1d`;
+    const d=await fetchViaRelay(url,10000);
+    const r=d?.chart?.result?.[0],meta=r?.meta||{};
+    const closes=(r?.indicators?.quote?.[0]?.close||[]).filter(v=>v!=null);
+    const price=num(meta.regularMarketPrice)??closes.at(-1)??null;
+    const prev=closes.length>1?closes[closes.length-2]:num(meta.chartPreviousClose);
+    if(price!=null)q={price,change:prev!=null?price-prev:null,
+      changePct:prev?fpct(price,prev):null,currency:meta.currency||"",
+      time:meta.regularMarketTime?tpTime(meta.regularMarketTime):"",source:"Yahoo（relay）"}}
+  catch(e){}
+  if(!q&&info.country==="美國"){try{const nq=await nasdaqForeign(info.yahoo,false);
+    q={price:nq.price,change:null,changePct:nq.changePct,currency:"USD",time:nq.time,source:"Nasdaq API 備援"}}catch(e){}}
+  if(!q){try{const st=await stooqForeign(info);
+    q={price:st.price,change:null,changePct:st.changePct,currency:"",time:st.date,source:"Stooq 備援"}}catch(e){}}
+  foreignQuoteCache.set(info.code,{at:Date.now(),q});
+  return q}
+function fillForeignQuotes(){
+  $$(".favcard[data-code]").forEach(card=>{
+    const code=card.dataset.code;
+    if(!isForeignCode(code))return;
+    foreignQuote(code).then(q=>{
+      if(!card.isConnected||!q)return;
+      const px=card.querySelector("[data-qprice],[data-favprice]");
+      if(px){px.textContent=fmt(q.price);px.className=`px num ${cls(q.change??q.changePct)}`}
+      const ch=card.querySelector("[data-qchg],[data-favchg]");
+      if(ch){ch.textContent=`${arrow(q.change??q.changePct)} ${signed(q.change)} (${signed(q.changePct)}%)`;
+        ch.className=`small num ${cls(q.change??q.changePct)}`}
+      const mt=card.querySelector("[data-qmeta],[data-favmeta]");
+      if(mt)mt.textContent=`${normalizeForeignCode(code).country}個股｜${q.currency||""}｜${q.time||""} ${q.source||""}`})})}
+function foreignTrackBtn(code,name){
+  const inTrack=trackingStocks().some(t=>t.code===code);
+  return`<button class="btn sm" data-foreign-track="${esc(code)}" data-foreign-name="${esc(name||"")}" ${inTrack?"disabled":""}>${inTrack?"已在追蹤":"加入追蹤"}</button>`}
+function openForeignFund(code,name,kind){
+  const hit=foreignHit(code,null,name);if(!hit)return;
+  closeAllLayersInPage();detailCode=null;indexDetail=null;
+  route={cat:"fund",sub:kind||"eps"};
+  fundResultCode=hit.code;fundDetailKind=route.sub;fundDetailCode=hit.code;
+  fundQueryText=`${hit.code} ${hit.name}`;
+  recordFundHistory(hit);render();
+  setTimeout(()=>$("#fundDetail")?.scrollIntoView({behavior:"smooth",block:"start"}),350)}
+document.addEventListener("click",e=>{
+  const fb=e.target.closest("[data-foreign-fund]");
+  if(fb){openForeignFund(fb.dataset.foreignFund,fb.dataset.foreignName,fb.dataset.foreignKind||"eps");return}
+  const tb=e.target.closest("[data-foreign-track]");
+  if(tb&&!tb.disabled){
+    const hit=foreignHit(tb.dataset.foreignTrack,null,tb.dataset.foreignName);
+    if(!hit)return;
+    if(!Array.isArray(store.tracking)||!store.tracking.length)
+      store.tracking=[{id:"t1",name:"追蹤清單",items:[]}];
+    const list=store.tracking[0];
+    if(list.items.some(i=>i.code===hit.code)){toast(`${hit.code} ${hit.name} 已在追蹤`);return}
+    list.items.push({code:hit.code,name:hit.name});save();
+    toast(`已加入追蹤「${list.name}」：${hit.code} ${hit.name}（基本面頁可查季營收／財報／估值／配息）`);
+    tb.disabled=true;tb.textContent="已在追蹤"}});
+function foreignSourceNote(d){
+  const src=Object.entries(d.sources||{}).map(([k,v])=>
+    ({fin:"財報",price:"報價",div:"配息",peers:"同業"}[k]||k)+"："+v).join("；");
+  return`來源順序：1) Yahoo Finance（財報 timeseries／chart 報價配息／同業推薦，經 CORS relay；quoteSummary 試抓預估本益比，多被 Yahoo crumb 擋下）→ 2) 美股 SEC EDGAR companyfacts 財報、Nasdaq API 報價／配息 → 3) Stooq 報價。依序嘗試、成功就用。本檔實際來源：${src||"全部失敗"}。`+
+   (d.notes?.length?`失敗紀錄：${d.notes.join("；")}。`:"")+
+   `財報幣別 ${d.cur||"未標示"}、報價幣別 ${d.currency||"未標示"}，金額以億／兆呈現原幣別，不換算台幣。`+
+   (d.epsReported?"EPS 為 SEC 申報稀釋 EPS。":"EPS 以淨利÷期末股數估算（Yahoo timeseries 無 EPS 欄位），標「估」。")+
+   `Yahoo 財報通常只給近 5 季／近 4 年，畫面標示實際筆數；抓不到顯示 --，不編造。國外個股無台灣式月營收，月營收頁改顯示季營收。`}
+function foreignHeadHtml(d,kind){
+  const titles={revenue:"季營收明細（國外股無月營收）",eps:"財報明細（逐季）",valuation:"本益比／殖利率與同業比較"};
+  return`<div class="hrow" style="justify-content:space-between"><h3>${esc(d.code)} ${esc(d.name)}・${titles[kind]}</h3>
+   <span>${foreignTrackBtn(d.code,d.name)}
+   <button class="btn sm" data-foreign-fund="${esc(d.code)}" data-foreign-name="${esc(d.name)}" data-foreign-kind="eps">財報</button></span></div>
+   <p class="small dim"><span class="ctrybadge">${esc(d.country)}</span>
+   ${d.exchange?esc(d.exchange)+"｜":""}現價 <b class="num ${cls(d.changePct)}">${fmt(d.price)} ${esc(d.currency)}</b>
+   ${d.changePct!=null?`（${signed(d.changePct)}%）`:""}${d.priceTime||d.priceDate?`｜${esc(d.priceTime||d.priceDate)}`:""}
+   ${d.sector?`｜${esc(d.sector)}${d.industry?"／"+esc(d.industry):""}`:""}
+   ｜財報幣別 ${esc(d.cur||"--")}</p>`}
+function foreignQuarterTable(d,mode){
+  const rows=[...d.quarters].reverse();
+  if(!rows.length)return`<div class="card">季財報查無資料（來源失敗紀錄見下方來源說明）。</div>`;
+  const epsLabel=d.epsReported?"EPS（稀釋）":"EPS（估）";
+  if(mode==="revenue")
+    return`<div class="tblwrap chiptbl fundtbl"><table><tr><th>季末</th><th>季營收（${esc(d.cur)}）</th><th>季增 QoQ</th><th>年增 YoY</th><th>淨利</th><th>${epsLabel}</th></tr>
+     ${rows.map(x=>`<tr><td>${esc(x.date)}</td><td class="num">${fyi(x.rev)}</td>
+      <td class="num">${fpctHtml(x.revQoQ)}</td><td class="num">${fpctHtml(x.revYoY)}</td>
+      <td class="num">${fyi(x.ni)}</td><td class="num">${fmt(x.eps)}</td></tr>`).join("")}</table></div>`;
+  return`<div class="tblwrap chiptbl fundtbl"><table><tr><th>季末</th><th>營收（${esc(d.cur)}）</th><th>季增 QoQ</th><th>營收 YoY</th><th>毛利率</th><th>營益率</th><th>淨利率</th><th>${epsLabel}</th><th>EPS YoY</th><th>ROE 近四季</th></tr>
+   ${rows.map(x=>`<tr><td>${esc(x.date)}</td><td class="num">${fyi(x.rev)}</td>
+    <td class="num">${fpctHtml(x.revQoQ)}</td><td class="num">${fpctHtml(x.revYoY)}</td>
+    <td class="num">${x.gm==null?"--":fmt(x.gm,1)+"%"}</td>
+    <td class="num">${x.om==null?"--":fmt(x.om,1)+"%"}</td>
+    <td class="num">${x.nm==null?"--":fmt(x.nm,1)+"%"}</td>
+    <td class="num">${fmt(x.eps)}</td><td class="num">${fpctHtml(x.epsYoY)}</td>
+    <td class="num">${x.roe==null?"--":fmt(x.roe,1)+"%"}</td></tr>`).join("")}</table></div>`}
+function foreignAnnualTable(d){
+  if(!d.annual.length)return"";
+  const epsLabel=d.epsReported?"EPS（稀釋）":"EPS（估）";
+  return`<h3 style="margin-top:.6rem">年營收／年財報（共 ${d.annual.length} 年）</h3>
+   <div class="tblwrap chiptbl fundtbl"><table><tr><th>年度末</th><th>年營收（${esc(d.cur)}）</th><th>年增 YoY</th><th>淨利</th><th>${epsLabel}</th><th>EPS YoY</th></tr>
+   ${[...d.annual].reverse().map(x=>`<tr><td>${esc(x.date)}</td><td class="num">${fyi(x.rev)}</td>
+    <td class="num">${fpctHtml(x.revYoY)}</td><td class="num">${fyi(x.ni)}</td>
+    <td class="num">${fmt(x.eps)}</td><td class="num">${fpctHtml(x.epsYoY)}</td></tr>`).join("")}</table></div>`}
+function foreignDividendTable(d,limit){
+  const rows=d.dividends.slice(0,limit||20);
+  if(!rows.length)return`<div class="card">配息紀錄查無資料（可能未配息，或來源失敗，見來源說明）。</div>`;
+  return`<div class="tblwrap chiptbl fundtbl"><table><tr><th>除息日</th><th>每股配息（${esc(d.currency||d.cur)}）</th></tr>
+   ${rows.map(x=>`<tr><td>${esc(x.date)}</td><td class="num">${fmt(x.amount,4)}</td></tr>`).join("")}</table></div>
+   <p class="small dim">共 ${d.dividends.length} 筆${rows.length<d.dividends.length?`，列最近 ${rows.length} 筆，完整紀錄看「配息紀錄」頁`:""}；近12月合計 ${fmt(d.div12,4)} ${esc(d.currency||d.cur)}。</p>`}
+async function drawForeignFundDetail(kind,code){
+  fundDetailKind=kind;fundDetailCode=code;
+  const box=$("#fundDetail");if(!box)return;
+  const info=normalizeForeignCode(code);
+  box.innerHTML=`<section class="funcblock"><h3>${esc(code)} ${esc(foreignDisplayName(code))}・國外個股基本面</h3>
+   <div class="card">載入中（Yahoo 財報／報價／配息經 relay，失效自動切 SEC／Nasdaq／Stooq 備援）…</div></section>`;
+  let d=null;try{d=await foreignData(code)}catch(e){}
+  if(fundDetailCode!==code||fundDetailKind!==kind||!$("#fundDetail"))return;
+  if(!d){$("#fundDetail").innerHTML=`<section class="funcblock"><h3>${esc(code)} 國外個股基本面</h3>
+    <div class="card">無法辨識此國外代號或全部來源失敗。美股用 AAPL 格式，韓國 005930.KS、日本 7203.T、香港 0700.HK、中國 600519.SS／300750.SZ。</div></section>`;return}
+  const head=foreignHeadHtml(d,kind),last=d.lastQ;
+  const note=introHtml("國外基本面來源說明",foreignSourceNote(d));
+  if(kind==="revenue"){
+    const ann=d.annual[d.annual.length-1];
+    $("#fundDetail").innerHTML=`<section class="funcblock">${head}
+     <div class="card"><b>國外個股沒有月營收</b>（月營收是台灣上市櫃公告制度），改顯示<b>季營收</b>：每季一列含季增 QoQ／年增 YoY，另列年營收。不以季資料假裝月資料。</div>
+     <div class="fundsummary">
+      <span class="fsitem">最新季營收（${last?esc(last.date):"--"}）<b class="num">${fyi(last?.rev)} ${esc(d.cur)}</b></span>
+      <span class="fsitem">QoQ<b>${fpctHtml(last?.revQoQ)}</b></span>
+      <span class="fsitem">YoY<b>${fpctHtml(last?.revYoY)}</b></span>
+      <span class="fsitem">近四季合計<b class="num">${fyi(last?.revTtm)} ${esc(d.cur)}</b><span class="tiny">年營收 ${fyi(ann?.rev)}（YoY ${fpctHtml(ann?.revYoY)}）・${d.quarters.length} 季／${d.annual.length} 年</span></span>
+     </div>
+     ${foreignQuarterTable(d,"revenue")}${foreignAnnualTable(d)}${note}</section>`;
+    return}
+  if(kind==="eps"){
+    $("#fundDetail").innerHTML=`<section class="funcblock">${head}
+     <div class="fundsummary">
+      <span class="fsitem">最新季 EPS${d.epsReported?"（稀釋）":"（估）"}（${last?esc(last.date):"--"}）<b class="num">${fmt(last?.eps)} ${esc(d.cur)}</b></span>
+      <span class="fsitem">EPS YoY<b>${fpctHtml(last?.epsYoY)}</b></span>
+      <span class="fsitem">近四季 EPS<b class="num">${fmt(last?.epsTtm)} ${esc(d.cur)}</b></span>
+      <span class="fsitem">三率（毛／營／淨）<b class="num">${last?.gm==null?"--":fmt(last.gm,1)+"%"}／${last?.om==null?"--":fmt(last.om,1)+"%"}／${last?.nm==null?"--":fmt(last.nm,1)+"%"}</b></span>
+      <span class="fsitem">ROE（近四季）<b class="num">${d.roe==null?"--":fmt(d.roe,1)+"%"}</b><span class="tiny">資料 ${d.quarters.length} 季（${d.quarters[0]?esc(d.quarters[0].date):"--"}～${last?esc(last.date):"--"}）</span></span>
+     </div>
+     ${foreignQuarterTable(d,"eps")}${foreignAnnualTable(d)}${note}</section>`;
+    return}
+  /* valuation */
+  const peRows=d.quarters.filter(x=>x.pe!=null||x.pb!=null);
+  $("#fundDetail").innerHTML=`<section class="funcblock">${head}
+   <div class="fundsummary">
+    <span class="fsitem">本益比${d.peDate?"（"+esc(d.peDate)+"）":""}<b class="num">${fmt(d.pe)}</b>
+     <span class="tiny">預估本益比 ${d.forwardPE==null?"--（quoteSummary 被擋或無資料）":fmt(d.forwardPE)}</span></span>
+    <span class="fsitem">殖利率<b class="num">${d.yield==null?"--":fmt(d.yield)+"%"}</b>
+     <span class="tiny">${esc(d.yieldNote)}</span></span>
+    <span class="fsitem">股價淨值比${d.pbDate?"（"+esc(d.pbDate)+"）":""}<b class="num">${fmt(d.pb)}</b>
+     <span class="tiny">股價營收比 ${fmt(d.ps)}</span></span>
+    <span class="fsitem">市值<b class="num">${fyi(d.mktcap)} ${esc(d.currency||d.cur)}</b>
+     <span class="tiny">${esc(d.mktcapNote)}｜現價 ${fmt(d.price)} ${esc(d.currency)}</span></span>
+   </div>
+   ${peRows.length?`<h3 style="margin-top:.6rem">本益比／淨值比（逐季，共 ${peRows.length} 季）</h3>
+   <div class="tblwrap chiptbl fundtbl"><table><tr><th>季末</th><th>本益比</th><th>淨值比</th><th>股價營收比</th></tr>
+   ${[...peRows].reverse().map(x=>`<tr><td>${esc(x.date)}</td><td class="num">${fmt(x.pe)}</td>
+    <td class="num">${fmt(x.pb)}</td><td class="num">${fmt(x.ps)}</td></tr>`).join("")}</table></div>`:""}
+   <div id="fundPeers"></div>
+   <h3 style="margin-top:.6rem">配息紀錄（除息日／金額）</h3>
+   ${foreignDividendTable(d,12)}
+   ${note}</section>`;
+  const host=$("#fundPeers");
+  if(host){
+    const drawPeers=()=>{
+      if(!d.peers.length){host.innerHTML=`<h3 style="margin-top:.6rem">同業比較</h3>
+        <div class="card">同業清單抓取失敗或 Yahoo 無推薦同業（見來源說明），不硬湊。</div>`;return}
+      const{key,dir}=fundPeerSort;
+      const self={code:d.code,name:d.name,pe:d.pe,pb:d.pb,rev:last?.rev??null,cur:d.cur,self:true};
+      const all=[self,...d.peers];
+      const sorted=[...all].sort((a,b)=>{const va=a[key],vb=b[key];
+        if(va==null&&vb==null)return a.code.localeCompare(b.code);
+        if(va==null)return 1;if(vb==null)return -1;return(va-vb)*dir});
+      const th=(k,l)=>`<th><button type="button" class="btn sm" data-peersort="${k}" title="點一下排序">${l}${key===k?(dir>0?" ▲":" ▼"):""}</button></th>`;
+      host.innerHTML=`<h3 style="margin-top:.6rem">同業比較（Yahoo 推薦同業 ${d.peers.length} 檔＋本檔）</h3>
+       <p class="small dim">點名稱跳該股基本面，點欄位標題排序，本檔以底色標示。營收為最新季、原幣別，各檔幣別可能不同。</p>
+       <div class="tblwrap chiptbl fundtbl"><table><tr><th>名稱</th>${th("pe","本益比")}${th("pb","淨值比")}${th("rev","最新季營收")}</tr>
+       ${sorted.map(x=>`<tr${x.self?' style="background:color-mix(in srgb,var(--accent) 16%,transparent)"':""}>
+        <td><button type="button" class="btn sm" data-fund-detail="${esc(x.code)}" title="看 ${esc(x.code)} 基本面"><b>${esc(x.code)}</b> ${esc(x.name)}${x.self?"（本檔）":""}</button></td>
+        <td class="num">${x.pe==null?"--":fmt(x.pe)}</td>
+        <td class="num">${x.pb==null?"--":fmt(x.pb)}</td>
+        <td class="num">${x.rev==null?"--":fyi(x.rev)+" "+esc(x.cur||"")}</td></tr>`).join("")}
+       </table></div>`};
+    drawPeers();
+    host.addEventListener("click",e=>{const b=e.target.closest("[data-peersort]");if(!b)return;
+      const k=b.dataset.peersort;
+      if(fundPeerSort.key===k)fundPeerSort.dir*=-1;else fundPeerSort={key:k,dir:1};
+      drawPeers()})}}
+function foreignDividendHtml(code,d){
+  const years=divRange();
+  const from=years?isoDaysAgo(years*365+Math.ceil(years/4)):null;
+  const rows=d.dividends.filter(r=>!from||r.date>=from);
+  const total=rows.reduce((s,r)=>s+r.amount,0);
+  const byYear={};for(const r of rows){const y=r.date.slice(0,4);
+    byYear[y]=byYear[y]||{total:0,n:0};byYear[y].total+=r.amount;byYear[y].n++}
+  const yearRows=Object.keys(byYear).sort().reverse();
+  const note=`國外個股配息：${esc(d.sources.div||"來源失敗")}。金額為每股現金配息、幣別 ${esc(d.currency||d.cur)}，除息日為 Yahoo 配息事件日；無股票股利與發放日資料，不假裝。來源順序 Yahoo chart → Nasdaq API 備援。`+
+    (d.notes?.length?`失敗紀錄：${d.notes.join("；")}。`:"");
+  if(!d.dividends.length)
+    return`<div class="card">${esc(code)} ${esc(d.name)} 查無配息紀錄（未配息或來源失敗）。</div>${introHtml("配息紀錄來源說明",note)}`;
+  return`<section class="funcblock"><h3>配息摘要（${esc(d.country)}・${esc(d.currency||d.cur)}）</h3>${divRangeHtml()}
+   <div class="fundsummary">
+    <span class="fsitem">${years?"近"+years+"年":"全部"}每股配息合計<b class="num">${fmt(total,4)} ${esc(d.currency||d.cur)}</b></span>
+    <span class="fsitem">近12月配息<b class="num">${fmt(d.div12,4)} ${esc(d.currency||d.cur)}</b>
+     <span class="tiny">殖利率 ${d.yield==null?"--":fmt(d.yield)+"%"}（${esc(d.yieldNote)}）</span></span>
+    <span class="fsitem">配息次數<b class="num">${rows.length} 次</b>
+     <span class="tiny">涵蓋 ${esc(d.dividends[d.dividends.length-1].date)}～${esc(d.dividends[0].date)}（共 ${d.dividends.length} 筆）</span></span>
+   </div></section>
+   <section class="funcblock"><h3>年度彙總（依除息日年份）</h3>
+   <div class="tblwrap"><table><tr><th>年度</th><th>每股合計（${esc(d.currency||d.cur)}）</th><th>次數</th></tr>
+   ${yearRows.map(y=>`<tr><td>${y}</td><td class="num">${fmt(byYear[y].total,4)}</td><td class="num">${byYear[y].n}</td></tr>`).join("")}</table></div></section>
+   <section class="funcblock"><h3>配息明細（${years?"近"+years+"年":"全部"}，共 ${rows.length} 筆）</h3>
+   <div class="tblwrap chiptbl"><table><tr><th>除息日</th><th>每股配息（${esc(d.currency||d.cur)}）</th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.date)}</td><td class="num">${fmt(r.amount,4)}</td></tr>`).join("")}</table></div></section>
+   ${introHtml("配息紀錄來源說明",note)}`}
 function chipRange(){const v=Number(store.settings.chipRange);return CHIP_RANGES.includes(v)?v:30 /* 舊版 10/20 設定不在選單內，自動回到預設 30 */}
 function chipRangeHtml(){const cur=chipRange();
  return`<div class="periods" data-chiprange role="group" aria-label="籌碼顯示天數">${CHIP_RANGES.map(n=>`<button data-chipdays="${n}" class="${n===cur?"on":""}">近${n}日</button>`).join("")}</div>`}
@@ -1722,7 +2264,7 @@ function computeViewport(){
   de.style.fontSize=fontPx.toFixed(2)+"px";
   de.style.setProperty("--cols",cols);
   de.style.setProperty("--favcols",favCols);
-  $("#foot").innerHTML=`股市看盤 HTML版｜資料存本機瀏覽器，帳號同步僅 HTML/App 版、不與私人完整版伺服器自動同步｜自動偵測：${label} ${w}×${h}｜${cols} 欄｜字體 ${fontPx.toFixed(1)}px${store.settings.big?"（大字版）":""}｜行情來源：東方財富指數、鉅亨即時、MIS／Yahoo relay 備援、FinMind 盤後；盤中較舊來源不覆蓋較新今日報價、來源失敗保留今日報價標延遲、只有前一日資料標快照·非即時；ETF 鉅亨無價自動 MIS／Yahoo 補價`;
+  $("#foot").innerHTML=`股市看盤 HTML版｜資料存本機瀏覽器，帳號同步僅 HTML/App 版、不與私人完整版伺服器自動同步｜自動偵測：${label} ${w}×${h}｜${cols} 欄｜字體 ${fontPx.toFixed(1)}px${store.settings.big?"（大字版）":""}｜行情來源：東方財富指數、鉅亨即時、MIS／Yahoo relay 備援、FinMind 盤後；盤中較舊來源不覆蓋較新今日報價、來源失敗保留今日報價標延遲、只有前一日資料標快照·非即時；ETF 鉅亨無價自動 MIS／Yahoo 補價；只有行情總覽／自選股自動刷新，其他頁手動刷新；國外個股基本面 Yahoo 經 relay，失效切 SEC／Nasdaq／Stooq 備援並標示來源`;
   if(changed){
     requestAnimationFrame(()=>{chartRegistry.forEach((a,c)=>{if(c.isConnected)drawChart(c,a.bars,a.opts);else chartRegistry.delete(c)})});
     if(vpReady)toast(`已自動切換版面：${label} ${w}×${h}・${cols} 欄`);
@@ -1817,7 +2359,7 @@ const CATS=[
  {id:"smart",label:"智慧監控",short:"智慧",subs:[["alerts","自選警示"],["screening","條件選股"],["backtest","策略回測"],["ai","AI分析"]]},
  {id:"portfolio",label:"庫存損益",short:"庫存",subs:[["holdings","庫存"]]},
  {id:"daytrade",label:"當沖模式",short:"當沖",subs:[["calc","當沖試算"]]}];
-let route={cat:"market",sub:"overview"},detailCode=null,detailTab="quote",indexDetail=null,refreshTimer=null,refreshFn=null,refreshBusy=false,refreshAutoOff=false;
+let route={cat:"market",sub:"overview"},detailCode=null,detailTab="quote",indexDetail=null,refreshTimer=null,refreshFn=null,refreshBusy=false,refreshAutoOff=false,forceHistRefresh=false;
 /* ---------- 手機「上一步」逐層返回（History API） ----------
    實機確認模型：最外層主頁面／分類／子頁籤切換與分頁（顯示更多等）
    不寫逐頁歷史，只 replaceState 更新目前網址 hash；在最外層按手機
@@ -1940,8 +2482,13 @@ let pageQuery=null;
 function setPageQuery(ctx){pageQuery=ctx;const si=$("#search");if(!si)return;
   si.placeholder=ctx.placeholder||"搜尋代號／名稱";if(ctx.text)si.value=ctx.text}
 function parseSharedQuery(q){q=String(q||"").trim();if(!q)return null;
-  const first=q.split(/\s+/)[0];const exact=uniMap.get(first.toUpperCase());
-  if(exact)return exact;return searchUniverse(q)[0]||searchUniverse(first)[0]||null}
+  const first=q.split(/\s+/)[0];
+  const tw=first.toUpperCase().match(/^([0-9A-Z]{4,6})\.(TW|TWO)$/);
+  if(tw&&uniMap.get(tw[1]))return uniMap.get(tw[1]);
+  const exact=uniMap.get(first.toUpperCase());
+  if(exact)return exact;
+  const fh=foreignHit(first);if(fh)return fh;
+  return searchUniverse(q)[0]||searchUniverse(first)[0]||null}
 function renderNav(){$("#cats").innerHTML=CATS.map(c=>`<button data-cat="${c.id}" class="${route.cat===c.id?"on":""}" title="${c.label}" aria-label="${c.label}"><span class="catfull">${c.label}</span><span class="catshort">${c.short}</span></button>`).join("");
   const si=$("#search");if(si)si.placeholder="搜尋代號／名稱";
   const hideQuery=route.cat==="market"&&route.sub==="overview"&&!detailCode&&!indexDetail;
@@ -1951,11 +2498,19 @@ function renderNav(){$("#cats").innerHTML=CATS.map(c=>`<button data-cat="${c.id}
   $("#subrow")?.classList.toggle("single",cat.subs.length===1);
   $("#subs").innerHTML=cat.subs.map(([id,label])=>`<button data-sub="${id}" class="${route.sub===id&&!detailCode&&!indexDetail?"on":""}">${label}</button>`).join("");
   $$("#cats [data-cat]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);closeAllLayersInPage();route={cat:b.dataset.cat,sub:CATS.find(c=>c.id===b.dataset.cat).subs[0][0]};detailCode=null;indexDetail=null;render()});
-  $$("#subs [data-sub]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);closeAllLayersInPage();route.sub=b.dataset.sub;detailCode=null;indexDetail=null;render()});}
+  $$("#subs [data-sub]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);closeAllLayersInPage();route.sub=b.dataset.sub;detailCode=null;indexDetail=null;render()});
+  try{applyRefreshToggle()}catch(e){}}
 function refreshMs(){return(store.settings.refreshSec===3?3:5)*1000}
-/* manualOnly：技術分析頁／詳情技術頁籤停用 3/5 秒自動刷新（畫面與K線不自動重繪），
-   只保留 refreshFn 給右側固定「刷新」鈕手動更新；離開後其他頁 setAutoRefresh 恢復原設定。 */
-function setAutoRefresh(fn,manualOnly){refreshFn=fn||null;refreshAutoOff=!!(fn&&manualOnly);clearInterval(refreshTimer);refreshTimer=null;
+/* 刷新規則：只有行情頁（總覽／自選股）依選定 3/5 秒自動刷新；
+   其他所有頁面（追蹤／技術／籌碼／基本面／ETF／智慧監控／庫存／當沖／
+   個股與指數詳情／連線診斷）進入時填入最後一次刷新資料、不再自動刷新，
+   按右側固定「刷新」鈕手動更新；查詢新標的／切換條件照常即時抓取查詢。
+   setAutoRefresh(fn) 仍登記手動刷新函式，是否啟動定時器由目前頁面決定。 */
+function autoRefreshAllowed(){return !detailCode&&!indexDetail&&route.cat==="market"&&
+  (route.sub==="overview"||route.sub==="favorites")}
+function setAutoRefresh(fn,manualOnly){refreshFn=fn||null;
+  refreshAutoOff=!autoRefreshAllowed()||!!manualOnly;
+  clearInterval(refreshTimer);refreshTimer=null;
   try{applyRefreshToggle()}catch(e){}
   if(fn&&!refreshAutoOff)refreshTimer=setInterval(async()=>{if(document.hidden||refreshBusy)return;
     refreshBusy=true;try{await fn()}catch(e){}finally{refreshBusy=false}},refreshMs())}
@@ -1983,9 +2538,16 @@ function syncHdrH(){const h=document.querySelector("header");
 window.addEventListener("resize",syncHdrH);
 function applyRefreshToggle(){const sec=store.settings.refreshSec===3?3:5;
   $("#refresh3")?.classList.toggle("on",sec===3);$("#refresh5")?.classList.toggle("on",sec===5);
+  const auto=autoRefreshAllowed();
   const seg=$("#refresh3")?.closest(".dockseg");
-  if(seg){seg.classList.toggle("autoff",refreshAutoOff);
-    seg.title=refreshAutoOff?"技術分析頁停用自動刷新（離開後恢復3秒／5秒設定）":"自動刷新間隔（即時頁）"}}
+  if(seg){seg.classList.toggle("autoff",!auto);
+    seg.title=auto?`行情頁每${sec}秒自動刷新`:"此頁不自動刷新（只有行情總覽／自選股自動刷新），按右側「刷新」手動更新"}
+  const st=$("#refreshState");
+  if(st){st.textContent=auto?`自動${sec}秒`:"手動刷新";
+    st.classList.toggle("auto",auto);
+    st.title=auto?`行情頁每${sec}秒自動刷新`:"此頁不自動刷新，進入時顯示最後一次刷新資料，按「刷新」手動更新；查詢新標的照常即時抓取"}
+  const dock=$("#dockRefresh");
+  if(dock)dock.title=auto?"立即刷新行情（固定在右側，右手好按）":"手動刷新目前頁面資料（此頁不自動刷新）"}
 async function render(){syncHistory();const si=$("#search");
   if(si&&pageQuery?.text&&si.value===pageQuery.text)si.value="";
   pageQuery=null;
@@ -1999,7 +2561,7 @@ async function render(){syncHistory();const si=$("#search");
    "smart/alerts":viewAlerts,"smart/screening":viewScreening,"smart/backtest":viewBacktest,"smart/ai":viewAi,
    "portfolio/holdings":viewHoldings,"daytrade/calc":viewDaytrade};
   try{await (views[key]||viewOverview)()}catch(e){$("#view").innerHTML=`<div class="card">載入失敗：${esc(e.message)}<br><span class="dim">請檢查網路後按重新整理；離線時仍可看本機清單與庫存。</span></div>`}}
-const localNotice=introHtml("HTML版說明","HTML 版：自選股／追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；在「追蹤」頁登入帳號同步（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按最上方「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按最上方「規格包／寄好友」下載或寄送。固定列右側的 3秒／5秒套用到即時頁面，但技術分析頁與詳情「技術」頁籤停用自動刷新（畫面不自動重繪，右側「刷新」鈕仍可手動更新），離開後恢復。");
+const localNotice=introHtml("HTML版說明","HTML 版：自選股／追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；在「追蹤」頁登入帳號同步（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按最上方「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按最上方「規格包／寄好友」下載或寄送。只有行情頁（總覽／自選股）依固定列右側選定的 3秒／5秒自動刷新；其他所有頁面（追蹤／技術／籌碼／基本面／ETF／智慧監控／庫存／當沖／詳情）進入時填入最後一次刷新資料、不自動刷新，按右側「刷新」手動更新，查詢新標的／切換條件照常即時抓取。頂欄狀態字依頁面顯示「自動3秒／自動5秒」或「手動刷新」。");
 function quoteCells(q){if(!q)return`<span class="dim">--</span>`;
   return`<span class="num ${cls(q.change)}"><b>${fmt(q.price)}</b> ${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>`}
 /* ---------- 總覽 ---------- */
@@ -2284,11 +2846,11 @@ async function viewOverview(){$("#view").innerHTML=localNotice+`<div class="card
 /* ---------- 自選股（緊湊＋二維拖曳） ---------- */
 function favCardHtml(item,q){return`<div class="favcard" data-code="${esc(item.code)}">
   <button class="handle" data-handle="${esc(item.code)}" aria-label="拖曳排序 ${esc(item.code)}（方向鍵也可移動）" title="拖曳排序（上下左右）">⠿</button>
-  <div class="mid">${nameBtn(item.code,item.name)}<div class="tiny dim" data-favmeta>量 ${fmtInt(q?.volume)} 張｜${esc(q?.time||"")} ${esc(q?.source||"")}</div></div>
+  <div class="mid">${nameBtn(item.code,item.name)}<div class="tiny dim" data-favmeta>${isForeignCode(item.code)?esc(normalizeForeignCode(item.code).country)+"個股｜現價載入中（Yahoo relay）":`量 ${fmtInt(q?.volume)} 張｜${esc(q?.time||"")} ${esc(q?.source||"")}`}</div></div>
   <div><div class="px num ${cls(q?.change)}" data-favprice>${fmt(q?.price)}</div>
   <div class="small num ${cls(q?.change)}" data-favchg style="text-align:right">${arrow(q?.change)} ${signed(q?.change)} (${signed(q?.changePct)}%)</div></div>
   <div style="display:flex;flex-direction:column;gap:.25rem">
-    <button class="btn sm" data-detail="${esc(item.code)}">詳情</button>
+    ${isForeignCode(item.code)?`<button class="btn sm" data-foreign-fund="${esc(item.code)}" data-foreign-name="${esc(item.name)}">基本面</button>`:`<button class="btn sm" data-detail="${esc(item.code)}">詳情</button>`}
     <button class="btn sm" data-remove-fav="${esc(item.code)}">移除</button></div></div>`}
 async function viewFavorites(){const draw=async()=>{
   const quotes=await cnyesQuotes(store.favorites.map(f=>f.code));
@@ -2300,7 +2862,7 @@ async function viewFavorites(){const draw=async()=>{
       :`<div class="card"><b>自選股目前是空的</b><p class="dim">用上方搜尋找個股（例如 00909、2330），在搜尋結果或詳情頁按「加入自選股」。</p></div>`}`;
   $$("[data-remove-fav]").forEach(b=>b.onclick=async()=>{const f=store.favorites.find(x=>x.code===b.dataset.removeFav);
     if(await modalConfirm(`確定從自選股移除 ${f.code} ${f.name}？追蹤與庫存不受影響。`)){store.favorites=store.favorites.filter(x=>x.code!==f.code);save();draw()}});
-  enableGridDrag($("#favGrid"),store.favorites,()=>{save();draw()});};
+  enableGridDrag($("#favGrid"),store.favorites,()=>{save();draw()});fillForeignQuotes()};
   $("#view").innerHTML=`<div class="card">自選股載入中…</div>`;await draw();
   /* 刷新只更新報價欄位，不整頁重繪：展開面板/拖曳/焦點都不被關閉或打斷 */
   setAutoRefresh(async()=>{if(route.sub!=="favorites"||detailCode)return;
@@ -2339,7 +2901,7 @@ function exportCode(includeHoldings){const payload={v:2,app:"gu-shi-kan-pan",fav
   return btoa(unescape(encodeURIComponent(JSON.stringify(payload))))}
 async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(l=>l.items.map(i=>i.code)))];
   const quotes=await cnyesQuotes(allCodes);
-  $("#view").innerHTML=`<h2>追蹤</h2>${introHtml("追蹤說明","點任一檔整列即可進入詳情（與總覽個股相同）；拖左側 ⠿ 排序。報價依固定列右側 3秒／5秒設定自動更新，不會打斷匯出／匯入輸入。")}
+  $("#view").innerHTML=`<h2>追蹤</h2>${introHtml("追蹤說明","點任一檔整列即可進入詳情（國外個股點整列進基本面）；拖左側 ⠿ 排序。本頁不自動刷新（只有行情總覽／自選股依 3秒／5秒自動刷新），進入時顯示最後一次刷新資料，按右上「刷新」手動更新，不會打斷匯出／匯入輸入。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。")}
    <section class="funcblock"><h3>新增追蹤清單</h3><div class="formrow"><input type="text" id="newListName" placeholder="新清單名稱"><button class="btn" id="addList">新增清單</button>
    <span class="pagequeryhint">加股：用<b>最上方查詢欄</b>搜尋，點建議的「加入追蹤」<span id="trackTargetNote"></span></span></div></section>
    ${store.tracking.map((list,li)=>`<section class="funcblock"><h3>${esc(list.name)}（${list.items.length} 檔）
@@ -2347,7 +2909,7 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
      ${store.tracking.length>1?`<button class="btn sm" data-del-list="${li}">刪除清單</button>`:""}</h3>
      ${list.items.length?`<div class="favgrid" data-track-grid="${li}">${list.items.map(it=>{const q=quotes.get(it.code);return`<div class="favcard" data-code="${esc(it.code)}" data-row-detail="${esc(it.code)}" title="點整列看詳情">
        <button class="handle" data-handle="${esc(it.code)}" aria-label="拖曳排序">⠿</button>
-       <div class="mid">${nameBtn(it.code,it.name)}<div class="tiny dim" data-qmeta="${esc(it.code)}">量 ${fmtInt(q?.volume)} 張｜${esc(q?.time||"")}</div></div>
+       <div class="mid">${nameBtn(it.code,it.name)}<div class="tiny dim" data-qmeta="${esc(it.code)}">${isForeignCode(it.code)?esc(normalizeForeignCode(it.code).country)+"個股｜現價載入中（Yahoo relay）":`量 ${fmtInt(q?.volume)} 張｜${esc(q?.time||"")}`}</div></div>
        <div><div class="px num ${cls(q?.change)}" data-qprice="${esc(it.code)}">${fmt(q?.price)}</div><div class="small num ${cls(q?.change)}" data-qchg="${esc(it.code)}" style="text-align:right">${signed(q?.change)} (${signed(q?.changePct)}%)</div></div>
        <div style="display:flex;flex-direction:column;gap:.25rem">
        ${favBtn(it.code,it.name)}<button class="btn sm" data-remove-track="${li}:${esc(it.code)}">移除</button></div></div>`}).join("")}</div>`
@@ -2372,7 +2934,7 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
     if(list.items.some(i=>i.code===hit.code)){toast(`已在「${list.name}」`);return}
     list.items.push({code:hit.code,name:hit.name});save();
     toast(`已加入追蹤「${list.name}」：${hit.code} ${hit.name}`);render()};
-  setPageQuery({placeholder:"加入追蹤：2330、台積電",pickLabel:"加入追蹤",
+  setPageQuery({placeholder:"加入追蹤：2330、台積電、AAPL、005930.KS",pickLabel:"加入追蹤",
     onEnter:()=>addToTrack(parseSharedQuery($("#search").value)),onPick:addToTrack});
   noteTarget();
   $$("[data-add-to]").forEach(b=>b.onclick=()=>{trackTarget=+b.dataset.addTo;noteTarget();
@@ -2381,12 +2943,14 @@ async function viewTracking(){const allCodes=[...new Set(store.tracking.flatMap(
   $$("[data-remove-track]").forEach(b=>b.onclick=()=>{const[li,code]=b.dataset.removeTrack.split(":");
     store.tracking[+li].items=store.tracking[+li].items.filter(i=>i.code!==code);save();render()});
   store.tracking.forEach((list,li)=>enableGridDrag(document.querySelector(`[data-track-grid="${li}"]`),list.items,()=>{save();render()}));
+  fillForeignQuotes();
   $("#expHold").onchange=e=>{$("#expBtn").textContent=e.target.checked?"產生匯出代碼（含庫存）":"產生匯出代碼（不含庫存）"};
   $("#expBtn").onclick=()=>{$("#expText").value=exportCode($("#expHold").checked);
     toast($("#expHold").checked?"匯出代碼已產生（含庫存）":"匯出代碼已產生（不含庫存）")};
   setAutoRefresh(async()=>{if(route.sub!=="tracking"||detailCode)return;
     if(document.querySelector(".favcard.dragging"))return;
-    const qs=await cnyesQuotes(allCodes);
+    const qs=await cnyesQuotes(allCodes.filter(c=>!isForeignCode(c)));
+    foreignQuoteCache.clear();fillForeignQuotes();
     qs.forEach((q,code)=>{const px=document.querySelector(`[data-qprice="${code}"]`);
       if(px){px.textContent=fmt(q.price);px.className=`px num ${cls(q.change)}`}
       const ch=document.querySelector(`[data-qchg="${code}"]`);
@@ -3380,7 +3944,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
     setAutoRefresh(async()=>{const t2=await cnyesTx();const head=$("#idxHead");if(!t2||!head)return;ref=t2.ref;
       head.innerHTML=`<span class="num" style="font-size:1.5rem;font-weight:800">${fmt(t2.price,0)}</span>
       <span class="num ${cls(t2.change)}">${arrow(t2.change)} ${signed(t2.change,0)} (${signed(t2.changePct)}%)</span>
-      <div class="small dim">鉅亨即時（近月 TXF）｜${esc(staleLabel(t2.epoch))}｜參考價 ${fmt(t2.ref,0)}｜開 ${fmt(t2.open,0)} 高 ${fmt(t2.high,0)} 低 ${fmt(t2.low,0)}｜量 ${fmtInt(t2.volume)} 口｜台北 ${taipeiNow().time} 每${store.settings.refreshSec===3?3:5}秒刷新</div>`;
+      <div class="small dim">鉅亨即時（近月 TXF）｜${esc(staleLabel(t2.epoch))}｜參考價 ${fmt(t2.ref,0)}｜開 ${fmt(t2.open,0)} 高 ${fmt(t2.high,0)} 低 ${fmt(t2.low,0)}｜量 ${fmtInt(t2.volume)} 口｜台北 ${taipeiNow().time}｜手動刷新（按右上「刷新」更新）</div>`;
       });
   }else if(id==="taiex"||id==="tpex"){const code=id==="taiex"?"TAIEX":"TPEx";
     const start=new Date(Date.now()-400*864e5).toISOString().slice(0,10);
@@ -3401,7 +3965,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
       const fq=twBestQuote(nm,[emQ,id==="taiex"?backup.taiex:backup.tpex,finQ]);
       head.innerHTML=`${mktBadge(nm,fq.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(fq.price)}</span>
       <span class="num ${cls(fq.change)}">${fq.snapshot?"非即時":`${arrow(fq.change)} ${signed(fq.change)}${fq.changePct!=null?` (${signed(fq.changePct)}%)`:""}`}</span>
-      <div class="small dim">${esc(fq.source||"")}｜${esc(fq.time||idxDataLabel(nm,fq))}${last?`｜FinMind 日K 開 ${fmt(last.open)} 高 ${fmt(last.max)} 低 ${fmt(last.min)}（${esc(last.date)}）`:""}｜台北 ${taipeiNow().time} 每${store.settings.refreshSec===3?3:5}秒刷新</div>`};
+      <div class="small dim">${esc(fq.source||"")}｜${esc(fq.time||idxDataLabel(nm,fq))}${last?`｜FinMind 日K 開 ${fmt(last.open)} 高 ${fmt(last.max)} 低 ${fmt(last.min)}（${esc(last.date)}）`:""}｜台北 ${taipeiNow().time}｜手動刷新（按右上「刷新」更新）</div>`};
     await drawHead();setAutoRefresh(drawHead);
     const daily=rows.map(r=>({t:Date.parse(r.date+"T13:30:00+08:00")/1000,o:r.open,h:r.max,l:r.min,c:r.close,v:Math.round((r.Trading_Volume||0)/1000)}));
     wireChart("idx",async p=>{
@@ -3436,7 +4000,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
     const drawHead=async()=>{const q=await intlQuote(name);const head=$("#idxHead");if(!head)return;
       head.innerHTML=q.price!=null?`${mktBadge(name,q.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(q.price)}</span>
         <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-        <div class="small dim">${esc(q.source)}｜${esc(q.time||idxDataLabel(name,q))}｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜台北 ${taipeiNow().time} 每${store.settings.refreshSec===3?3:5}秒刷新</div>`
+        <div class="small dim">${esc(q.source)}｜${esc(q.time||idxDataLabel(name,q))}｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜台北 ${taipeiNow().time}｜手動刷新（按右上「刷新」更新）</div>`
         :`${mktBadge(name,0)} ${esc(name)} 目前無資料（來源被擋下或限流），不編造數字。詳見連線診斷。`;
       };
     await drawHead();setAutoRefresh(drawHead);
@@ -3480,7 +4044,9 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
         {key:"idx:"+name,label:name,sourceNote:"來源：Yahoo Finance 最大區間存本地累積（東方財富無此指數，可能延遲）。"})}}
 }
 /* ---------- 個股／ETF 詳情 ---------- */
-function openDetail(code,tab="quote"){openDetailLayer(()=>{detailCode=code;indexDetail=null;detailTab=tab})}
+function openDetail(code,tab="quote"){
+  if(isForeignCode(code)){openForeignFund(code,null,tab==="dividend"?"valuation":"eps");return}
+  openDetailLayer(()=>{detailCode=code;indexDetail=null;detailTab=tab})}
 async function renderDetail(){setAutoRefresh(null);const code=detailCode;const u=uniMap.get(code)||{code,name:code,industry:""};
   const isEtf=code.startsWith("00");
   $("#view").innerHTML=`<button class="btn" id="backBtn">← 返回</button>
@@ -3505,13 +4071,13 @@ async function renderDetail(){setAutoRefresh(null);const code=detailCode;const u
   const head=$("#detailHead");if(!head)return;
   head.innerHTML=q?`<span class="num ${cls(q.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q.price)}</span>
     <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-    <div class="small dim">鉅亨即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}${detailTab==="tech"?"｜自動刷新已關閉（按右上「刷新」手動更新）":""}</div>`
+    <div class="small dim">鉅亨即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}｜手動刷新（按右上「刷新」更新）</div>`
     :`鉅亨報價抓取失敗，顯示 --；請看連線診斷。`;
   setAutoRefresh(async()=>{if(detailCode!==code)return;
     const q2=(await cnyesQuotes([code])).get(code);const h2=$("#detailHead");if(!q2||!h2)return;
     h2.innerHTML=`<span class="num ${cls(q2.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q2.price)}</span>
     <span class="num ${cls(q2.change)}">${arrow(q2.change)} ${signed(q2.change)} (${signed(q2.changePct)}%)</span>
-    <div class="small dim">鉅亨即時｜開 ${fmt(q2.open)} 高 ${fmt(q2.high)} 低 ${fmt(q2.low)} 昨收 ${fmt(q2.prevClose)}｜量 ${fmtInt(q2.volume)} 張｜${esc(q2.date)} ${esc(q2.time)}｜台北 ${taipeiNow().time} ${detailTab==="tech"?"自動刷新已關閉（手動更新）":`每${store.settings.refreshSec===3?3:5}秒刷新`}</div>`;
+    <div class="small dim">鉅亨即時｜開 ${fmt(q2.open)} 高 ${fmt(q2.high)} 低 ${fmt(q2.low)} 昨收 ${fmt(q2.prevClose)}｜量 ${fmtInt(q2.volume)} 張｜${esc(q2.date)} ${esc(q2.time)}｜台北 ${taipeiNow().time} 手動刷新（按右上「刷新」更新）</div>`;
     },detailTab==="tech");
   const body=$("#detailBody");
   if(detailTab==="quote"){body.innerHTML=`<section class="funcblock"><h3>五檔委買／委賣</h3>${introHtml("五檔說明","證交所 MIS 五檔在 HTML 版被瀏覽器跨域（CORS）擋下，無法直接取得，誠實顯示無資料，不以估算冒充五檔。私人完整版由伺服器抓取可看五檔。下方為鉅亨即時 OHLC 與走勢。")}${chartBlock("dq")}</section>`;
@@ -3613,8 +4179,10 @@ async function renderEtfHoldings(body,code,u,q){
        <td class="num ${cls(qq?.change)}">${fmt(qq?.price)}</td>
        <td class="num ${cls(qq?.change)}">${qq?signed(qq.changePct)+"%":"--"}${qq&&qq.changePct!=null?`<span class="tiny dim" style="display:block">貢獻 ${signed((r.weight||0)*qq.changePct/100)}pp</span>`:""}</td>
        <td class="num">${fmtInt(r.shares)}</td>
-       <td>${isTw?favBtn(r.code,r.name)+` <button class="btn sm" data-detail="${esc(r.code)}">詳情</button>`:""}</td></tr>`}).join("")}
-   </table></div>${introHtml("成分股來源說明",`來源：${esc(source)}。每檔國家依上市地/代碼判定（台灣期貨計入台灣），判不出標「未標示」、不用名稱猜；上方國家分布與清單篩選/組成條同一份 MoneyDJ 區域分布資料，未標示成分（多為國外債券/無代碼持股）使逐檔加總可能與分布圖不完全一致。國外成分股顯示中英文（如 AVGO 博通／Broadcom）。可依佔比／漲跌幅／貢獻度（佔比×漲跌幅，單位 pp，看誰在拉動 ETF）／代號排序；漲跌幅與貢獻度只有台股成分有即時報價，國外成分排最後。`)}</section>`;
+       <td>${isTw?favBtn(r.code,r.name)+` <button class="btn sm" data-detail="${esc(r.code)}">詳情</button>`
+          :(()=>{const fh=foreignHit(r.code,r.market,r.name);
+            return fh?`<button class="btn sm" data-foreign-fund="${esc(fh.code)}" data-foreign-name="${esc(fh.name)}">基本面</button> ${foreignTrackBtn(fh.code,fh.name)}`:""})()}</td></tr>`}).join("")}
+   </table></div>${introHtml("成分股來源說明",`來源：${esc(source)}。每檔國家依上市地/代碼判定（台灣期貨計入台灣），判不出標「未標示」、不用名稱猜；上方國家分布與清單篩選/組成條同一份 MoneyDJ 區域分布資料，未標示成分（多為國外債券/無代碼持股）使逐檔加總可能與分布圖不完全一致。國外成分股顯示中英文（如 AVGO 博通／Broadcom），可按「基本面」查季營收／財報／估值／配息，或「加入追蹤」加入追蹤清單（代號自動轉 Yahoo 格式，如三星電子 005930.KS、豐田 7203.T）。可依佔比／漲跌幅／貢獻度（佔比×漲跌幅，單位 pp，看誰在拉動 ETF）／代號排序；漲跌幅與貢獻度只有台股成分有即時報價，國外成分排最後。`)}</section>`;
   const applyHoldFilter=()=>{const kw=$("#holdFilter").value.trim().toLowerCase();
     const c=$("#holdCountry").value;
     $$("#holdTable tr[data-search]").forEach(tr=>tr.style.display=
@@ -3653,12 +4221,17 @@ function parseMoneyDj(html){const start=html.indexOf("持股明細表格");if(st
 /* ---------- 技術分析頁 ---------- */
 let techQueryText="";
 async function viewTech(){const code=parseSharedQuery(techQueryText)?.code||store.favorites[0]?.code||"2330";
-  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD＋SuperTrend超級趨勢（ATR10、倍數3；多頭綠線在K棒下方、空頭紅線在上方，翻轉處三角形＋多/空標記，工具列「超級趨勢」鈕開關並記住狀態，十字線資訊列顯示當根值與多空，日/週/月/分鐘/4時K適用）；分K大區間歷史（1分K近7天、5/15/30分K近60天、60分K近730天約3年，Yahoo 最大區間經 relay 抓取，抓到存本裝置累積合併、之後增量補新，圖下顯示實際根數與起訖日期；即時走勢維持當日時段）；週期含4時K（4小時K，由擴大後的60分K合成、邊界以台北00/04/08/12/16/20固定對齊不漂移，台股一天約2根；國際指數同樣優先 Yahoo 最大區間、失敗退東方財富並標示，台指期無免費長歷史來源、每次開啟存本地逐日累積合成，櫃買無來源顯示日K並標示，資料不足時MA/EMA/超級趨勢顯示--）；EMA50/240為選配（工具列EMA鈕四段循環：off→只顯示EMA50→只顯示EMA240→EMA雙線→off清空，預設關閉不強制、記住狀態，按鈕文字顯示目前狀態EMA/EMA50/EMA240/EMA雙線，圖例與資訊列只顯示目前開啟的線，首50/240根SMA為種子、資料不足顯示--，截圖依目前顯示）；資訊列另常駐趨勢判斷（EMA關閉也顯示，依當根價格與EMA240、EMA50與EMA240、SuperTrend多空分為強多頭/多頭（超級趨勢回檔）/趨勢不一致/空頭（超級趨勢反彈）/強空頭，綠多紅空、黃不一致，資料不足顯示--，截圖包含）；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後工具列截圖旁出現「回到最新」按鈕（在K線圖外，不遮圖）。十字線固定、K線拖到想要位置後按「定位」鎖定圖表（不再平移/縮放，再按解除），旁邊可選 Fibonacci回撤／趨勢線／水平線／測量，從十字線交叉點拖曳拉出，數值顯示在圖上標籤與圖下方資訊列；畫線依標的+週期存本機，輕點選取可刪除。「截圖」把標的/週期/數值/十字線/畫線合成圖片，可下載或分享。本頁停用 3秒／5秒自動刷新，畫面與K線不自動重繪、安心看分析；要更新報價按右上固定「刷新」手動刷新，離開本頁後其他頁面恢復原刷新設定。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時走勢接鉅亨當日時段，分鐘K用 Yahoo 最大區間大歷史存本地累積，4時K由60分K合成（台股一天約2根）。拖曳K線往左即可看大區間歷史，捏合縮小看全段。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
+  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD＋SuperTrend超級趨勢（ATR10、倍數3；多頭綠線在K棒下方、空頭紅線在上方，翻轉處三角形＋多/空標記，工具列「超級趨勢」鈕開關並記住狀態，十字線資訊列顯示當根值與多空，日/週/月/分鐘/4時K適用）；分K大區間歷史（1分K近7天、5/15/30分K近60天、60分K近730天約3年，Yahoo 最大區間經 relay 抓取，抓到存本裝置累積合併、之後增量補新，圖下顯示實際根數與起訖日期；即時走勢維持當日時段）；週期含4時K（4小時K，由擴大後的60分K合成、邊界以台北00/04/08/12/16/20固定對齊不漂移，台股一天約2根；國際指數同樣優先 Yahoo 最大區間、失敗退東方財富並標示，台指期無免費長歷史來源、每次開啟存本地逐日累積合成，櫃買無來源顯示日K並標示，資料不足時MA/EMA/超級趨勢顯示--）；EMA50/240為選配（工具列EMA鈕四段循環：off→只顯示EMA50→只顯示EMA240→EMA雙線→off清空，預設關閉不強制、記住狀態，按鈕文字顯示目前狀態EMA/EMA50/EMA240/EMA雙線，圖例與資訊列只顯示目前開啟的線，首50/240根SMA為種子、資料不足顯示--，截圖依目前顯示）；資訊列另常駐趨勢判斷（EMA關閉也顯示，依當根價格與EMA240、EMA50與EMA240、SuperTrend多空分為強多頭/多頭（超級趨勢回檔）/趨勢不一致/空頭（超級趨勢反彈）/強空頭，綠多紅空、黃不一致，資料不足顯示--，截圖包含）；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後工具列截圖旁出現「回到最新」按鈕（在K線圖外，不遮圖）。十字線固定、K線拖到想要位置後按「定位」鎖定圖表（不再平移/縮放，再按解除），旁邊可選 Fibonacci回撤／趨勢線／水平線／測量，從十字線交叉點拖曳拉出，數值顯示在圖上標籤與圖下方資訊列；畫線依標的+週期存本機，輕點選取可刪除。「截圖」把標的/週期/數值/十字線/畫線合成圖片，可下載或分享。本頁不自動刷新（只有行情總覽／自選股依 3秒／5秒自動刷新），畫面與K線不自動重繪、安心看分析；要更新報價按右上固定「刷新」手動刷新，查詢新標的照常即時抓取。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時走勢接鉅亨當日時段，分鐘K用 Yahoo 最大區間大歷史存本地累積，4時K由60分K合成（台股一天約2根）。拖曳K線往左即可看大區間歷史，捏合縮小看全段。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
     <span class="pagequeryhint">用<b>最上方查詢欄</b>換股，再按右側「查詢」</span>
     <span id="techFav">${favBtn(code,uniMap.get(code)?.name||code)}</span>
     <button class="btn primary" id="techGo">查詢</button></div></section>
     <div id="techHead" class="card">載入中…</div>${chartBlock("tech")}`;
-  const load=async c=>{const u=uniMap.get(c);const q=(await cnyesQuotes([c])).get(c);
+  const load=async c=>{
+    if(isForeignCode(c)){$("#techHead").innerHTML=`<b>${esc(c)} ${esc(foreignDisplayName(c))}</b>
+      <span class="small dim">國外個股技術圖表未提供（台股來源），基本面可查季營收／財報／估值／配息。</span>
+      <button class="btn sm primary" data-foreign-fund="${esc(c)}">看基本面</button>`;
+      const cb=document.querySelector(".chartblock");if(cb)cb.style.display="none";return}
+    const u=uniMap.get(c);const q=(await cnyesQuotes([c])).get(c);
     $("#techHead").innerHTML=`<b>${esc(c)} ${esc(u?.name||"")}</b> <span class="num ${cls(q?.change)}">${fmt(q?.price)} ${signed(q?.change)} (${signed(q?.changePct)}%)</span>
       <span class="small dim">鉅亨即時 ${esc(q?.time||"")}｜自動刷新已關閉（按右上「刷新」手動更新）</span> <button class="btn sm" data-detail="${esc(c)}">詳情頁</button>`;
     wireChart("tech",p=>barsForStock(c,p),{key:c,label:`${c} ${u?.name||""}`.trim(),refLine:()=>q?.prevClose,sourceNote:"即時鉅亨；1分K近7天、5/15/30分K近60天、60分K近730天（Yahoo 最大區間，存本地累積合併），4時K由60分K合成；日/週/月K FinMind 本地歷史（近三年）。MA5/10/20/60、MACD；輕點固定十字線、拖曳移動K線看數值，捏合縮放。"})};
@@ -3703,6 +4276,9 @@ let chipQueryText="",chipLoadSeq=0;
 async function viewChipsStock(){const code=parseSharedQuery(chipQueryText)?.code||store.favorites[0]?.code||"2330";
   $("#view").innerHTML=`<h2>個股籌碼</h2>${introHtml("個股籌碼說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），點選建議個股（或按 Enter）下方即自動顯示籌碼，不需再按查詢；查詢欄會自動清空，可直接輸入下一檔。法人買賣超、融資融券與外資持股比，來源 FinMind 盤後；首次抓近一年（約 260 交易日）存本裝置，之後只增量補抓，預設顯示近 30 交易日，可改 60/120/250 日並記住選擇。")}<div id="chipBody"></div>`;
   const load=async c=>{detailCode=null;const seq=++chipLoadSeq;const u=uniMap.get(c);
+    if(isForeignCode(c)){$("#chipBody").innerHTML=`<div class="card"><b>${esc(c)} ${esc(foreignDisplayName(c))}</b>
+      是國外個股，沒有台灣三大法人／融資融券籌碼；基本面可查季營收／財報／估值／配息。
+      <button class="btn sm primary" data-foreign-fund="${esc(c)}">看基本面</button></div>`;return}
     $("#chipBody").innerHTML=`<div class="card">${esc(c)} ${esc(u?.name||"")} 載入中（首次抓近一年並存本地，之後增量補抓）…</div>`;
     const[instR,marginR,shareR]=await Promise.all([
       finmindHist("TaiwanStockInstitutionalInvestorsBuySell",c,CHIP_CAL_DAYS),
@@ -3735,9 +4311,17 @@ async function viewChipsStock(){const code=parseSharedQuery(chipQueryText)?.code
    divQueryText 只記目前顯示的個股（離開再回來還原下方紀錄），不填回查詢欄。 */
 let divQueryText="",divLoadSeq=0;
 async function viewDividend(){const code=parseSharedQuery(divQueryText)?.code||store.favorites[0]?.code||"2330";
-  $("#view").innerHTML=`<h2>配息紀錄</h2>${introHtml("配息紀錄說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），點選建議個股（或按 Enter）下方即自動顯示至少近 10 年配息紀錄，不需再按查詢；查詢欄會自動清空，可直接輸入下一檔。可切近 10 年／近 15 年／全部，選擇會記住；含年度彙總與每筆除權息日、現金／股票股利、發放日。")}<div id="divBody"></div>`;
+  $("#view").innerHTML=`<h2>配息紀錄</h2>${introHtml("配息紀錄說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），點選建議個股（或按 Enter）下方即自動顯示至少近 10 年配息紀錄，不需再按查詢；查詢欄會自動清空，可直接輸入下一檔。可切近 10 年／近 15 年／全部，選擇會記住；含年度彙總與每筆除權息日、現金／股票股利、發放日。國外個股（AAPL、005930.KS 等）顯示 Yahoo 除息日／每股配息金額與幣別，失效切 Nasdaq 備援，無股票股利與發放日。")}<div id="divBody"></div>`;
   const load=async c=>{detailCode=null;const seq=++divLoadSeq;const u=uniMap.get(c);
     const body=$("#divBody");if(!body)return;
+    if(isForeignCode(c)){
+      body.innerHTML=`<div class="card">${esc(c)} ${esc(foreignDisplayName(c))} 配息紀錄載入中（Yahoo 配息事件經 relay，失效切 Nasdaq 備援）…</div>`;
+      let d=null;try{d=await foreignData(c)}catch(e){}
+      if(seq!==divLoadSeq)return;const b2=$("#divBody");if(!b2)return;
+      if(!d){b2.innerHTML=`<div class="card">${esc(c)} 配息來源全部失敗，稍後按右上「刷新」重試。</div>`;return}
+      const drawF=()=>{b2.innerHTML=`<div class="funcblock stockhead"><div class="hrow">${nameBtn(c,d.name)}<span class="ctrybadge">${esc(d.country)}</span>${foreignTrackBtn(c,d.name)}<button class="btn sm" data-foreign-fund="${esc(c)}" data-foreign-name="${esc(d.name)}" data-foreign-kind="valuation">估值/同業</button></div></div>${foreignDividendHtml(c,d)}`;
+        wireDivRange(b2,drawF)};
+      drawF();return}
     body.innerHTML=`<div class="card">${esc(c)} ${esc(u?.name||"")} 配息紀錄載入中（抓至少近 10 年並存本地）…</div>`;
     const res=await dividendHistory(c);
     if(seq!==divLoadSeq)return;const b2=$("#divBody");if(!b2)return;
@@ -3750,7 +4334,7 @@ async function viewDividend(){const code=parseSharedQuery(divQueryText)?.code||s
     if(pageQuery)pageQuery.text="";
     load(hit.code)};
   divQueryText=`${code} ${uniMap.get(code)?.name||code}`;
-  setPageQuery({placeholder:"點選個股看配息：2330",pickLabel:"看配息",
+  setPageQuery({placeholder:"點選個股看配息：2330、AAPL",pickLabel:"看配息",
     text:"",rowPick:true,
     onEnter:()=>goDiv(parseSharedQuery($("#search").value)),onPick:goDiv});
   $("#search").value="";
@@ -3771,7 +4355,7 @@ function fundHistCap(){const w=VP.w||window.innerWidth;return w<600?8:w<1050?12:
 function trackingStocks(){const seen=new Set(),out=[];
   for(const l of store.tracking||[])for(const it of l.items||[]){
     if(!it||!it.code||seen.has(it.code))continue;seen.add(it.code);
-    out.push({code:it.code,name:uniMap.get(it.code)?.name||it.name||it.code})}
+    out.push({code:it.code,name:uniMap.get(it.code)?.name||(isForeignCode(it.code)?foreignDisplayName(it.code,it.name):it.name)||it.code})}
   return out}
 function ensureFundList(){if(Array.isArray(store.fundList))return store.fundList;
   const t=trackingStocks();if(!t.length)return[];
@@ -3782,31 +4366,262 @@ function recordFundHistory(hit){const h=fundHistoryList().filter(x=>x.code!==hit
   h.unshift({code:hit.code,name:hit.name,at:Date.now()});store.fundHistory=h.slice(0,30);
   store.fundHistHidden=fundHistHiddenList().filter(c=>c!==hit.code);save()}
 function parseFundQuery(q){q=String(q||"").trim();if(!q)return null;
-  const first=q.split(/\s+/)[0];const exact=uniMap.get(first.toUpperCase());
-  if(exact)return exact;return searchUniverse(q)[0]||searchUniverse(first)[0]||null}
+  const first=q.split(/\s+/)[0];
+  const tw=first.toUpperCase().match(/^([0-9A-Z]{4,6})\.(TW|TWO)$/);
+  if(tw&&uniMap.get(tw[1]))return uniMap.get(tw[1]);
+  const exact=uniMap.get(first.toUpperCase());
+  if(exact)return exact;
+  const fh=foreignHit(first);if(fh)return fh;
+  return searchUniverse(q)[0]||searchUniverse(first)[0]||null}
+/* 基本面明細（比照配息紀錄拉長筆數）：月營收抓 2015 年起（可切近36/60/120月/全部）、
+   財報抓 2015 年起逐季一列（可切近12/20/40季/全部，單季/累計切換）、
+   本益比抓 2015 年起日資料算區間統計＋每月一列（可切近3/5/10年/全部）＋同業比較。
+   全部 FinMind 盤後來源，畫面標示實際筆數與起訖；抓不到誠實標示，不編造。 */
+let fundDetailCode=null,fundDetailKind=null,fundPeerSort={key:"per",dir:1};
+const fundDetailCache=new Map(),fundPeerCache=new Map();
+const pctChg=(v,prev)=>(v==null||prev==null||prev===0)?null:(v/prev-1)*100;
+const pctHtml=v=>v==null?`<span class="dim">--</span>`:`<span class="num ${cls(v)}">${signed(v,1)}%</span>`;
+const yiHtml=v=>v==null?"--":Math.abs(v)>=1e12?fmt(v/1e12,2)+" 兆":fmt(v/1e8,1)+" 億";
+function fundStats(vals,cur){const a=vals.filter(v=>v!=null&&Number.isFinite(v)&&v>0).sort((x,y)=>x-y);
+  if(!a.length||cur==null)return null;
+  const avg=a.reduce((s,v)=>s+v,0)/a.length;
+  const med=a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2;
+  const rank=a.filter(v=>v<=cur).length/a.length*100;
+  return{hi:a[a.length-1],lo:a[0],avg,med,rank,n:a.length}}
+function fundRangeBtns(attr,opts,cur){return`<div class="periods" role="group">${opts.map(([v,l])=>
+  `<button type="button" data-${attr}="${v}" class="${String(v)===String(cur)?"on":""}">${l}</button>`).join("")}</div>`}
+function fundDetailData(kind,code){const key=kind+":"+code;
+  if(fundDetailCache.has(key))return fundDetailCache.get(key);
+  const p=(async()=>{
+    if(kind==="revenue"){const r=await finmind("TaiwanStockMonthRevenue",code,"2015-01-01");
+      const rows=r.filter(x=>x.revenue!=null).sort((a,b)=>a.revenue_year-b.revenue_year||a.revenue_month-b.revenue_month);
+      const byKey=new Map(rows.map(x=>[x.revenue_year+"-"+x.revenue_month,x]));
+      rows.forEach((x,i)=>{const prev=rows[i-1],prevY=byKey.get((x.revenue_year-1)+"-"+x.revenue_month);
+        x._mom=prev?pctChg(x.revenue,prev.revenue):null;
+        x._yoy=prevY?pctChg(x.revenue,prevY.revenue):null;
+        const cum=rows.filter(y=>y.revenue_year===x.revenue_year&&y.revenue_month<=x.revenue_month)
+          .reduce((s,y)=>s+y.revenue,0);
+        const cumPrev=rows.filter(y=>y.revenue_year===x.revenue_year-1&&y.revenue_month<=x.revenue_month)
+          .reduce((s,y)=>s+y.revenue,0);
+        x._cum=cum;x._cumYoy=cumPrev?pctChg(cum,cumPrev):null});
+      return{rows}}
+    if(kind==="eps"){const[fs,bs]=await Promise.all([
+        finmind("TaiwanStockFinancialStatements",code,"2015-01-01"),
+        finmind("TaiwanStockBalanceSheet",code,"2015-01-01").catch(()=>[])]);
+      const byDate=new Map();
+      for(const x of fs){if(!byDate.has(x.date))byDate.set(x.date,{date:x.date});byDate.get(x.date)[x.type]=x.value}
+      const equity=new Map(),capital=new Map();
+      for(const x of bs){if(x.type==="Equity")equity.set(x.date,x.value);
+        if(x.type==="CapitalStock")capital.set(x.date,x.value)}
+      const rows=[...byDate.values()].filter(x=>x.EPS!=null||x.Revenue!=null)
+        .sort((a,b)=>a.date.localeCompare(b.date));
+      rows.forEach((x,i)=>{x._q=x.date.slice(0,4)+"Q"+Math.ceil(Number(x.date.slice(5,7))/3);
+        const prev=rows[i-1],prevY=rows[i-4];
+        x._revQoQ=prev?pctChg(x.Revenue,prev.Revenue):null;
+        x._revYoY=prevY?pctChg(x.Revenue,prevY.Revenue):null;
+        x._epsYoY=prevY&&prevY.EPS>0?pctChg(x.EPS,prevY.EPS):null;
+        x._gm=x.Revenue?x.GrossProfit/x.Revenue*100:null;
+        x._om=x.Revenue?x.OperatingIncome/x.Revenue*100:null;
+        x._nm=x.Revenue?x.IncomeAfterTaxes/x.Revenue*100:null;
+        const last4=rows.slice(Math.max(0,i-3),i+1);
+        x._epsTtm=last4.length===4?last4.reduce((s,y)=>s+(y.EPS||0),0):null;
+        const eq=equity.get(x.date),eqPrev=prevY?equity.get(prevY.date):null;
+        const niTtm=last4.length===4?last4.reduce((s,y)=>s+(y.IncomeAfterTaxes||0),0):null;
+        x._roe=(niTtm!=null&&eq)?niTtm/((eq+(eqPrev||eq))/2)*100:null;
+        /* 累計（年初至今）：同年度內加總 */
+        const ytd=rows.slice(0,i+1).filter(y=>y.date.slice(0,4)===x.date.slice(0,4));
+        const sum=k=>ytd.reduce((s,y)=>s+(y[k]||0),0);
+        x._cum={Revenue:sum("Revenue"),GrossProfit:sum("GrossProfit"),
+          OperatingIncome:sum("OperatingIncome"),IncomeAfterTaxes:sum("IncomeAfterTaxes"),EPS:sum("EPS")};
+        const prevCum=prev?prev._cum:null,prevYCum=prevY?prevY._cum:null;
+        x._cumRevQoQ=prevCum?pctChg(x._cum.Revenue,prevCum.Revenue):null;
+        x._cumRevYoY=prevYCum?pctChg(x._cum.Revenue,prevYCum.Revenue):null;
+        x._cumEpsYoY=prevYCum&&prevYCum.EPS>0?pctChg(x._cum.EPS,prevYCum.EPS):null});
+      return{rows,capital:[...capital.entries()].sort().pop()?.[1]??null}}
+    const r=await finmind("TaiwanStockPER",code,"2015-01-01");
+    const rows=r.filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));
+    return{rows}})();
+  fundDetailCache.set(key,p);return p}
+async function fundPeers(code){if(fundPeerCache.has(code))return fundPeerCache.get(code);
+  const p=(async()=>{const u=uniMap.get(code);const ind=u?.industry||"";
+    if(!ind||/ETF|ETN|Index|創新板/.test(ind))return{ind,rows:[],note:"此檔為 ETF／指數／創新板，無同產業同業可比，不硬湊。"};
+    const prio=new Set([...(store.fundList||[]),...trackingStocks(),...(store.favorites||[])].map(x=>x.code));
+    const cand=UNIVERSE.filter(r=>r[3]===ind&&r[0]!==code)
+      .sort((a,b)=>(prio.has(b[0])-prio.has(a[0]))||a[0].localeCompare(b[0])).slice(0,19);
+    const codes=[code,...cand.map(r=>r[0])];
+    const quotes=await cnyesQuotes(codes).catch(()=>new Map());
+    const start=isoDaysAgo(45),bsStart=isoDaysAgo(300);
+    const out=[];
+    for(let i=0;i<codes.length;i+=5){const chunk=codes.slice(i,i+5);
+      const got=await Promise.all(chunk.map(async c=>{
+        const[per,bs]=await Promise.all([
+          finmind("TaiwanStockPER",c,start).catch(()=>[]),
+          finmind("TaiwanStockBalanceSheet",c,bsStart).catch(()=>[])]);
+        const last=per[per.length-1]||null;
+        const cap=[...bs.filter(x=>x.type==="CapitalStock")].pop()?.value??null;
+        const price=quotes.get(c)?.price??null;
+        /* 市值估：現價 × 股數（股數以股本÷面額10元估，面額不同者會有誤差，標「估」） */
+        const mkt=(price!=null&&cap)?price*(cap/10):null;
+        return{code:c,name:uniMap.get(c)?.name||c,self:c===code,price,
+          per:last?.PER??null,yield:last?.dividend_yield??null,pbr:last?.PBR??null,
+          date:last?.date||"",mkt}}));
+      out.push(...got)}
+    return{ind,rows:out,total:UNIVERSE.filter(r=>r[3]===ind).length}})();
+  fundPeerCache.set(code,p);return p}
 function fundRow(kind,code){const key=kind+":"+code;
   if(fundRowCache.has(key))return fundRowCache.get(key);
   const p=(async()=>{const u=uniMap.get(code)||{name:code};
-    const start=new Date(Date.now()-(kind==="revenue"?400:60)*864e5).toISOString().slice(0,10);
     try{
-      if(kind==="revenue"){const r=await finmind("TaiwanStockMonthRevenue",code,start);
-        const last=r[r.length-1];
-        const prevY=last?r.find(x=>x.revenue_year===last.revenue_year-1&&x.revenue_month===last.revenue_month):null;
+      if(isForeignCode(code)){const d=await foreignData(code);const last=d.lastQ;
+        const nm=d.name+"（"+d.country+"）";
+        if(kind==="revenue")return{code,name:nm,a:last?last.date.slice(0,7)+"季":"--",
+          b:last?fyi(last.rev)+" "+d.cur:"--",c:last?last.revQoQ:null,d:last?last.revYoY:null};
+        if(kind==="valuation")return{code,name:nm,a:d.peDate?d.peDate.slice(5):"--",
+          b:d.pe==null?"--":fmt(d.pe),c:d.yield==null?"--":fmt(d.yield)+"%",
+          d:d.pb==null?"--":fmt(d.pb),e:d.mktcap==null?"--":fyi(d.mktcap)};
+        return{code,name:nm,a:last?last.date.slice(0,7)+"季":"--",
+          b:last&&last.eps!=null?fmt(last.eps):"--",c:last?last.epsYoY:null,
+          d:last&&last.epsTtm!=null?fmt(last.epsTtm):"--"}}
+      if(kind==="revenue"){const{rows}=await fundDetailData(kind,code);const last=rows[rows.length-1];
         return{code,name:u.name,a:last?`${last.revenue_year}/${last.revenue_month}`:"--",
-          b:last?fmt(last.revenue/1e8,1)+" 億":"--",c:last&&prevY?signed((last.revenue/prevY.revenue-1)*100,1)+"%":"--"}}
-      if(kind==="valuation"){const r=await finmind("TaiwanStockPER",code,start);const last=r[r.length-1];
-        return{code,name:u.name,a:last?last.date.slice(5):"--",b:last?fmt(last.PER):"--",c:last?fmt(last.dividend_yield)+"%":"--",d:last?fmt(last.PBR):"--"}}
-      const r=await finmind("TaiwanStockFinancialStatements",code,new Date(Date.now()-800*864e5).toISOString().slice(0,10));
-      const eps=r.filter(x=>x.type==="EPS").slice(-4);
-      return{code,name:u.name,a:eps.map(x=>x.date.slice(0,7)).join("、")||"--",
-        b:eps.map(x=>fmt(x.value)).join(" / ")||"--",c:eps.length?fmt(eps.reduce((sum,x)=>sum+x.value,0)):"--"}
-    }catch(e){return{code,name:u.name,a:"抓取失敗",b:"--",c:"--",d:"--"}}})();
+          b:last?yiHtml(last.revenue):"--",c:last?last._mom:null,d:last?last._yoy:null}}
+      if(kind==="valuation"){const{rows}=await fundDetailData(kind,code);const last=rows[rows.length-1];
+        const st=last?fundStats(rows.slice(-750).map(x=>x.PER),last.PER):null;
+        return{code,name:u.name,a:last?last.date.slice(5):"--",b:last?fmt(last.PER):"--",
+          c:last?fmt(last.dividend_yield)+"%":"--",d:last?fmt(last.PBR):"--",
+          e:st?fmt(st.rank,0)+"%":"--"}}
+      const{rows}=await fundDetailData(kind,code);const last=rows[rows.length-1];
+      return{code,name:u.name,a:last?last._q:"--",b:last?fmt(last.EPS):"--",
+        c:last?last._epsYoY:null,d:last&&last._epsTtm!=null?fmt(last._epsTtm):"--"}
+    }catch(e){return{code,name:isForeignCode(code)?foreignDisplayName(code):u.name,a:"抓取失敗",b:"--",c:null,d:"--",e:"--"}}})();
   fundRowCache.set(key,p);return p}
+async function drawFundDetail(kind,code){
+  if(isForeignCode(code))return drawForeignFundDetail(kind,code);
+  fundDetailKind=kind;fundDetailCode=code;
+  const box=$("#fundDetail");if(!box)return;
+  const u=uniMap.get(code)||{name:code,industry:""};
+  const titles={revenue:"月營收明細",eps:"財報明細（逐季）",valuation:"本益比／殖利率明細與同業比較"};
+  box.innerHTML=`<section class="funcblock"><h3>${esc(code)} ${esc(u.name)}・${titles[kind]}</h3>
+   <div class="card">載入中（FinMind，抓長歷史比照配息紀錄）…</div></section>`;
+  let data;try{data=await fundDetailData(kind,code)}catch(e){data=null}
+  if(fundDetailCode!==code||fundDetailKind!==kind||!$("#fundDetail"))return;
+  const head=`<div class="hrow" style="justify-content:space-between"><h3>${esc(code)} ${esc(u.name)}・${titles[kind]}</h3>
+    <span><button class="btn sm" data-detail="${esc(code)}">詳情</button></span></div>`;
+  if(!data||!data.rows.length){$("#fundDetail").innerHTML=`<section class="funcblock">${head}
+    <div class="card">查無資料（FinMind 抓取失敗或此檔無此項資料，如 ETF 無月營收／財報）。不編造數字，可稍後按右上「刷新」重試。</div></section>`;return}
+  const rows=data.rows;
+  if(kind==="revenue"){
+    const range=[36,60,120,0].includes(Number(store.settings.fundRevRange))?Number(store.settings.fundRevRange):36; /* 0=全部，不可用 || 預設（0 會被當沒設定跳回 36） */
+    const show=range?rows.slice(-range):rows;const last=rows[rows.length-1];
+    const last12=rows.slice(-12).reduce((s,x)=>s+x.revenue,0);
+    const prev12=rows.slice(-24,-12).reduce((s,x)=>s+x.revenue,0);
+    $("#fundDetail").innerHTML=`<section class="funcblock">${head}
+     ${fundRangeBtns("fundrevrange",[[36,"近36月"],[60,"近60月"],[120,"近120月"],[0,"全部"]],range)}
+     <div class="fundsummary">
+      <span class="fsitem">最新月營收（${last.revenue_year}/${last.revenue_month}）<b class="num">${yiHtml(last.revenue)}</b></span>
+      <span class="fsitem">MoM<b>${pctHtml(last._mom)}</b></span>
+      <span class="fsitem">YoY<b>${pctHtml(last._yoy)}</b></span>
+      <span class="fsitem">當年累計 YoY<b>${pctHtml(last._cumYoy)}</b><span class="tiny">累計 ${yiHtml(last._cum)}（1-${last.revenue_month}月）・近12月 ${yiHtml(last12)}（較前12月 ${pctHtml(prev12?pctChg(last12,prev12):null)}）</span></span>
+     </div>
+     <p class="tiny dim" style="margin:.1rem 0 .35rem">資料 ${show.length} / ${rows.length} 月（${rows[0].revenue_year}/${rows[0].revenue_month}～${last.revenue_year}/${last.revenue_month}）・FinMind</p>
+     <div class="tblwrap chiptbl fundtbl"><table><tr><th>年月</th><th>月營收</th><th>MoM 月增</th><th>YoY 年增</th><th>當年累計</th><th>累計 YoY</th></tr>
+     ${[...show].reverse().map(x=>`<tr><td>${x.revenue_year}/${String(x.revenue_month).padStart(2,"0")}</td>
+       <td class="num">${yiHtml(x.revenue)}</td><td class="num">${pctHtml(x._mom)}</td>
+       <td class="num">${pctHtml(x._yoy)}</td><td class="num">${yiHtml(x._cum)}</td>
+       <td class="num">${pctHtml(x._cumYoy)}</td></tr>`).join("")}</table></div>
+     ${introHtml("月營收來源說明","來源：FinMind TaiwanStockMonthRevenue（盤後），2015 年起全抓、每月一列，預設顯示近 36 月，可切近 60／120 月／全部並記住選擇。MoM＝較上月、YoY＝較去年同月，紅漲綠跌；累計為當年 1 月至該月加總。ETF／指數無月營收，誠實顯示查無。")}</section>`;
+    return}
+  if(kind==="eps"){
+    const range=[12,20,40,0].includes(Number(store.settings.fundEpsRange))?Number(store.settings.fundEpsRange):12; /* 0=全部 */
+    const mode=store.settings.fundEpsMode==="cum"?"cum":"single";
+    const show=range?rows.slice(-range):rows;const last=rows[rows.length-1];
+    const val=(x,k)=>mode==="cum"?x._cum[k]:x[k];
+    const margin=(x,k)=>{const rev=val(x,"Revenue");return rev?val(x,k)/rev*100:null};
+    $("#fundDetail").innerHTML=`<section class="funcblock">${head}
+     ${fundRangeBtns("fundepsrange",[[12,"近12季"],[20,"近20季"],[40,"近40季"],[0,"全部"]],range)}
+     ${fundRangeBtns("fundepsmode",[["single","單季"],["cum","累計（年初至今）"]],mode)}
+     <div class="fundsummary">
+      <span class="fsitem">最新季 EPS（${last._q}）<b class="num">${fmt(last.EPS)}</b></span>
+      <span class="fsitem">EPS YoY<b>${pctHtml(last._epsYoY)}</b></span>
+      <span class="fsitem">近四季 EPS<b class="num">${last._epsTtm==null?"--":fmt(last._epsTtm)}</b></span>
+      <span class="fsitem">三率（毛／營／淨）<b class="num">${fmt(last._gm,1)}%／${fmt(last._om,1)}%／${fmt(last._nm,1)}%</b></span>
+      <span class="fsitem">ROE（近四季）<b class="num">${last._roe==null?"--":fmt(last._roe,1)+"%"}</b><span class="tiny">資料 ${show.length} / ${rows.length} 季（${rows[0]._q}～${last._q}）・FinMind</span></span>
+     </div>
+     <div class="tblwrap chiptbl fundtbl"><table><tr><th>季別</th><th>營收</th>
+      <th>${mode==="cum"?"累計增幅":"季增 QoQ"}</th><th>營收 YoY</th><th>毛利率</th><th>營益率</th><th>淨利率</th>
+      <th>EPS</th><th>EPS YoY</th><th>ROE 近四季</th></tr>
+     ${[...show].reverse().map(x=>`<tr><td>${x._q}</td>
+       <td class="num">${yiHtml(val(x,"Revenue"))}</td>
+       <td class="num">${pctHtml(mode==="cum"?x._cumRevQoQ:x._revQoQ)}</td>
+       <td class="num">${pctHtml(mode==="cum"?x._cumRevYoY:x._revYoY)}</td>
+       <td class="num">${fmt(margin(x,"GrossProfit"),1)}%</td>
+       <td class="num">${fmt(margin(x,"OperatingIncome"),1)}%</td>
+       <td class="num">${fmt(margin(x,"IncomeAfterTaxes"),1)}%</td>
+       <td class="num">${fmt(val(x,"EPS"))}</td>
+       <td class="num">${pctHtml(mode==="cum"?x._cumEpsYoY:x._epsYoY)}</td>
+       <td class="num">${x._roe==null?"--":fmt(x._roe,1)+"%"}</td></tr>`).join("")}</table></div>
+     ${introHtml("財報來源說明","來源：FinMind TaiwanStockFinancialStatements＋TaiwanStockBalanceSheet（盤後），2015 年起全抓、每季一列，預設近 12 季，可切近 20／40 季／全部並記住選擇。FinMind 財報為單季值；「累計」為同年度各季加總（年初至今），三率以該模式營收重算。季增 QoQ＝較上一季（累計模式為累計較上季累計增幅）、YoY＝較去年同季，紅漲綠跌；去年同季 EPS≤0 時 EPS YoY 不計算顯示 --。ROE＝近四季稅後淨利÷平均股東權益（本季與去年同季平均）。金融業等科目不同，三率可能無意義或缺漏，缺漏顯示 -- 不編造。")}</section>`;
+    return}
+  /* valuation */
+  const years=[3,5,10,0].includes(Number(store.settings.fundValYears))?Number(store.settings.fundValYears):5; /* 0=全部 */
+  const from=years?isoDaysAgo(years*365+Math.ceil(years/4)):null;
+  const inRange=rows.filter(x=>!from||x.date>=from);const last=rows[rows.length-1];
+  const perSt=fundStats(inRange.map(x=>x.PER),last.PER);
+  const ySt=fundStats(inRange.map(x=>x.dividend_yield),last.dividend_yield);
+  const pbrSt=fundStats(inRange.map(x=>x.PBR),last.PBR);
+  const statCard=(label,cur,unit,st)=>`<span class="fsitem">${label}<b class="num">${cur==null?"--":fmt(cur)+unit}</b>
+    <span class="tiny">${st?`區間 ${fmt(st.lo)}～${fmt(st.hi)}・平均 ${fmt(st.avg)}・中位 ${fmt(st.med)}・位階 ${fmt(st.rank,0)}%`:"區間資料不足"}</span></span>`;
+  const byMonth=new Map();for(const x of inRange)byMonth.set(x.date.slice(0,7),x);
+  const monthRows=[...byMonth.values()];
+  monthRows.forEach((x,i)=>{x._perMom=i?pctChg(x.PER,monthRows[i-1].PER):null});
+  $("#fundDetail").innerHTML=`<section class="funcblock">${head}
+   ${fundRangeBtns("fundvalyears",[[3,"近3年"],[5,"近5年"],[10,"近10年"],[0,"全部"]],years)}
+   <div class="fundsummary">
+    ${statCard("本益比（"+last.date+"）",last.PER,"",perSt)}
+    ${statCard("殖利率",last.dividend_yield,"%",ySt)}
+    ${statCard("股價淨值比",last.PBR,"",pbrSt)}
+    <span class="fsitem">資料<b class="num">${inRange.length} 個交易日</b>
+     <span class="tiny">${rows[0].date}～${last.date}・FinMind；位階＝區間百分位（越高越貴）</span></span>
+   </div>
+   <h3 style="margin-top:.6rem">每月一列（月底最後交易日，共 ${monthRows.length} 列）</h3>
+   <div class="tblwrap chiptbl fundtbl"><table><tr><th>月份</th><th>本益比</th><th>本益比 MoM</th><th>殖利率</th><th>股價淨值比</th></tr>
+   ${[...monthRows].reverse().map(x=>`<tr><td>${x.date.slice(0,7)}<span class="tiny dim"> ${x.date.slice(8)}日</span></td>
+     <td class="num">${fmt(x.PER)}</td><td class="num">${pctHtml(x._perMom)}</td>
+     <td class="num">${fmt(x.dividend_yield)}%</td><td class="num">${fmt(x.PBR)}</td></tr>`).join("")}</table></div>
+   <div id="fundPeers"><div class="card" style="margin-top:.6rem">同業比較載入中（同產業逐檔抓 FinMind）…</div></div>
+   ${introHtml("本益比來源說明","來源：FinMind TaiwanStockPER（盤後日資料），2015 年起全抓，可切近 3／5／10 年／全部並記住選擇；區間高低／平均／中位／位階依所選年數計算，負本益比（虧損）不列入統計。每月一列取月底最後交易日，MoM 為本益比較上月變化。同業比較：同產業（依本專案產業分類）取追蹤／基本面清單／自選優先、其餘依代號共 20 檔，逐檔抓最新本益比／殖利率／淨值比，市值為現價（鉅亨）×股數估算（股數以股本÷面額 10 元估，面額不同者有誤差）；點同業名稱跳該股明細，點欄位標題排序。資料不足顯示 -- 不編造。")}</section>`;
+  const peers=await fundPeers(code).catch(()=>null);
+  if(fundDetailCode!==code||fundDetailKind!==kind||!$("#fundPeers"))return;
+  const drawPeers=()=>{const host=$("#fundPeers");if(!host)return;
+    if(!peers||!peers.rows.length){host.innerHTML=`<h3 style="margin-top:.6rem">同業比較</h3>
+      <div class="card">${esc(peers?.note||"同業資料抓取失敗，可稍後按右上「刷新」重試。")}</div>`;return}
+    const{key,dir}=fundPeerSort;
+    const sorted=[...peers.rows].sort((a,b)=>{const va=a[key],vb=b[key];
+      if(va==null&&vb==null)return a.code.localeCompare(b.code);
+      if(va==null)return 1;if(vb==null)return -1;return(va-vb)*dir});
+    const med=k=>{const a=peers.rows.map(x=>x[k]).filter(v=>v!=null&&v>0).sort((x,y)=>x-y);
+      return a.length?(a.length%2?a[(a.length-1)/2]:(a[a.length/2-1]+a[a.length/2])/2):null};
+    const th=(k,l)=>`<th><button type="button" class="btn sm" data-peersort="${k}" title="點一下排序">${l}${key===k?(dir>0?" ▲":" ▼"):""}</button></th>`;
+    host.innerHTML=`<h3 style="margin-top:.6rem">同業比較（${esc(peers.ind)}，共 ${peers.total} 檔，列 ${peers.rows.length} 檔）</h3>
+     <p class="small dim">同業中位數：本益比 ${fmt(med("per"))}・殖利率 ${fmt(med("yield"))}%・淨值比 ${fmt(med("pbr"))}。點名稱跳該股明細，點欄位標題排序，本檔以底色標示。</p>
+     <div class="tblwrap chiptbl fundtbl"><table><tr><th>名稱</th>${th("price","現價")}${th("per","本益比")}${th("yield","殖利率")}${th("pbr","淨值比")}${th("mkt","市值（估）")}<th>日期</th></tr>
+     ${sorted.map(x=>`<tr${x.self?' style="background:color-mix(in srgb,var(--accent) 16%,transparent)"':""}>
+       <td><button type="button" class="btn sm" data-fund-detail="${esc(x.code)}" title="看 ${esc(x.code)} ${esc(x.name)} 明細"><b>${esc(x.code)}</b> ${esc(x.name)}${x.self?"（本檔）":""}</button></td>
+       <td class="num">${fmt(x.price)}</td><td class="num">${x.per==null?"--":fmt(x.per)}</td>
+       <td class="num">${x.yield==null?"--":fmt(x.yield)+"%"}</td><td class="num">${x.pbr==null?"--":fmt(x.pbr)}</td>
+       <td class="num">${x.mkt==null?"--":yiHtml(x.mkt)}</td><td>${esc(x.date.slice(5)||"--")}</td></tr>`).join("")}
+     </table></div>`};
+  drawPeers();
+  const host=$("#fundPeers");
+  if(host)host.addEventListener("click",e=>{const b=e.target.closest("[data-peersort]");if(!b)return;
+    const k=b.dataset.peersort;
+    if(fundPeerSort.key===k)fundPeerSort.dir*=-1;else fundPeerSort={key:k,dir:1};
+    drawPeers()})}
 async function viewFund(kind){
   const titles={revenue:"月營收",eps:"EPS/財報",valuation:"殖利率/本益比"};
-  const heads=kind==="revenue"?["最新月份","月營收","年增率"]:kind==="valuation"?["日期","本益比","殖利率","淨值比"]:["近四季","EPS（舊→新）","近四季合計"];
+  const heads=kind==="revenue"?["最新月份","月營收","MoM","YoY"]:kind==="valuation"?["日期","本益比","殖利率","淨值比","位階（台）/市值（國外）"]:["最新季","單季EPS","EPS YoY","近四季合計"];
   $("#view").innerHTML=`<h2>${titles[kind]}</h2>
-   ${introHtml("基本面說明","清單可新增、移除（存本機）；預設先帶入追蹤股填滿版面。查詢用最上方固定列的查詢欄（已與全站搜尋整合，只留一個欄位）：輸入後按「查詢」或「加入清單」，或按 Enter／點搜尋建議的「基本面查詢」。下方是查詢歷史，可按右側「收起／展開」整段收放（狀態會記住）：新查詢排最前面、舊紀錄往下擠；點歷史個股會填回最上方查詢欄。每筆右側「＋」綠鈕加入追蹤（✓＝已在追蹤），「−」紅鈕直接刪除不詢問，只刪歷史、不影響其它頁面。")}
+   ${introHtml("基本面說明","清單可新增、移除（存本機）；預設先帶入追蹤股填滿版面。查詢用最上方固定列的查詢欄（已與全站搜尋整合，只留一個欄位）：台股輸入 2330／台積電，國外個股輸入 AAPL、NVDA、005930.KS、7203.T、0700.HK 等代號，輸入後按「查詢」或「加入清單」，或按 Enter／點搜尋建議的「基本面查詢」。追蹤清單裡的國外成分股會自動帶入下方清單。國外股無月營收，月營收頁改顯示季營收（QoQ/YoY）與年營收；財報逐季 EPS／三率／ROE，估值含本益比／預估本益比／殖利率／淨值比／市值／同業／配息，幣別與來源都標示。下方是查詢歷史，可按右側「收起／展開」整段收放（狀態會記住）：新查詢排最前面、舊紀錄往下擠；點歷史個股會填回最上方查詢欄。每筆右側「＋」綠鈕加入追蹤（✓＝已在追蹤），「−」紅鈕直接刪除不詢問，只刪歷史、不影響其它頁面。")}
    <section class="funcblock"><h3>查詢／加入清單</h3>
     <div class="formrow fundqueryrow">
      <span class="fundqueryhint">用<b>最上方查詢欄</b>輸入代號／名稱，再按右側按鈕（與全站搜尋同一欄）</span>
@@ -3823,17 +4638,17 @@ async function viewFund(kind){
      </div>
     </div>
    </section>
-   <div id="fundResult"></div>
+   <div id="fundResult"></div><div id="fundDetail"></div>
    <section class="funcblock"><div class="hrow fundlisthead blockhead"><h3 id="fundListTitle">基本面清單</h3>
     <button class="btn sm" id="fundFillTrack">帶入追蹤股填滿</button></div>
-   <div id="fundListBody"><div class="card">載入中（FinMind）…</div></div></section>
-   ${introHtml("基本面來源說明","來源：FinMind 盤後。清單預設帶入追蹤股填滿目前版面（手機10檔／平板12檔／桌面16檔／寬螢幕20檔），之後新增、移除都存本機；從清單移除不會影響追蹤與自選股。月營收／EPS／殖利率三頁共用同一份清單與查詢歷史。")}`;
+   <div id="fundListBody"><div class="card">載入中（台股 FinMind／國外 Yahoo 經 relay）…</div></div></section>
+   ${introHtml("基本面來源說明","台股來源：FinMind 盤後，比照配息紀錄拉長筆數：月營收 2015 年起每月一列（預設近36月，可切60/120月/全部，含 MoM/YoY/累計）、財報 2015 年起每季一列（預設近12季，可切20/40季/全部，單季/累計切換，含季增/YoY/三率/EPS/ROE）、本益比 2015 年起日資料（可切近3/5/10年/全部，區間高低/平均/中位/位階＋每月一列＋同業比較表可排序）。查詢或點清單「明細」即在下方顯示該檔明細，點同業名稱跳該股。清單預設帶入追蹤股填滿目前版面（手機10檔／平板12檔／桌面16檔／寬螢幕20檔），之後新增、移除都存本機；從清單移除不會影響追蹤與自選股。三頁共用同一份清單與查詢歷史，範圍/模式選擇會記住。國外個股來源順序：1) Yahoo Finance（財報 timeseries 季／年營收、毛利、營益、淨利、權益、股數、本益比、淨值比；chart 報價與配息事件；同業推薦；quoteSummary 試抓預估本益比，多被 crumb 擋下則標 --），經 CORS relay → 2) 美股 SEC EDGAR companyfacts 財報、Nasdaq API 報價／配息 → 3) Stooq 報價；依序嘗試、成功就用，明細標示實際來源與失敗紀錄。國外 EPS 以淨利÷期末股數估算並標「估」（SEC 備援用申報稀釋 EPS）；市值以現價×股數估算；殖利率以近12月配息÷現價計算（quoteSummary 抓到時用其值）。幣別標示原幣別、不換算台幣。")}`;
   const alive=()=>route.cat==="fund"&&route.sub===kind&&!detailCode&&!indexDetail;
   const input=$("#search");
   if(fundQueryText)input.value=fundQueryText;
-  const cellsHtml=r=>`<td>${nameBtn(r.code,r.name)}</td><td>${esc(r.a)}</td><td class="num">${esc(r.b)}</td><td class="num">${esc(r.c)}</td>${kind==="valuation"?`<td class="num">${esc(r.d||"--")}</td>`:""}`;
+  const cellsHtml=r=>`<td>${nameBtn(r.code,r.name)}</td><td>${esc(r.a)}</td><td class="num">${esc(r.b)}</td>${kind==="valuation"?`<td class="num">${esc(r.c)}</td><td class="num">${esc(r.d||"--")}</td><td class="num">${esc(r.e||"--")}</td>`:`<td class="num">${pctHtml(r.c)}</td><td class="num">${kind==="revenue"?pctHtml(r.d):esc(r.d||"--")}</td>`}`;
   const tableHtml=(rows,actionHtml)=>`<div class="tblwrap fundtbl"><table><tr><th>名稱</th>${heads.map(h=>`<th>${h}</th>`).join("")}<th></th><th></th></tr>
-    ${rows.map(r=>`<tr>${cellsHtml(r)}<td><button class="btn sm" data-detail="${esc(r.code)}">詳情</button></td><td>${actionHtml(r)}</td></tr>`).join("")}</table></div>`;
+    ${rows.map(r=>`<tr>${cellsHtml(r)}<td><button class="btn sm" data-fund-detail="${esc(r.code)}">明細</button>${isForeignCode(r.code)?"":` <button class="btn sm" data-detail="${esc(r.code)}">詳情</button>`}</td><td>${actionHtml(r)}</td></tr>`).join("")}</table></div>`;
   function drawHistory(){
     const hist=fundHistoryList();const histCodes=new Set(hist.map(x=>x.code));
     const hidden=new Set(fundHistHiddenList());
@@ -3897,16 +4712,20 @@ async function viewFund(kind){
     $("#fundResult").innerHTML=`<section class="funcblock"><h3>查詢結果</h3>`+tableHtml([r],
       ()=>`<button class="btn sm" id="fundResultAdd" ${inList?"disabled":""}>${inList?"已在清單":"加入清單"}</button>`)+`</section>`;
     const addBtn=$("#fundResultAdd");
-    if(addBtn&&!inList)addBtn.onclick=()=>addToList({code:r.code,name:r.name})}
+    if(addBtn&&!inList)addBtn.onclick=()=>addToList({code:r.code,name:r.name});
+    drawFundDetail(kind,code)}
   async function drawList(){
     const cur=ensureFundList();
     const title=$("#fundListTitle");if(title)title.textContent=`基本面清單（${cur.length} 檔）`;
     const body=$("#fundListBody");if(!body)return;
-    if(!cur.length){body.innerHTML=`<div class="card dim">清單是空的。用最上方查詢欄輸入後按「加入清單」新增，或到「追蹤」頁加入追蹤股後按「帶入追蹤股填滿」。</div>`;return}
+    if(!cur.length){body.innerHTML=`<div class="card dim">清單是空的。用最上方查詢欄輸入後按「加入清單」新增，或到「追蹤」頁加入追蹤股後按「帶入追蹤股填滿」。</div>`;
+      if(!fundResultCode)drawFundDetail(kind,"2330");return}
     const rows=await Promise.all(cur.map(x=>fundRow(kind,x.code)));
     if(!alive()||!$("#fundListBody"))return;
     $("#fundListBody").innerHTML=tableHtml(rows,
       r=>`<button class="btn sm" data-fund-remove="${esc(r.code)}" aria-label="從基本面清單移除 ${esc(r.code)} ${esc(r.name)}">移除</button>`);
+    if(!fundResultCode&&(fundDetailKind!==kind||!ensureFundList().some(x=>x.code===fundDetailCode)))
+      drawFundDetail(kind,cur[0].code);
     $$("[data-fund-remove]").forEach(b=>b.onclick=()=>{
       const code=b.dataset.fundRemove;
       const gone=ensureFundList().find(x=>x.code===code);
@@ -3928,13 +4747,13 @@ async function viewFund(kind){
     fundQueryText=`${hit.code} ${hit.name}`;input.value=fundQueryText;
     if(pageQuery)pageQuery.text=fundQueryText;
     fundResultCode=hit.code;recordFundHistory(hit);drawHistory();
-    $("#fundResult").innerHTML=`<div class="card">查詢中：${esc(hit.code)} ${esc(hit.name)}（FinMind）…</div>`;
+    $("#fundResult").innerHTML=`<div class="card">查詢中：${esc(hit.code)} ${esc(hit.name)}（${isForeignCode(hit.code)?"Yahoo 經 relay，失效切 SEC／Nasdaq／Stooq":"FinMind"}）…</div>`;
     await drawResult()}
   $("#fundGo").onclick=doQuery;
   $("#fundAdd").onclick=()=>{const hit=parseFundQuery(input.value);
     if(!hit){toast("找不到此代號／名稱，請確認後再加入");input.focus();return}
     addToList(hit)};
-  setPageQuery({placeholder:"基本面查詢：2330、台積電",pickLabel:"基本面查詢",
+  setPageQuery({placeholder:"基本面查詢：2330、台積電、AAPL、005930.KS",pickLabel:"基本面查詢",
     text:fundQueryText,saveText:v=>{fundQueryText=v},
     onEnter:()=>{if(alive())doQuery()},
     onPick:hit=>{if(!alive())return;
@@ -3953,6 +4772,18 @@ async function viewFund(kind){
     store.fundList=[...cur,...add];save();
     toast(`已帶入 ${add.length} 檔追蹤股，清單共 ${store.fundList.length} 檔`);
     drawList();drawResult()};
+  const viewEl=$("#view");
+  if(!viewEl.dataset.fundWired){viewEl.dataset.fundWired="1";
+    viewEl.addEventListener("click",e=>{
+      const d=e.target.closest("[data-fund-detail]");
+      if(d&&fundDetailKind){fundResultCode=d.dataset.fundDetail;
+        drawFundDetail(fundDetailKind,d.dataset.fundDetail);
+        $("#fundDetail")?.scrollIntoView({behavior:"smooth",block:"start"});return}
+      const set=(attr,key,num)=>{const b=e.target.closest("[data-"+attr+"]");if(!b)return false;
+        store.settings[key]=num?Number(b.dataset[attr]):b.dataset[attr];save();
+        if(fundDetailKind&&fundDetailCode)drawFundDetail(fundDetailKind,fundDetailCode);return true};
+      set("fundrevrange","fundRevRange",1)||set("fundepsrange","fundEpsRange",1)||
+      set("fundepsmode","fundEpsMode",0)||set("fundvalyears","fundValYears",1)})}
   drawHistory();drawList();if(fundResultCode)drawResult()}
 /* ---------- ETF 清單／配息行事曆 ---------- */
 /* ---------- ETF 國家／規模／費用／殖利率／本益比（快照 ETF_META，2026-12-16 抓取） ----------
@@ -4074,7 +4905,7 @@ async function viewEtfList(){const etfs=UNIVERSE.filter(r=>r[3]==="ETF"||r[0].st
     .sort((a,b)=>(freqOrder.indexOf(a)+99*(freqOrder.indexOf(a)<0))-(freqOrder.indexOf(b)+99*(freqOrder.indexOf(b)<0)));
   const noCtryN=etfs.filter(e=>!e.meta.countries.length).length;
   $("#view").innerHTML=`<h2>ETF清單（${etfs.length} 檔）</h2>
-   ${introHtml("ETF清單說明","上方固定列是目前條件摘要＋排序（捲動清單時都在手邊，控制靠右）；「國家篩選」回到篩選區。依成分股所含國家篩選：點國家標籤可多選（須同時含有，可設佔比門檻），每張卡標出所選國家成分權重與國家組成條；沒有國家分布資料的 ETF 選了國家時不列入，摘要會註明檔數，不假裝它不含該國。四格指標對齊比較：基金規模／總費用率（無總費用率時改標經理費，不混稱）／殖利率／平均本益比，點指標標籤或上方排序可切換升降冪（大→小／小→大），無資料永遠排最後並標「—」。點卡片或名稱進 ETF 詳情；右側「成分股」鈕在原地展開成分股清單（國家＋權重）。資料：規模/經理費/總費用率/殖利率/折溢價為 2026-12-16 抓取之 MoneyDJ 基本資料快照（淨值日期 12/14–12/16，殖利率為快照值非即時計算）；國家分布為 MoneyDJ 持股分佈（依區域）月資料，逐檔日期 2026-10-31–2026-12-16（卡片有標），無區域分佈者依成分股上市地權重加總或單一國家投資區域歸屬；平均本益比以台股成分股本益比（證交所/櫃買）依權重加權調和平均並標涵蓋權重，未估算標「—」。現價與漲跌幅為鉅亨即時（漲跌幅是報價日相對昨收，摘要標報價日期；未開盤停在最後交易日），依固定列 3秒/5秒自動更新，操作中不重排打斷。排序另有漲跌幅絕對值／開盤後漲跌／當日振幅／成交金額（估，現價×成交張數，非實際成交金額）／折溢價絕對值與方向（溢價→折價）／國家數／前十大集中度／最大成分權重（後兩者依成分股快照），選了會在卡片標出該數值，無資料排最後。「成分股反查」輸入股票代號或名稱，列出持有該成分股的 ETF 並依佔比排序（依內嵌快照，涵蓋範圍見結果下方）。實際以投信公告為準。")}
+   ${introHtml("ETF清單說明","上方固定列是目前條件摘要＋排序（捲動清單時都在手邊，控制靠右）；「國家篩選」回到篩選區。依成分股所含國家篩選：點國家標籤可多選（須同時含有，可設佔比門檻），每張卡標出所選國家成分權重與國家組成條；沒有國家分布資料的 ETF 選了國家時不列入，摘要會註明檔數，不假裝它不含該國。四格指標對齊比較：基金規模／總費用率（無總費用率時改標經理費，不混稱）／殖利率／平均本益比，點指標標籤或上方排序可切換升降冪（大→小／小→大），無資料永遠排最後並標「—」。點卡片或名稱進 ETF 詳情；右側「成分股」鈕在原地展開成分股清單（國家＋權重）。資料：規模/經理費/總費用率/殖利率/折溢價為 2026-12-16 抓取之 MoneyDJ 基本資料快照（淨值日期 12/14–12/16，殖利率為快照值非即時計算）；國家分布為 MoneyDJ 持股分佈（依區域）月資料，逐檔日期 2026-10-31–2026-12-16（卡片有標），無區域分佈者依成分股上市地權重加總或單一國家投資區域歸屬；平均本益比以台股成分股本益比（證交所/櫃買）依權重加權調和平均並標涵蓋權重，未估算標「—」。現價與漲跌幅為鉅亨即時（漲跌幅是報價日相對昨收，摘要標報價日期；未開盤停在最後交易日），本頁不自動刷新（只有行情總覽／自選股自動刷新），按右上「刷新」手動更新現價，操作中不重排打斷。排序另有漲跌幅絕對值／開盤後漲跌／當日振幅／成交金額（估，現價×成交張數，非實際成交金額）／折溢價絕對值與方向（溢價→折價）／國家數／前十大集中度／最大成分權重（後兩者依成分股快照），選了會在卡片標出該數值，無資料排最後。「成分股反查」輸入股票代號或名稱，列出持有該成分股的 ETF 並依佔比排序（依內嵌快照，涵蓋範圍見結果下方）。實際以投信公告為準。")}
    <div class="etfbar" id="etfBar">
      <div class="sum" id="etfSummary">載入中…</div>
      <button class="btn" id="etfGoFilter" title="回到國家篩選區">國家</button>
@@ -4158,11 +4989,13 @@ async function viewEtfList(){const etfs=UNIVERSE.filter(r=>r[3]==="ETF"||r[0].st
       return`<div class="etfexpand"><h4>成分股</h4><p class="small dim">此 ETF 無成分股快照資料（國家分布${e.meta.countries.length?"見上方組成條":"亦無資料"}），不編造清單。可進詳情看即時抓取結果。</p>
        <button class="btn sm" data-detail="${esc(e.code)}">進詳情看成分股</button></div>`;
     const rows=snap.rows.slice(0,15);
-    return`<div class="etfexpand"><h4>成分股前 ${rows.length} 大${snap.total>rows.length?`／共 ${snap.total} 檔`:""} <span class="small dim">（${esc(snap.date)} 快照，國家依上市地判定，判不出標未標示）</span></h4>
+    return`<div class="etfexpand"><h4>成分股前 ${rows.length} 大${snap.total>rows.length?`／共 ${snap.total} 檔`:""} <span class="small dim">（${esc(snap.date)} 快照，國家依上市地判定，判不出標未標示；國外成分可按基本面查季營收／財報／估值／配息）</span></h4>
      <div class="holdmini">${rows.map(r=>{const ctry=holdingCountry({code:r[0],name:r[1],market:r[2]});
        const nm=r[1]||uniMap.get(r[0])?.name||r[0]||"--";
+       const fh=r[2]!=="TW"?foreignHit(r[0],r[2],r[1]):null;
        return`<div class="hmrow"><span class="hmnm">${r[0]?`<b>${esc(r[0])}</b> `:""}${esc(nm)}</span>
-        <span class="ctrybadge">${esc(ctry||"未標示")}</span><span class="hmw">${fmt(r[3])}%</span></div>`}).join("")}</div>
+        <span class="ctrybadge">${esc(ctry||"未標示")}</span><span class="hmw">${fmt(r[3])}%</span>
+        ${fh?`<button class="btn sm" data-foreign-fund="${esc(fh.code)}" data-foreign-name="${esc(fh.name)}">基本面</button>`:""}</div>`}).join("")}</div>
      ${snap.total>rows.length?`<p style="margin:.45rem 0 0"><button class="btn sm" data-holdings="${esc(e.code)}">看全部 ${snap.total} 檔成分股</button></p>`:""}</div>`};
   const itemHtml=e=>{const q=quotes.get(e.code),m=e.meta;
     const kinds=etfKinds(e.code,e.name,m);
@@ -4247,7 +5080,9 @@ async function viewEtfList(){const etfs=UNIVERSE.filter(r=>r[3]==="ETF"||r[0].st
     if(!ent){box.innerHTML=etfUi.rev?`<p class="small dim">快照中查不到這檔成分股（可能不在前列成分或無快照），換個代號試試。</p>`:"";return}
     const rows=[...ent.etfs].sort((a,b)=>(a.weight-b.weight)*etfUi.revDir);
     const ctry=holdingCountry({code:ent.code,name:ent.name,market:ent.market});
-    box.innerHTML=`<p class="small" style="margin:.35rem 0">持有 <b>${esc(ent.code)} ${esc(revNameOf(ent))}</b>${ctry?`（${esc(ctry)}）`:""} 的 ETF 共 <b>${rows.length}</b> 檔，依成分佔比${etfUi.revDir===1?"小→大":"大→小"}排序；最高佔比 ${fmt(Math.max(...rows.map(r=>r.weight)))}%。</p>
+    const fh=ent.market!=="TW"?foreignHit(ent.code,ent.market,ent.name):null;
+    box.innerHTML=`<p class="small" style="margin:.35rem 0">持有 <b>${esc(ent.code)} ${esc(revNameOf(ent))}</b>${ctry?`（${esc(ctry)}）`:""} 的 ETF 共 <b>${rows.length}</b> 檔，依成分佔比${etfUi.revDir===1?"小→大":"大→小"}排序；最高佔比 ${fmt(Math.max(...rows.map(r=>r.weight)))}%。
+     ${fh?`<button class="btn sm" data-foreign-fund="${esc(fh.code)}" data-foreign-name="${esc(fh.name)}">看基本面（${esc(fh.code)}）</button> ${foreignTrackBtn(fh.code,fh.name)}`:""}</p>
      <div class="revlist">${rows.map(r=>{const u=uniMap.get(r.etf),q=quotes.get(r.etf);
        return`<article class="revrow"><div class="rnm">${esc(u?.name||r.etf)} <span class="rcode">${esc(r.etf)}</span></div>
         <div class="rw num">${fmt(r.weight)}%</div>
@@ -4377,7 +5212,7 @@ async function viewEtfCalendar(){const codes=[...new Set([...store.favorites.fil
      <td class="num">${fmt(r.cash,3)}</td><td>${esc(r.pay||"--")}</td><td>${favBtn(r.code,r.name)}</td></tr>`).join("")}</table></div></section>`}
 /* ---------- 智慧監控 ---------- */
 async function viewAlerts(){const quotes=await cnyesQuotes(store.alerts.map(a=>a.code));
-  $("#view").innerHTML=`<h2>自選警示</h2>${introHtml("自選警示說明","用最上方查詢欄選股（與全站共用同一欄，點建議「設警示」填入），再填漲到／跌到價格新增。警示存本機，本頁依固定列 3秒／5秒檢查現價並跳出提示；HTML版無法在關閉頁面時背景通知。")}<section class="funcblock"><h3>設定警示</h3>
+  $("#view").innerHTML=`<h2>自選警示</h2>${introHtml("自選警示說明","用最上方查詢欄選股（與全站共用同一欄，點建議「設警示」填入），再填漲到／跌到價格新增。警示存本機，本頁不自動刷新（只有行情總覽／自選股自動刷新），進入時與按右上「刷新」手動更新時檢查現價並跳出提示；HTML版無法在關閉頁面時背景通知。")}<section class="funcblock"><h3>設定警示</h3>
    <div class="formrow"><span class="pagequeryhint">用<b>最上方查詢欄</b>選股</span>
    <select id="alCond" aria-label="警示條件"><option value="above">漲到 ≥</option><option value="below">跌到 ≤</option></select>
    <input type="number" id="alPrice" placeholder="價格" step="0.01" style="width:8em" aria-label="警示價格">
@@ -4390,6 +5225,7 @@ async function viewAlerts(){const quotes=await cnyesQuotes(store.alerts.map(a=>a
      :`<div class="card dim">尚無警示。</div>`}</section>`;
   const addAlert=()=>{const hit=parseSharedQuery($("#search").value);const price=num($("#alPrice").value);
     if(!hit){toast("請先在最上方查詢欄輸入代號或名稱");$("#search").focus();return}
+    if(isForeignCode(hit.code)){toast("國外個股警示未提供（報價幣別不同），可加入追蹤看基本面");return}
     if(price==null){toast("請填警示價格");$("#alPrice").focus();return}
     store.alerts.push({code:hit.code,name:hit.name,cond:$("#alCond").value,price});save();
     $("#search").value="";render()};
@@ -4444,6 +5280,7 @@ async function viewBacktest(){$("#view").innerHTML=`<h2>策略回測（均線交
   <label class="f">長均線<input type="number" id="btLong" value="20" style="width:6em"></label>
   <button class="btn primary" id="btRun">回測近一年</button></div></section><div id="btBody"></div>`;
   const runBt=async hit=>{if(!hit){toast("找不到，請在最上方查詢欄輸入代號或名稱");$("#search").focus();return}
+    if(isForeignCode(hit.code)){toast("國外個股回測未提供（台股日K來源），可看基本面");openForeignFund(hit.code,hit.name);return}
     btQueryText=`${hit.code} ${hit.name}`;$("#search").value=btQueryText;
     if(pageQuery)pageQuery.text=btQueryText;
     let bars=(await stockDailyBars(hit.code).catch(()=>({bars:[]}))).bars;
@@ -4548,11 +5385,12 @@ async function viewHoldings(){const quotes=await cnyesQuotes(store.holdings.map(
    ${groups.length?`<section class="funcblock"><h3>庫存明細（同檔歸組）</h3><div class="holdgroups">${groups.map(groupHtml).join("")}</div>
      <p class="small dim holdnote">同檔多批自動歸組：每批成本分開計算，小計平均成本＝小計成本 ÷ 小計股數（加權平均）。</p></section>`
      :`<section class="funcblock"><h3>庫存明細</h3><div class="card dim">尚無庫存，用最上方查詢欄選股後填股數／成本新增（存本機）。同一檔不同時間買進可分批新增，會自動歸組加小計。</div></section>`}
-   ${introHtml("庫存損益說明","同一檔股票不同時間買進，請分批各新增一筆（可填買入日期），每批成本分開計算、顯示時自動歸成一組並加小計（小計股數／加權平均成本／小計成本／小計市值／小計損益／小計報酬率）。現價來源鉅亨即時，依固定列右側 3秒／5秒設定自動更新，批次與小計同步更新；損益未計手續費與證交稅。配息請看 ETF分析→配息行事曆與個股詳情「股息」。")}`;
+   ${introHtml("庫存損益說明","同一檔股票不同時間買進，請分批各新增一筆（可填買入日期），每批成本分開計算、顯示時自動歸成一組並加小計（小計股數／加權平均成本／小計成本／小計市值／小計損益／小計報酬率）。現價來源鉅亨即時，本頁不自動刷新（只有行情總覽／自選股自動刷新），進入時顯示最後一次刷新資料，按右上「刷新」手動更新批次與小計；損益未計手續費與證交稅。配息請看 ETF分析→配息行事曆與個股詳情「股息」。")}`;
   const addHolding=()=>{const hit=parseSharedQuery($("#search").value);
     const shares=num($("#hShares").value),cost=num($("#hCost").value);
     const date=$("#hDate")?.value||"";
     if(!hit){toast("請先在最上方查詢欄輸入代號或名稱");$("#search").focus();return}
+    if(isForeignCode(hit.code)){toast("國外個股庫存未提供（幣別／匯率未計），可加入追蹤看基本面");return}
     if(!shares||cost==null){toast("請填股數與每股成本");$("#hCost").focus();return}
     const nth=store.holdings.filter(h=>h.code===hit.code).length+1;
     store.holdings.push({code:hit.code,name:hit.name,shares,cost,...(date?{date}:{})});save();
@@ -4615,7 +5453,16 @@ function searchUniverse(q){q=String(q||"").trim().toLowerCase();if(!q)return[];
   const seen=new Set(),out=[];
   for(const r of[...exact,...starts,...contains]){if(seen.has(r[0]))continue;seen.add(r[0]);
     out.push({code:r[0],name:r[1],type:r[2],industry:r[3]});if(out.length>=12)break}
-  return out}
+  /* 國外個股：已知美股中英文名（FOREIGN_ZH）＋直接輸入的 Yahoo 代號
+     （AAPL、005930.KS、7203.T、0700.HK…）也可查基本面／加入追蹤 */
+  const fh=foreignHit(q.toUpperCase());
+  if(fh&&!seen.has(fh.code)){seen.add(fh.code);out.unshift(fh)}
+  for(const[code,zh]of Object.entries(FOREIGN_ZH)){
+    if(out.length>=12)break;
+    if(seen.has(code))continue;
+    if(code.toLowerCase().startsWith(q)||zh[0].toLowerCase().includes(q)||zh[1].toLowerCase().includes(q)){
+      seen.add(code);out.push(foreignHit(code))}}
+  return out.slice(0,12)}
 function modalBox(html){return new Promise(resolve=>{const wrap=document.createElement("div");
   wrap.style.cssText="position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:80;display:flex;align-items:center;justify-content:center;padding:1rem";
   wrap.innerHTML=`<div class="card" style="max-width:420px;width:100%">${html}</div>`;
@@ -4642,10 +5489,12 @@ function initSearch(){const input=$("#search"),box=$("#suggest");
     const pq=(!detailCode&&!indexDetail&&pageQuery?.onPick)?pageQuery:null;
     box.innerHTML=hits.map(h=>{const label=`<b>${esc(h.code)}</b> ${esc(h.name)}${etfRegionBadge(h.code,h.name)}
       <span class="tiny dim">${esc(h.industry||"")}</span>`;
+      const foreign=isForeignCode(h.code);
       return `<div>${pq?.rowPick
         ?`<button type="button" class="suggestrowpick" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}" aria-label="${esc(pq.pickLabel||"查詢")}：${esc(h.code)} ${esc(h.name)}">${label}</button>`
         :`<span class="grow">${label}</span>${pq?`<button class="btn sm primary" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}">${esc(pq.pickLabel||"查詢")}</button>`:""}`}
-      ${favBtn(h.code,h.name)}<button class="btn sm" data-detail="${esc(h.code)}">詳情</button></div>`}).join("");
+      ${foreign?`<button class="btn sm" data-foreign-fund="${esc(h.code)}" data-foreign-name="${esc(h.name)}">基本面</button>`
+        :`${favBtn(h.code,h.name)}<button class="btn sm" data-detail="${esc(h.code)}">詳情</button>`}</div>`}).join("");
     showSearchSuggest();
     box.querySelectorAll("[data-page-pick]").forEach(b=>b.addEventListener("click",()=>{
       hideSearchSuggest();if(pageQuery?.onPick)pageQuery.onPick({code:b.dataset.pagePick,name:b.dataset.pagePickName})}));
@@ -4686,7 +5535,9 @@ function buildSpecMd(){
 "1. 行情監控：總覽、自選股、追蹤、連線診斷。",
 "2. 技術分析：技術圖表（MA5/10/20/60＋MACD＋SuperTrend超級趨勢（ATR週期10、倍數3，Wilder ATR標準算法；多頭綠線在K棒下方、空頭紅線在上方，翻轉處三角形＋多/空標記，工具列「超級趨勢」鈕開關並記住狀態，十字線資訊列顯示當根SuperTrend值與多空狀態，截圖包含，日/週/月/分鐘/4時K都適用）；分K大區間歷史（不是只有當天：1分K Yahoo近7天、5/15/30分K近60天、60分K近730天約3年，為 Yahoo chart 各週期最大區間、經 relay 抓取，實際根數與起訖日期一律顯示圖下；抓到的分K存本裝置 IndexedDB 去重累積合併，已有長歷史後只增量補新，下次開啟直接有歷史、累積可超過來源單次上限，來源失敗顯示本地累積並標示；台股個股/ETF量換算為張，加權指數與國際指數同樣優先 Yahoo 最大區間、國際失敗退東方財富同級天數並標示；即時走勢維持當日時段1分線）；週期選單含4時K（4小時K：由擴大後的60分K四根合成一根，開=首根開/高=最高/低=最低/收=末根收/量=合計，邊界以UTC 4小時、台北00/04/08/12/16/20固定對齊不漂移，台股一天交易4.5小時、一天約2根；台指期 Yahoo 無此標的、鉅亨只給當下時段，每次開啟把1/5分K存本地逐日累積，15/30/60分與4時K由累積5分K合成並誠實標示根數與起訖，櫃買指數無免費分鐘來源顯示日K並標示；資料不足時MA/EMA/超級趨勢顯示--；量圖/十字線/畫線依標的+週期存本機/截圖與其他週期相同）；EMA50與EMA240為選配（工具列EMA鈕四段循環：off→只顯示EMA50→只顯示EMA240→EMA雙線→off清空，如此循環；預設關閉不強制使用者、記住狀態存本機，按鈕文字顯示目前狀態EMA/EMA50/EMA240/EMA雙線；主圖EMA50青線/EMA240粉紅線，圖例與十字線資訊列只顯示目前開啟的線，截圖依目前顯示；EMA以首50/240根收盤SMA為種子遞推，資料不足顯示--）；資訊列常駐趨勢判斷（EMA線關閉時也顯示、用計算值判斷，依當根價格vs EMA240、EMA50 vs EMA240、SuperTrend多空三訊號：三者同多=強多頭、同空=強空頭、長期結構同向但SuperTrend逆向=多頭（超級趨勢回檔）/空頭（超級趨勢反彈）、其餘矛盾=趨勢不一致，文字綠多紅空、黃不一致，資料不足顯示--，截圖包含）；K線單指/滑鼠拖曳平移看歷史（拖曳中不切換分頁、不觸發十字線）、雙指捏合或滾輪縮放（改變顯示根數、以捏合中心為錨）、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動，長按可移十字線位置；平移/縮放中Y軸範圍鎖定不晃動，結束平滑調整）、工具列截圖旁「回到最新」按鈕（在K線圖外、不疊圖，平移/縮放後才出現，功能同前）；「定位」按鈕鎖定圖表不再平移/縮放（再按解除；按下定位/解除不顯示提示註解，僅按鈕文字與狀態色變化），旁邊畫線工具 Fibonacci回撤（0/23.6/38.2/50/61.8/78.6/100% 水平線+價格標籤）/趨勢線（起訖價與漲跌幅）/水平線（價格與距現價%）/測量（價差/漲跌幅/根數/天數），選工具後以十字線交叉點為起點拖曳拉出第二點，資訊顯示圖上標籤＋圖外資訊列，已畫物件輕點選取刪除/清除全部，依標的+週期存本機，平移縮放跟隨K棒；「截圖」合成標的/週期/數值/十字線/畫線圖片，預覽後可下載或分享：App 內優先呼叫原生橋接 window.StockApp.saveImage(base64,filename) 存相簿／shareImage(base64,filename) 開系統分享（base64 為純 PNG base64、不含 data: 前綴），無橋接時才用 Web 下載／Web Share／複製圖片／長按圖片儲存備援，成功或失敗都在彈窗內顯示提示；日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；K線預設依圖寬顯示約90~125根不擠團、MA細線半透明可開關、格線淡化、最新價虛線+右軸標籤、K線下方常駐成交量副圖與MACD並存）。",
 "3. 籌碼分析：大盤籌碼、個股籌碼（三大法人買賣超、融資融券、外資持股比，FinMind 盤後；首次抓近一年約 260 交易日存本裝置，預設顯示近 30 交易日，可改 60/120/250 日並記住選擇，看表與區間累計依所選天數，之後只增量補抓）。",
-"4. 基本面分析：月營收、EPS/財報、殖利率/本益比（三頁共用同一份清單與查詢歷史，可增刪）、配息紀錄（查詢任一個股/ETF 至少近 10 年配息，可切近 10 年/近 15 年/全部，含年度彙總與明細）。",
+"4. 基本面分析：月營收、EPS/財報、殖利率/本益比（三頁共用同一份清單與查詢歷史，可增刪；明細比照配息紀錄拉長筆數，查詢或點清單「明細」在下方逐列顯示）、配息紀錄（查詢任一個股/ETF 至少近 10 年配息，可切近 10 年/近 15 年/全部，含年度彙總與明細）。台股與國外個股（美股 AAPL/NVDA、韓國 005930.KS、日本 7203.T、香港 0700.HK、中國 600519.SS/300750.SZ 等）都可查：搜尋建議、ETF 成分股列、成分股反查、追蹤清單的國外成分股都可按「基本面」或「加入追蹤」，追蹤中的國外股自動帶入基本面清單。",
+"- 基本面明細：月營收抓 2015 年起、每月一列，預設近 36 月可切近 60/120 月/全部，欄位月營收/MoM 月增/YoY 年增/當年累計/累計 YoY，紅漲綠跌，標示實際筆數與起訖；財報抓 2015 年起、每季一列，預設近 12 季可切近 20/40 季/全部，單季/累計（年初至今）可切換，欄位營收/季增 QoQ/營收 YoY/毛利率/營益率/淨利率/EPS/EPS YoY/ROE（近四季），去年同季 EPS≤0 時 EPS YoY 顯示 --；本益比/殖利率抓 2015 年起日資料，可切近 3/5/10 年/全部，顯示目前本益比/殖利率/股價淨值比與區間高低/平均/中位/目前位階（百分位），每月一列（月底最後交易日，含本益比 MoM），並列同業比較表（同產業追蹤/清單/自選優先、其餘依代號共 20 檔，本益比/殖利率/淨值比/市值估/現價，可點欄位排序，點名稱跳該股明細，本檔底色標示，附同業中位數）。市值為現價×股數估算（股數以股本÷面額 10 元估）須標「估」；ETF/指數無月營收/財報/同業時誠實標示，不編造。範圍與單季/累計選擇記住。基本面明細上方不用大卡片：改精簡一列摘要條（小字、框線區分、橫排換行，高度大幅縮小）——月營收頁最新月營收/MoM/YoY/當年累計YoY，財報頁最新季EPS/EPS YoY/近四季EPS/三率/ROE，估值頁本益比/殖利率/淨值比/資料筆數（區間統計小字附在各項下），配息摘要與國外基本面同樣用精簡摘要條。",
+"- 國外個股基本面：辨識 Yahoo 代號格式（美股 AAPL/NVDA/BRK.B、005930.KS、7203.T、0700.HK、600519.SS、300750.SZ 等）與成分股上市地（US/JP/KS/HK/SH/SZ 自動轉 Yahoo 代號）。國外股沒有台灣式月營收，月營收頁明示改顯示季營收（每季一列、季增 QoQ/年增 YoY）與年營收，不假裝月資料；財報頁逐季一列營收/QoQ/YoY/毛利率/營益率/淨利率/EPS/EPS YoY/ROE（近四季）＋年財報；估值頁本益比/預估本益比/殖利率/股價淨值比/股價營收比/市值/逐季本益比淨值比/同業比較（Yahoo 推薦同業，能抓多少抓多少，可排序、點名稱跳該股）/配息紀錄（除息日/每股金額）；配息紀錄頁同樣可查國外股（年度彙總＋明細，幣別標示）。幣別一律標示原幣別（財報幣別/報價幣別），金額以億/兆呈現、不換算台幣。EPS：Yahoo timeseries 無 EPS 欄位時以淨利÷期末股數估算標「估」，SEC 備援用申報稀釋 EPS；市值現價×股數估算標明；殖利率近12月配息÷現價計算（quoteSummary 抓到時用其值）。追蹤/自選中的國外股現價接 Yahoo 經 relay，點整列進基本面；技術圖表/籌碼/警示/庫存/回測為台股來源，選到國外股誠實提示並導向基本面，不硬算。",
 "5. ETF分析：ETF清單、配息行事曆。",
 "6. 智慧監控：自選警示、條件選股、策略回測（均線交叉）、AI分析（規則式多因子計分，非機器學習）。",
 "7. 庫存損益：分批新增（可填買入日期），同檔自動歸組＋小計，每批成本分開算。",
@@ -4703,16 +5554,16 @@ function buildSpecMd(){
 "## ETF 清單規則",
 "- 依成分股所含國家篩選（可多選、須同時含有、可設佔比門檻），每張卡標出所選國家權重與國家組成條；成分股逐檔標示國家。",
 "- 四指標對齊比較：基金規模／總費用率（無總費用率時改標經理費，不混稱）／殖利率／平均本益比。排序：代號／現價／當日漲跌幅（相對昨收，摘要標報價日期）／漲跌幅絕對值／開盤後漲跌／當日振幅／成交量／成交金額（估，現價×成交張數，非實際成交金額）／基金規模／總費用率／經理費／殖利率／平均本益比／折溢價絕對值／折溢價方向（溢價→折價）／國家佔比／國家數／成分股數／前十大集中度／最大成分權重（後兩者依成分股快照）；選了在卡片標出該數值，無資料永遠排最後，排序選擇記住。",
-"- 成分股反查：輸入股票代號或名稱（台股與國外成分皆可，輸入部分代號（如 233）或中文名稱即跳建議選單，中文輸入法組字完成即比對；建議選單標出幾檔 ETF 持有，下方空間不足（欄位在畫面底部／鍵盤上方）時改往上開，Enter 唯一符合直接查，建議選單開著時上一步先關選單），列出持有該成分股的 ETF 並依成分佔比排序（可切大→小／小→大），每列標佔比、快照日期、現價漲跌，可進詳情／成分股／加入自選；依內嵌成分股快照反查並標明涵蓋檔數、快照日期與只含前 60 大成分股的檔數，佔比小的可能未列入，不假裝完整。反查選擇記住，清除篩選一併清除。",
-"- ETF 詳情成分股頁可依佔比／漲跌幅／貢獻度（佔比×漲跌幅，pp）／代號排序，漲跌幅格下標貢獻度；國外成分無即時報價排最後。",
+"- 成分股反查：輸入股票代號或名稱（台股與國外成分皆可，輸入部分代號（如 233）或中文名稱即跳建議選單，中文輸入法組字完成即比對；建議選單標出幾檔 ETF 持有，下方空間不足（欄位在畫面底部／鍵盤上方）時改往上開，Enter 唯一符合直接查，建議選單開著時上一步先關選單），列出持有該成分股的 ETF 並依成分佔比排序（可切大→小／小→大），每列標佔比、快照日期、現價漲跌，可進詳情／成分股／加入自選，國外成分可按「看基本面」查季營收/財報/估值/配息或「加入追蹤」；依內嵌成分股快照反查並標明涵蓋檔數、快照日期與只含前 60 大成分股的檔數，佔比小的可能未列入，不假裝完整。反查選擇記住，清除篩選一併清除。",
+"- ETF 詳情成分股頁可依佔比／漲跌幅／貢獻度（佔比×漲跌幅，pp）／代號排序，漲跌幅格下標貢獻度；國外成分無即時報價排最後，但每列可按「基本面」查該國外股季營收/財報/估值/配息，或「加入追蹤」加入追蹤清單（ETF 清單展開成分股同樣有基本面鈕）。",
 "- 配息紀錄不顯示最後買進日。",
 "",
 "## 介面與操作規則",
-"- 固定列：第一列全站共用查詢欄＋語音搜尋＋3秒／5秒刷新間隔＋右側固定「刷新」鈕；第二列八大分類；第三列子頁籤（只有一個子頁時整列隱藏）。",
+"- 固定列：第一列全站共用查詢欄＋語音搜尋＋3秒／5秒刷新間隔＋頂欄刷新狀態字（依頁面顯示「自動3秒/自動5秒」或「手動刷新」）＋右側固定「刷新」鈕；第二列八大分類；第三列子頁籤（只有一個子頁時整列隱藏）。",
 "- 各頁不再放第二查詢欄或第二刷新鈕；查詢一律用共用欄，刷新一律用右側固定鈕（右手好按、位置不變）。",
 "- 個股籌碼頁：用共用查詢欄輸入代號／名稱，點選建議個股（或按 Enter）下方即自動顯示籌碼、不需再按查詢，頁面不放查詢按鈕；查詢後查詢欄自動清空，可直接輸入下一檔，離開再回來下方仍顯示上次查詢的個股、查詢欄保持空白。",
 "- 手機按「上一步」逐層返回：最外層切分類／子頁籤與分頁不寫逐頁歷史，在最外層按上一步直接離開專案、不跳「是否退出？」確認、無任何訊息；只有真層逐層退——個股／指數詳情、確認／輸入彈窗、規格包面板、搜尋建議選單每開一層記一筆專屬瀏覽器歷史，上一步只退最上層，畫面內關閉同步消耗對應歷史不留死紀錄，重進乾淨無殘留。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
-"- 自動刷新套用到即時頁面，但技術分析頁與個股詳情「技術」頁籤停用 3秒／5秒自動刷新：進入後畫面與 K 線不自動重繪、安心看分析，固定列 3秒／5秒鈕變淡提示停用中，右側固定「刷新」鈕保留可手動更新報價表頭；在技術頁改 3秒／5秒只改設定、不啟動自動刷新，離開技術頁後其他頁面恢復原刷新設定。操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。",
+"- 刷新規則：只有行情頁（總覽、自選股）依選定的 3秒／5秒自動刷新；其他所有頁面（追蹤、技術分析、籌碼、基本面、ETF、智慧監控、庫存、當沖、個股/指數詳情、連線診斷）進入時填入最後一次刷新資料、不再自動刷新，畫面不自動重繪、安心看分析，允許按右側固定「刷新」鈕手動更新（有即時欄位的頁只更新欄位；籌碼/基本面/配息等清快取重抓目前頁；條件選股/回測以原條件重跑；當沖試算輸入即算不需刷新）。查詢新標的/切換條件時照常即時抓取查詢，不受影響。頂欄狀態字依頁面顯示「自動3秒/自動5秒」或「手動刷新」，非行情頁 3秒／5秒鈕變淡，在非行情頁改間隔只改設定、回行情頁生效。操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。",
 "- 代號／中文名稱可切換上下順序，切換前後欄高欄寬不變。",
 "- 自動偵測螢幕尺寸調整版面（手機／平板／桌面／寬螢幕／橫向），手機不需橫向捲動；支援大字版與深／淺色。",
 "- 紅漲綠跌（台股慣例）。",
@@ -4721,6 +5572,8 @@ function buildSpecMd(){
 "- 即時報價主要接鉅亨；加權指數接東方財富即時並以 MIS／Yahoo relay 平行備援，櫃買指數接 MIS relay 備援；自選 ETF 鉅亨無價時以 MIS／Yahoo relay 平行補價；美股與多數國際指數接東方財富，少數接 Yahoo 備援；盤後資料接 FinMind。",
 "- 證交所 MIS 瀏覽器直連被跨域（CORS）擋下或盤中逾時／502 時，改經 CORS relay 競速備援（節流＋失敗冷卻）；五檔等無備援來源誠實顯示無資料，不以估算冒充。",
 "- 籌碼（近一年）與日K（近三年）歷史存使用者裝置瀏覽器資料庫（IndexedDB），之後只增量補抓；不跨裝置同步、匯出 HTML 不帶走、清除瀏覽器資料會消失，來源失敗時顯示本地最後資料並標示。",
+"- 基本面長歷史來源 FinMind 盤後（月營收 TaiwanStockMonthRevenue、財報 TaiwanStockFinancialStatements＋資產負債表、估值 TaiwanStockPER，皆 2015 年起全抓），畫面標示實際筆數與起訖，抓不到或該檔無此項資料誠實顯示查無。",
+"- 國外個股基本面來源順序（依序嘗試、成功就用、畫面標示實際來源與失敗紀錄，全部失敗誠實標示）：1) Yahoo Finance 經現有 CORS relay（fundamentals-timeseries 財報：季/年營收、毛利、營益、淨利、股東權益、股數、本益比、淨值比，通常近 5 季/近 4 年；chart 報價與配息事件；recommendationsbysymbol 同業；quoteSummary 試抓預估本益比/殖利率/市值/產業，多被 Yahoo crumb 擋下，擋下標 -- 不編造）→ 2) 美股備援 SEC EDGAR companyfacts（營收/EPS 稀釋/淨利/毛利/營益/權益，CIK 由 company_tickers 對照）與 Nasdaq API（報價/配息）→ 3) 其他市場 Stooq CSV 報價備援。Yahoo 無 CORS，一律經 relay 競速＋失敗冷卻；備援來源同樣經 relay，被擋或逾時就標示失敗原因。",
 "- 配息紀錄至少提供近 10 年（可切近 15 年/全部）：主來源 FinMind 一次抓 2005 年起全部（現金＋股票股利、發放日、股利年度）存本地，6 小時內直接用本地；FinMind 涵蓋不足 10 年或抓取失敗時以 Yahoo 現金配息事件補齊舊年份並標示（無股票股利與發放日）。基本面→配息紀錄與個股詳情→配息紀錄共用同一份資料與年數選擇；不顯示最後買進日。",
 "- ETF 規模／費用／殖利率／國家分布為快照資料，須標示抓取日期，不假裝即時。",
 "- 「連線診斷」頁逐項實測各來源連線狀態，被擋來源自動備援並標示。",
@@ -4792,7 +5645,7 @@ function initHeader(){
   applyTheme();applyRefreshToggle();
   const setRefresh=sec=>{store.settings.refreshSec=sec;save();applyRefreshToggle();
     if(refreshFn)setAutoRefresh(refreshFn,refreshAutoOff);
-    toast(refreshAutoOff?`刷新間隔改為每${sec}秒（技術分析頁不自動刷新，離開後生效）`:`即時資料改為每${sec}秒刷新（即時頁面，技術分析頁除外）`)};
+    toast(autoRefreshAllowed()?`行情頁改為每${sec}秒自動刷新`:`刷新間隔改為每${sec}秒（只有行情總覽／自選股自動刷新，此頁手動刷新）`)};
   $("#refresh3").onclick=()=>setRefresh(3);
   $("#refresh5").onclick=()=>setRefresh(5);
   const dockBtn=$("#dockRefresh");
@@ -4803,8 +5656,13 @@ function initHeader(){
       if(refreshFn){immediateRefresh=true;try{await refreshFn()}finally{immediateRefresh=false}}
       else if(detailCode)await renderDetail();
       else if(indexDetail)await renderIndexDetail();
-      else if(route.cat==="market"&&route.sub==="diagnostics")await render();
-      else toast("此頁沒有即時資料可刷新，輸入內容保留不動");
+      else if(route.cat==="smart"&&route.sub==="screening"&&$("#scRun"))$("#scRun").click();
+      else if(route.cat==="smart"&&route.sub==="backtest"&&$("#btRun"))$("#btRun").click();
+      else if(route.cat==="daytrade"){toast("當沖試算是即時計算，輸入即更新，無需刷新；輸入內容保留不動")}
+      else{/* 籌碼／基本面／配息／ETF行事曆／AI／診斷等：清快取後重抓目前頁面 */
+        try{fundDetailCache.clear();fundRowCache.clear();fundPeerCache.clear()}catch(e){}
+        try{foreignCache.clear();foreignQuoteCache.clear()}catch(e){}
+        forceHistRefresh=true;await render();forceHistRefresh=false}
     }catch(e){toast("刷新失敗："+e.message)}
     finally{setTimeout(()=>{dockBtn.disabled=false;dockBtn.textContent="↻ 刷新"},650)}};
   $("#themeBtn").onclick=()=>{const cur=document.documentElement.dataset.theme||
