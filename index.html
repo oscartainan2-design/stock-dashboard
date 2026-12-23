@@ -44,6 +44,7 @@ details.intro .introbody{color:var(--dim);line-height:1.55;padding:.15rem .35rem
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;background:var(--panel2)}
 .seg button{border:0;background:transparent;padding:.32rem .6rem;white-space:nowrap;min-height:2.1rem}
 .seg button.on{background:var(--accent);color:#111;font-weight:800}
+.seg.autoff{opacity:.45}
 .favcard[data-row-detail]{cursor:pointer}
 .grid{display:grid;gap:.5rem}.cols{grid-template-columns:repeat(var(--cols,1),1fr)}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.65rem .75rem}
@@ -1816,7 +1817,7 @@ const CATS=[
  {id:"smart",label:"智慧監控",short:"智慧",subs:[["alerts","自選警示"],["screening","條件選股"],["backtest","策略回測"],["ai","AI分析"]]},
  {id:"portfolio",label:"庫存損益",short:"庫存",subs:[["holdings","庫存"]]},
  {id:"daytrade",label:"當沖模式",short:"當沖",subs:[["calc","當沖試算"]]}];
-let route={cat:"market",sub:"overview"},detailCode=null,detailTab="quote",indexDetail=null,refreshTimer=null,refreshFn=null,refreshBusy=false;
+let route={cat:"market",sub:"overview"},detailCode=null,detailTab="quote",indexDetail=null,refreshTimer=null,refreshFn=null,refreshBusy=false,refreshAutoOff=false;
 /* ---------- 手機「上一步」逐層返回（History API） ----------
    實機確認模型：最外層主頁面／分類／子頁籤切換與分頁（顯示更多等）
    不寫逐頁歷史，只 replaceState 更新目前網址 hash；在最外層按手機
@@ -1952,8 +1953,11 @@ function renderNav(){$("#cats").innerHTML=CATS.map(c=>`<button data-cat="${c.id}
   $$("#cats [data-cat]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);closeAllLayersInPage();route={cat:b.dataset.cat,sub:CATS.find(c=>c.id===b.dataset.cat).subs[0][0]};detailCode=null;indexDetail=null;render()});
   $$("#subs [data-sub]").forEach(b=>b.onclick=()=>{if(pageQuery?.saveText&&!detailCode)pageQuery.saveText($("#search").value);closeAllLayersInPage();route.sub=b.dataset.sub;detailCode=null;indexDetail=null;render()});}
 function refreshMs(){return(store.settings.refreshSec===3?3:5)*1000}
-function setAutoRefresh(fn){refreshFn=fn||null;clearInterval(refreshTimer);
-  if(fn)refreshTimer=setInterval(async()=>{if(document.hidden||refreshBusy)return;
+/* manualOnly：技術分析頁／詳情技術頁籤停用 3/5 秒自動刷新（畫面與K線不自動重繪），
+   只保留 refreshFn 給右側固定「刷新」鈕手動更新；離開後其他頁 setAutoRefresh 恢復原設定。 */
+function setAutoRefresh(fn,manualOnly){refreshFn=fn||null;refreshAutoOff=!!(fn&&manualOnly);clearInterval(refreshTimer);refreshTimer=null;
+  try{applyRefreshToggle()}catch(e){}
+  if(fn&&!refreshAutoOff)refreshTimer=setInterval(async()=>{if(document.hidden||refreshBusy)return;
     refreshBusy=true;try{await fn()}catch(e){}finally{refreshBusy=false}},refreshMs())}
 /* 操作中偵測：自動刷新造成排序變化時先不移動列，閒置後再套用，
    不讓正在點選的列跑掉、不關選單/面板、不跳回頂部。 */
@@ -1978,7 +1982,10 @@ function syncHdrH(){const h=document.querySelector("header");
   if(h)document.documentElement.style.setProperty("--hdrH",h.offsetHeight+"px")}
 window.addEventListener("resize",syncHdrH);
 function applyRefreshToggle(){const sec=store.settings.refreshSec===3?3:5;
-  $("#refresh3")?.classList.toggle("on",sec===3);$("#refresh5")?.classList.toggle("on",sec===5)}
+  $("#refresh3")?.classList.toggle("on",sec===3);$("#refresh5")?.classList.toggle("on",sec===5);
+  const seg=$("#refresh3")?.closest(".dockseg");
+  if(seg){seg.classList.toggle("autoff",refreshAutoOff);
+    seg.title=refreshAutoOff?"技術分析頁停用自動刷新（離開後恢復3秒／5秒設定）":"自動刷新間隔（即時頁）"}}
 async function render(){syncHistory();const si=$("#search");
   if(si&&pageQuery?.text&&si.value===pageQuery.text)si.value="";
   pageQuery=null;
@@ -1992,7 +1999,7 @@ async function render(){syncHistory();const si=$("#search");
    "smart/alerts":viewAlerts,"smart/screening":viewScreening,"smart/backtest":viewBacktest,"smart/ai":viewAi,
    "portfolio/holdings":viewHoldings,"daytrade/calc":viewDaytrade};
   try{await (views[key]||viewOverview)()}catch(e){$("#view").innerHTML=`<div class="card">載入失敗：${esc(e.message)}<br><span class="dim">請檢查網路後按重新整理；離線時仍可看本機清單與庫存。</span></div>`}}
-const localNotice=introHtml("HTML版說明","HTML 版：自選股／追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；在「追蹤」頁登入帳號同步（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按最上方「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按最上方「規格包／寄好友」下載或寄送。固定列右側的 3秒／5秒套用到所有即時頁面。");
+const localNotice=introHtml("HTML版說明","HTML 版：自選股／追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；在「追蹤」頁登入帳號同步（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按最上方「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按最上方「規格包／寄好友」下載或寄送。固定列右側的 3秒／5秒套用到即時頁面，但技術分析頁與詳情「技術」頁籤停用自動刷新（畫面不自動重繪，右側「刷新」鈕仍可手動更新），離開後恢復。");
 function quoteCells(q){if(!q)return`<span class="dim">--</span>`;
   return`<span class="num ${cls(q.change)}"><b>${fmt(q.price)}</b> ${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>`}
 /* ---------- 總覽 ---------- */
@@ -3474,7 +3481,7 @@ async function renderIndexDetail(){const{id,label}=indexDetail;
 }
 /* ---------- 個股／ETF 詳情 ---------- */
 function openDetail(code,tab="quote"){openDetailLayer(()=>{detailCode=code;indexDetail=null;detailTab=tab})}
-async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{code,name:code,industry:""};
+async function renderDetail(){setAutoRefresh(null);const code=detailCode;const u=uniMap.get(code)||{code,name:code,industry:""};
   const isEtf=code.startsWith("00");
   $("#view").innerHTML=`<button class="btn" id="backBtn">← 返回</button>
    <section class="funcblock stockhead"><div class="hrow">${nameBtn(code,u.name)}
@@ -3498,14 +3505,14 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
   const head=$("#detailHead");if(!head)return;
   head.innerHTML=q?`<span class="num ${cls(q.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q.price)}</span>
     <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-    <div class="small dim">鉅亨即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}</div>`
+    <div class="small dim">鉅亨即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}${detailTab==="tech"?"｜自動刷新已關閉（按右上「刷新」手動更新）":""}</div>`
     :`鉅亨報價抓取失敗，顯示 --；請看連線診斷。`;
   setAutoRefresh(async()=>{if(detailCode!==code)return;
     const q2=(await cnyesQuotes([code])).get(code);const h2=$("#detailHead");if(!q2||!h2)return;
     h2.innerHTML=`<span class="num ${cls(q2.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q2.price)}</span>
     <span class="num ${cls(q2.change)}">${arrow(q2.change)} ${signed(q2.change)} (${signed(q2.changePct)}%)</span>
-    <div class="small dim">鉅亨即時｜開 ${fmt(q2.open)} 高 ${fmt(q2.high)} 低 ${fmt(q2.low)} 昨收 ${fmt(q2.prevClose)}｜量 ${fmtInt(q2.volume)} 張｜${esc(q2.date)} ${esc(q2.time)}｜台北 ${taipeiNow().time} 每${store.settings.refreshSec===3?3:5}秒刷新</div>`;
-    });
+    <div class="small dim">鉅亨即時｜開 ${fmt(q2.open)} 高 ${fmt(q2.high)} 低 ${fmt(q2.low)} 昨收 ${fmt(q2.prevClose)}｜量 ${fmtInt(q2.volume)} 張｜${esc(q2.date)} ${esc(q2.time)}｜台北 ${taipeiNow().time} ${detailTab==="tech"?"自動刷新已關閉（手動更新）":`每${store.settings.refreshSec===3?3:5}秒刷新`}</div>`;
+    },detailTab==="tech");
   const body=$("#detailBody");
   if(detailTab==="quote"){body.innerHTML=`<section class="funcblock"><h3>五檔委買／委賣</h3>${introHtml("五檔說明","證交所 MIS 五檔在 HTML 版被瀏覽器跨域（CORS）擋下，無法直接取得，誠實顯示無資料，不以估算冒充五檔。私人完整版由伺服器抓取可看五檔。下方為鉅亨即時 OHLC 與走勢。")}${chartBlock("dq")}</section>`;
     wireChart("dq",p=>barsForSymbol(`TWS:${code}:STOCK`,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"來源：即時鉅亨；分鐘/4時K Yahoo 最大區間（1分近7天、5/15/30分近60天、60分近730天）存本地累積；日/週/月K鉅亨。"})}
@@ -3646,14 +3653,14 @@ function parseMoneyDj(html){const start=html.indexOf("持股明細表格");if(st
 /* ---------- 技術分析頁 ---------- */
 let techQueryText="";
 async function viewTech(){const code=parseSharedQuery(techQueryText)?.code||store.favorites[0]?.code||"2330";
-  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD＋SuperTrend超級趨勢（ATR10、倍數3；多頭綠線在K棒下方、空頭紅線在上方，翻轉處三角形＋多/空標記，工具列「超級趨勢」鈕開關並記住狀態，十字線資訊列顯示當根值與多空，日/週/月/分鐘/4時K適用）；分K大區間歷史（1分K近7天、5/15/30分K近60天、60分K近730天約3年，Yahoo 最大區間經 relay 抓取，抓到存本裝置累積合併、之後增量補新，圖下顯示實際根數與起訖日期；即時走勢維持當日時段）；週期含4時K（4小時K，由擴大後的60分K合成、邊界以台北00/04/08/12/16/20固定對齊不漂移，台股一天約2根；國際指數同樣優先 Yahoo 最大區間、失敗退東方財富並標示，台指期無免費長歷史來源、每次開啟存本地逐日累積合成，櫃買無來源顯示日K並標示，資料不足時MA/EMA/超級趨勢顯示--）；EMA50/240為選配（工具列EMA鈕四段循環：off→只顯示EMA50→只顯示EMA240→EMA雙線→off清空，預設關閉不強制、記住狀態，按鈕文字顯示目前狀態EMA/EMA50/EMA240/EMA雙線，圖例與資訊列只顯示目前開啟的線，首50/240根SMA為種子、資料不足顯示--，截圖依目前顯示）；資訊列另常駐趨勢判斷（EMA關閉也顯示，依當根價格與EMA240、EMA50與EMA240、SuperTrend多空分為強多頭/多頭（超級趨勢回檔）/趨勢不一致/空頭（超級趨勢反彈）/強空頭，綠多紅空、黃不一致，資料不足顯示--，截圖包含）；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後工具列截圖旁出現「回到最新」按鈕（在K線圖外，不遮圖）。十字線固定、K線拖到想要位置後按「定位」鎖定圖表（不再平移/縮放，再按解除），旁邊可選 Fibonacci回撤／趨勢線／水平線／測量，從十字線交叉點拖曳拉出，數值顯示在圖上標籤與圖下方資訊列；畫線依標的+週期存本機，輕點選取可刪除。「截圖」把標的/週期/數值/十字線/畫線合成圖片，可下載或分享。報價依固定列 3秒／5秒自動更新。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時走勢接鉅亨當日時段，分鐘K用 Yahoo 最大區間大歷史存本地累積，4時K由60分K合成（台股一天約2根）。拖曳K線往左即可看大區間歷史，捏合縮小看全段。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
+  $("#view").innerHTML=`<h2>技術圖表</h2>${introHtml("技術圖表說明","用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」；MA5/10/20/60＋MACD＋SuperTrend超級趨勢（ATR10、倍數3；多頭綠線在K棒下方、空頭紅線在上方，翻轉處三角形＋多/空標記，工具列「超級趨勢」鈕開關並記住狀態，十字線資訊列顯示當根值與多空，日/週/月/分鐘/4時K適用）；分K大區間歷史（1分K近7天、5/15/30分K近60天、60分K近730天約3年，Yahoo 最大區間經 relay 抓取，抓到存本裝置累積合併、之後增量補新，圖下顯示實際根數與起訖日期；即時走勢維持當日時段）；週期含4時K（4小時K，由擴大後的60分K合成、邊界以台北00/04/08/12/16/20固定對齊不漂移，台股一天約2根；國際指數同樣優先 Yahoo 最大區間、失敗退東方財富並標示，台指期無免費長歷史來源、每次開啟存本地逐日累積合成，櫃買無來源顯示日K並標示，資料不足時MA/EMA/超級趨勢顯示--）；EMA50/240為選配（工具列EMA鈕四段循環：off→只顯示EMA50→只顯示EMA240→EMA雙線→off清空，預設關閉不強制、記住狀態，按鈕文字顯示目前狀態EMA/EMA50/EMA240/EMA雙線，圖例與資訊列只顯示目前開啟的線，首50/240根SMA為種子、資料不足顯示--，截圖依目前顯示）；資訊列另常駐趨勢判斷（EMA關閉也顯示，依當根價格與EMA240、EMA50與EMA240、SuperTrend多空分為強多頭/多頭（超級趨勢回檔）/趨勢不一致/空頭（超級趨勢反彈）/強空頭，綠多紅空、黃不一致，資料不足顯示--，截圖包含）；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後工具列截圖旁出現「回到最新」按鈕（在K線圖外，不遮圖）。十字線固定、K線拖到想要位置後按「定位」鎖定圖表（不再平移/縮放，再按解除），旁邊可選 Fibonacci回撤／趨勢線／水平線／測量，從十字線交叉點拖曳拉出，數值顯示在圖上標籤與圖下方資訊列；畫線依標的+週期存本機，輕點選取可刪除。「截圖」把標的/週期/數值/十字線/畫線合成圖片，可下載或分享。本頁停用 3秒／5秒自動刷新，畫面與K線不自動重繪、安心看分析；要更新報價按右上固定「刷新」手動刷新，離開本頁後其他頁面恢復原刷新設定。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時走勢接鉅亨當日時段，分鐘K用 Yahoo 最大區間大歷史存本地累積，4時K由60分K合成（台股一天約2根）。拖曳K線往左即可看大區間歷史，捏合縮小看全段。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
     <span class="pagequeryhint">用<b>最上方查詢欄</b>換股，再按右側「查詢」</span>
     <span id="techFav">${favBtn(code,uniMap.get(code)?.name||code)}</span>
     <button class="btn primary" id="techGo">查詢</button></div></section>
     <div id="techHead" class="card">載入中…</div>${chartBlock("tech")}`;
   const load=async c=>{const u=uniMap.get(c);const q=(await cnyesQuotes([c])).get(c);
     $("#techHead").innerHTML=`<b>${esc(c)} ${esc(u?.name||"")}</b> <span class="num ${cls(q?.change)}">${fmt(q?.price)} ${signed(q?.change)} (${signed(q?.changePct)}%)</span>
-      <span class="small dim">鉅亨即時 ${esc(q?.time||"")}</span> <button class="btn sm" data-detail="${esc(c)}">詳情頁</button>`;
+      <span class="small dim">鉅亨即時 ${esc(q?.time||"")}｜自動刷新已關閉（按右上「刷新」手動更新）</span> <button class="btn sm" data-detail="${esc(c)}">詳情頁</button>`;
     wireChart("tech",p=>barsForStock(c,p),{key:c,label:`${c} ${u?.name||""}`.trim(),refLine:()=>q?.prevClose,sourceNote:"即時鉅亨；1分K近7天、5/15/30分K近60天、60分K近730天（Yahoo 最大區間，存本地累積合併），4時K由60分K合成；日/週/月K FinMind 本地歷史（近三年）。MA5/10/20/60、MACD；輕點固定十字線、拖曳移動K線看數值，捏合縮放。"})};
   let curCode=code;
   const goTech=hit=>{if(!hit){toast("找不到此代號／名稱，請在最上方查詢欄輸入");$("#search").focus();return}
@@ -3670,7 +3677,7 @@ async function viewTech(){const code=parseSharedQuery(techQueryText)?.code||stor
   setAutoRefresh(async()=>{const q=(await cnyesQuotes([curCode])).get(curCode);const head=$("#techHead");
     if(!q||!head)return;const u=uniMap.get(curCode);
     head.innerHTML=`<b>${esc(curCode)} ${esc(u?.name||"")}</b> <span class="num ${cls(q.change)}">${fmt(q.price)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-      <span class="small dim">鉅亨即時 ${esc(q.time||"")}｜每${store.settings.refreshSec===3?3:5}秒刷新</span> <button class="btn sm" data-detail="${esc(curCode)}">詳情頁</button>`})}
+      <span class="small dim">鉅亨即時 ${esc(q.time||"")}｜自動刷新已關閉（手動更新）</span> <button class="btn sm" data-detail="${esc(curCode)}">詳情頁</button>`},true)}
 /* ---------- 籌碼 ---------- */
 async function viewChipsMarket(){$("#view").innerHTML=`<h2>大盤籌碼</h2>${introHtml("大盤籌碼說明","三大法人買賣超與加權指數，來源 FinMind 盤後；首次抓近一年（約 260 交易日）存本裝置，之後只增量補抓，預設顯示近 30 交易日，可改 60/120/250 日並記住選擇，看表與累計依所選天數。")}<div class="card">載入中（首次抓近一年並存本地，之後增量補抓）…</div>`;
   const[taiexR,instR]=await Promise.all([finmindHist("TaiwanStockPrice","TAIEX",CHIP_CAL_DAYS),
@@ -4705,7 +4712,7 @@ function buildSpecMd(){
 "- 各頁不再放第二查詢欄或第二刷新鈕；查詢一律用共用欄，刷新一律用右側固定鈕（右手好按、位置不變）。",
 "- 個股籌碼頁：用共用查詢欄輸入代號／名稱，點選建議個股（或按 Enter）下方即自動顯示籌碼、不需再按查詢，頁面不放查詢按鈕；查詢後查詢欄自動清空，可直接輸入下一檔，離開再回來下方仍顯示上次查詢的個股、查詢欄保持空白。",
 "- 手機按「上一步」逐層返回：最外層切分類／子頁籤與分頁不寫逐頁歷史，在最外層按上一步直接離開專案、不跳「是否退出？」確認、無任何訊息；只有真層逐層退——個股／指數詳情、確認／輸入彈窗、規格包面板、搜尋建議選單每開一層記一筆專屬瀏覽器歷史，上一步只退最上層，畫面內關閉同步消耗對應歷史不留死紀錄，重進乾淨無殘留。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
-"- 自動刷新套用到所有即時頁面；操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。",
+"- 自動刷新套用到即時頁面，但技術分析頁與個股詳情「技術」頁籤停用 3秒／5秒自動刷新：進入後畫面與 K 線不自動重繪、安心看分析，固定列 3秒／5秒鈕變淡提示停用中，右側固定「刷新」鈕保留可手動更新報價表頭；在技術頁改 3秒／5秒只改設定、不啟動自動刷新，離開技術頁後其他頁面恢復原刷新設定。操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。",
 "- 代號／中文名稱可切換上下順序，切換前後欄高欄寬不變。",
 "- 自動偵測螢幕尺寸調整版面（手機／平板／桌面／寬螢幕／橫向），手機不需橫向捲動；支援大字版與深／淺色。",
 "- 紅漲綠跌（台股慣例）。",
@@ -4784,7 +4791,8 @@ function initHeader(){
     $("#bigBtn").textContent=store.settings.big?"大字版：開":"大字版"};
   applyTheme();applyRefreshToggle();
   const setRefresh=sec=>{store.settings.refreshSec=sec;save();applyRefreshToggle();
-    if(refreshFn)setAutoRefresh(refreshFn);toast(`即時資料改為每${sec}秒刷新（所有即時頁面）`)};
+    if(refreshFn)setAutoRefresh(refreshFn,refreshAutoOff);
+    toast(refreshAutoOff?`刷新間隔改為每${sec}秒（技術分析頁不自動刷新，離開後生效）`:`即時資料改為每${sec}秒刷新（即時頁面，技術分析頁除外）`)};
   $("#refresh3").onclick=()=>setRefresh(3);
   $("#refresh5").onclick=()=>setRefresh(5);
   const dockBtn=$("#dockRefresh");
