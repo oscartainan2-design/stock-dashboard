@@ -97,6 +97,19 @@ th{color:var(--dim);font-weight:600;background:var(--panel2)}td:first-child,th:f
 .namebtn .is-main{color:var(--ink);font-weight:700}
 .namebtn .is-sub{color:var(--dim);font-weight:500}
 .etfregion{display:inline-block;margin-left:.25rem;padding:.02rem .32rem;border:1px solid var(--line);border-radius:999px;background:var(--chip);color:var(--ink);font-size:.7rem;font-weight:700;line-height:1.35;white-space:nowrap;vertical-align:1px}
+/* 追蹤多空判定（2026-12-24 公開版定版同步）：個股名字本身不上色，
+   只把名字後括號內的「多」／「空」單字上色——「多」紅底白字、「空」綠底白字，
+   （）括號不上色、維持一般文字色；底色用方形（直角小圓角方框，非膠囊圓形），
+   如「宏捷科（空）」只有「空」字有綠底；不另設判定欄。
+   深淺主題都用固定深紅／深綠底＋白字，確保白字可讀。 */
+.namesigwrap{white-space:nowrap}
+.name-sig{display:inline-block;font-size:.92em;font-weight:700;color:#fff;white-space:nowrap;line-height:1.3;padding:0 2px;border-radius:2px;vertical-align:baseline}
+.name-sig.sig-long{background:#d92d20}
+.name-sig.sig-short{background:#067647}
+/* 追蹤清單下方多空規則註記：常駐可見（不收進縮排），與公開版相同註解；
+   範例直接用 .name-sig 方形底色單字，名字與（）括號不上色 */
+.tracksignote{margin-top:.45rem;font-size:.82rem;line-height:1.55;color:var(--dim)}
+.tracksignote b{color:var(--ink)}
 .favgrid{display:grid;gap:.35rem;grid-template-columns:repeat(var(--favcols,1),1fr)}
 /* 追蹤列：單量（成交量）移到右邊與價格／漲跌同一區（價格、漲跌、量
    由上而下緊湊三行），左邊名稱／代碼欄只留兩行（切換欄高固定規則不變），
@@ -106,7 +119,7 @@ th{color:var(--dim);font-weight:600;background:var(--panel2)}td:first-child,th:f
 .favcard .qzone .px{line-height:1.15}
 .favcard .qzone .small,.favcard .qzone .qmeta{line-height:1.2;white-space:nowrap}
 .favcard .qzone .qmeta{max-width:12em;overflow:hidden;text-overflow:ellipsis}
-.favcard .namebtn{max-width:min(7.5em,100%)}
+.favcard .namebtn{max-width:min(10em,100%)}
 .favcard.dragging{opacity:.65;outline:2px dashed var(--accent)}
 .handle{cursor:grab;touch-action:none;color:var(--dim);padding:.4rem .25rem;font-size:1.05rem;background:none;border:0;min-width:2rem}
 .favcard .mid{flex:1;min-width:0}.favcard .px{font-size:1.22rem;font-weight:800;text-align:right}
@@ -165,7 +178,7 @@ h2{font-size:1.15rem;margin:.4rem 0 .6rem}h3{font-size:1rem;margin:.9rem 0 .45re
  .namebtn{max-width:6.5em}
  .favcard{padding:.35rem .55rem;gap:.35rem}
  .favcard .px{font-size:1.1rem}
- .favcard .namebtn{max-width:min(6.5em,100%)}
+ .favcard .namebtn{max-width:min(10em,100%)}
  .kv{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}
  .kv .card b{font-size:.98rem;overflow-wrap:anywhere}
  .formrow{gap:.4rem}
@@ -730,6 +743,26 @@ tr.is-current td{background:color-mix(in srgb,var(--accent) 12%,transparent)}
 @media(max-width:640px){.curstock{flex:0 0 auto;max-width:15.5em;font-size:.85rem;padding:.3rem .6rem}
  .histbar .fundhisthead:has(.curstock:not([hidden])){flex-wrap:wrap}
  .histbar .fundhisthead:has(.curstock:not([hidden])) #fundHistNote{order:4;flex:1 1 100%}}
+/* 強勢股／弱勢股篩選（智慧監控「強」「弱」分頁） */
+nav.subs button[data-sub="strong"],nav.subs button[data-sub="weak"]{flex:0 0 2.7rem;font-weight:800}
+nav.subs button[data-sub="strong"]{color:var(--up)}
+nav.subs button[data-sub="weak"]{color:var(--down)}
+nav.subs button[data-sub="strong"].on,nav.subs button[data-sub="weak"].on{color:#111}
+.swconds{display:flex;flex-wrap:wrap;gap:.4rem;margin:.5rem 0}
+.swcond{display:inline-flex;align-items:center;gap:.35rem;border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:.35rem .7rem;min-height:2.3rem;font-size:.9rem;cursor:pointer}
+.swcond:has(input:checked){border-color:var(--accent);background:color-mix(in srgb,var(--accent) 16%,transparent);font-weight:700}
+.swcond input{width:1.15rem;height:1.15rem;flex:0 0 auto}
+.swlist{display:grid;gap:.4rem}
+.swrow{display:grid;grid-template-columns:2rem minmax(0,1fr) auto;grid-template-areas:"rank name px" "rank tags tags" "rank acts acts";gap:.15rem .5rem;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.45rem .6rem;cursor:pointer}
+.swrank{grid-area:rank;text-align:center;font-weight:800;color:var(--dim)}
+.swname{grid-area:name;min-width:0}
+.swpx{grid-area:px;display:flex;flex-direction:column;align-items:flex-end;line-height:1.3;white-space:nowrap}
+.swpx b{font-size:1.08rem}
+.swtags{grid-area:tags;display:flex;flex-wrap:wrap;gap:.3rem}
+.swtag{font-size:.74rem;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:.05rem .5rem;background:var(--panel2);white-space:nowrap}
+.swtag.on{background:var(--accent);border-color:var(--accent);color:#111}
+.swacts{grid-area:acts;display:flex;gap:.4rem;justify-content:flex-end}
+@media(min-width:900px){.swrow{grid-template-columns:2.4rem minmax(9rem,14rem) minmax(0,1fr) auto auto;grid-template-areas:"rank name tags px acts"}}
 </style>
 </head>
 <body>
@@ -2800,10 +2833,107 @@ function etfRegion(code,name){const u=uniMap.get(code);
   return /[BD]$/.test(String(code))||n.includes("債")?"全球":"台灣"}
 function etfRegionBadge(code,name){const r=etfRegion(code,name);
   return r?`<span class="etfregion" title="追蹤地區：${esc(r)}">${esc(r)}</span>`:""}
-function nameBtn(code,name){const showName=nameMode.get(code)!==false;
-  const nameSlot=`<span class="nbname ${showName?"is-main":"is-sub"}">${balanced(name||code)}</span>`;
+/* ---------- 追蹤多空判定（2026-12-24 公開版定版同步） ----------
+   規則同策略回測預設：短均線 MA5 vs 長均線 MA20。MA5>MA20 看多（名字後
+   加（多），規則持有）；MA5<MA20 看空（名字後加（空），短均線在長均線
+   下方，規則說不持有）；名字不上色、只有「多」紅底白字／「空」綠底白字
+   方形底色（（）括號不上色）、不另設判定欄；相等、日K不足 20 根、
+   日K太舊（逾 16 天）或抓取中不加標示，國外個股不標示。盤中以現價
+   代入今日收盤估算，收盤後以實際收盤為準。日K來源：本地日K歷史
+   （查過的檔，IndexedDB）與輕量快取（開啟追蹤頁／切換清單時 FinMind
+   直抓近 50 天、只存最後 20 根收盤，每檔約 6 小時更新一次），
+   抓不到記 attemptedAt、30 分鐘內不重試，該檔先不加標示。 */
+const trackSigCache=new Map(),trackSigInFlight=new Set(),trackSigQueue=[];
+let trackSigRunning=false,trackSigQuotes=new Map();
+function isTwTrackCode(code){return !isForeignCode(code)&&
+  (uniMap.has(code)||/^[0-9]{4,6}[A-Za-z]?$/.test(String(code)))}
+function trackSignal(code,q){
+  if(!isTwTrackCode(code))return null;
+  const src=trackSigCache.get(code);
+  if(!src||!Array.isArray(src.closes)||src.closes.length<20)return null;
+  const today=taipeiNow().date,lastDate=src.lastDate||"";
+  /* 新鮮度閘門：日K最後日期太舊不判定，不拿過期均線冒充目前多空；
+     現價代入只在最後收盤距今 7 天內（週末＋假日）才接 */
+  if(!lastDate||lastDate<isoMinusDays(today,16)||lastDate>today)return null;
+  let closes=src.closes.slice(-20),estimated=false;
+  if(q&&q.price>0&&q.date===today&&lastDate>=isoMinusDays(today,7)){
+    if(lastDate===today)closes[closes.length-1]=q.price;
+    else closes=[...closes.slice(1),q.price];
+    const now=taipeiNow();
+    estimated=now.weekday>=1&&now.weekday<=5&&now.minutes<13*60+30}
+  if(closes.some(v=>!(v>0)))return null;
+  const avg=n=>closes.slice(-n).reduce((a,v)=>a+v,0)/n;
+  const ma5=avg(5),ma20=avg(20);
+  if(!(ma5>0)||!(ma20>0)||ma5===ma20)return null;
+  const long=ma5>ma20;
+  return{side:long?"long":"short",ma5,ma20,estimated,
+    label:long
+      ?`多空判定看多（多）：MA5 ${fmt(ma5)} 在 MA20 ${fmt(ma20)} 上方，規則持有（日K至 ${lastDate.slice(5).replace("-","/")}${estimated?"，盤中以現價估算":""}）`
+      :`多空判定看空（空）：MA5 ${fmt(ma5)} 在 MA20 ${fmt(ma20)} 下方，短均線在長均線下方，規則說不持有（日K至 ${lastDate.slice(5).replace("-","/")}${estimated?"，盤中以現價估算":""}）`}}
+function trackSigHtml(sig){if(!sig)return "";
+  return `<span class="namesigwrap">（<span class="name-sig ${sig.side==="long"?"sig-long":"sig-short"}">${sig.side==="long"?"多":"空"}</span>）</span>`}
+/* 載入本地快取（輕量 maSig＋既有日K歷史，取較新的一份）供首繪直接標示 */
+async function loadTrackSigCache(items){
+  const codes=[...new Set((items||[]).map(i=>i.code))]
+    .filter(c=>isTwTrackCode(c)&&!trackSigCache.has(c));
+  await Promise.all(codes.map(async code=>{
+    const cands=[];
+    try{const rec=await histGet("maSig:"+code);
+      if(rec&&Array.isArray(rec.closes)&&rec.closes.length>=20)
+        cands.push({closes:rec.closes.slice(-20),lastDate:rec.lastDate||"",
+          fetchedAt:rec.fetchedAt||rec.updatedAt||0,attemptedAt:rec.attemptedAt||0})}catch(e){}
+    try{const rec=await histGet("fm:TaiwanStockPrice:"+code);
+      const rows=(rec&&rec.rows||[]).filter(r=>r&&num(r.close)>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||""));
+      if(rows.length>=20)cands.push({closes:rows.slice(-20).map(r=>num(r.close)),
+        lastDate:rows[rows.length-1].date,fetchedAt:rec.updatedAt||0,attemptedAt:0})}catch(e){}
+    if(cands.length){cands.sort((a,b)=>String(b.lastDate).localeCompare(String(a.lastDate)));
+      trackSigCache.set(code,cands[0])}}))}
+/* 原地更新追蹤列名字後標示（不整頁重繪、保留捲動；判定沒變不動 DOM） */
+function updateTrackSigUI(){
+  if(route.cat!=="market"||route.sub!=="tracking"||detailCode||indexDetail)return;
+  $$("#trackPager .favcard[data-code]").forEach(card=>{
+    const code=card.dataset.code,nb=card.querySelector("[data-namebtn]");
+    if(!nb)return;
+    const sig=trackSignal(code,trackSigQuotes.get(code));
+    if((nb.dataset.sigSide||"")===(sig?sig.side:""))return;
+    nb.outerHTML=nameBtn(code,nb.dataset.name||code,sig)})}
+function ensureTrackSignals(items){
+  for(const code of[...new Set((items||[]).map(i=>i.code))]){
+    if(!isTwTrackCode(code)||trackSigInFlight.has(code)||trackSigQueue.includes(code))continue;
+    const c=trackSigCache.get(code),now=Date.now();
+    if(c&&c.closes&&c.closes.length>=20&&now-(c.fetchedAt||0)<6*3600e3)continue;
+    if(c&&now-(c.attemptedAt||0)<30*60e3)continue;
+    trackSigQueue.push(code)}
+  if(trackSigRunning||!trackSigQueue.length)return;
+  trackSigRunning=true;
+  let done=0;
+  const worker=async()=>{
+    while(trackSigQueue.length){
+      const code=trackSigQueue.shift();
+      trackSigInFlight.add(code);
+      try{
+        const d=await fetchJson(`https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockPrice&data_id=${encodeURIComponent(code)}&start_date=${isoDaysAgo(50)}`,12000);
+        const bars=(d.data||[]).filter(r=>num(r.close)>0&&/^\d{4}-\d{2}-\d{2}$/.test(r.date||""))
+          .sort((a,b)=>a.date.localeCompare(b.date));
+        if(!bars.length)throw new Error("無資料");
+        const rec={closes:bars.slice(-20).map(r=>num(r.close)),
+          lastDate:bars[bars.length-1].date,fetchedAt:Date.now(),attemptedAt:Date.now()};
+        trackSigCache.set(code,rec);
+        histPut({key:"maSig:"+code,...rec,updatedAt:Date.now()});
+      }catch(e){
+        const prev=trackSigCache.get(code)||{closes:[],lastDate:"",fetchedAt:0};
+        const rec={...prev,attemptedAt:Date.now()};
+        trackSigCache.set(code,rec);
+        histPut({key:"maSig:"+code,...rec,updatedAt:Date.now()});
+      }finally{
+        trackSigInFlight.delete(code);done++;
+        if(done%8===0||!trackSigQueue.length)updateTrackSigUI()}}};
+  Promise.all([worker(),worker(),worker(),worker()])
+    .catch(()=>{}).finally(()=>{trackSigRunning=false;updateTrackSigUI()})}
+function nameBtn(code,name,sig){const showName=nameMode.get(code)!==false;
+  const nameSlot=`<span class="nbname ${showName?"is-main":"is-sub"}">${balanced(name||code)}${trackSigHtml(sig)}</span>`;
   const codeSlot=`<span class="code ${showName?"is-sub":"is-main"}">${esc(code)}${etfRegionBadge(code,name)}</span>`;
-  return `<button class="namebtn" data-namebtn="${esc(code)}" data-name="${esc(name||"")}" title="點一下切換代碼／名稱（欄高不變）">${showName?nameSlot+codeSlot:codeSlot+nameSlot}</button>`}
+  return `<button class="namebtn" data-namebtn="${esc(code)}" data-name="${esc(name||"")}" data-sig-side="${sig?sig.side:""}" title="${sig?esc(sig.label):"點一下切換代碼／名稱（欄高不變）"}"${sig?` aria-label="${esc(code)} ${esc(name||code)}（${sig.side==="long"?"多":"空"}），${esc(sig.label)}"`:""}>${showName?nameSlot+codeSlot:codeSlot+nameSlot}</button>`}
 document.addEventListener("click",e=>{
   const nb=e.target.closest("[data-namebtn]");
   if(nb&&nb.closest("[data-row-detail]")){openDetail(nb.dataset.namebtn);return}
@@ -2824,7 +2954,7 @@ const CATS=[
  {id:"chips",label:"籌碼分析",short:"籌碼",subs:[["market","大盤籌碼"],["stock","個股籌碼"]]},
  {id:"fund",label:"基本面分析",short:"基本面",subs:[["revenue","營收"],["eps","EPS/財報"],["valuation","殖利率/本益比"],["dividend","配息紀錄"]]},
  {id:"etf",label:"ETF分析",short:"ETF",subs:[["list","ETF清單"],["calendar","配息行事曆"]]},
- {id:"smart",label:"智慧監控",short:"智慧",subs:[["alerts","自選警示"],["screening","條件選股"],["backtest","策略回測"],["ai","AI分析"]]},
+ {id:"smart",label:"智慧監控",short:"智慧",subs:[["alerts","自選警示"],["screening","條件選股"],["strong","強"],["weak","弱"],["backtest","策略回測"],["ai","AI分析"]]},
  {id:"portfolio",label:"庫存損益",short:"庫存",subs:[["holdings","庫存"]]},
  {id:"daytrade",label:"當沖模式",short:"當沖",subs:[["calc","當沖試算"]]}];
 let route={cat:"market",sub:"overview"},detailCode=null,detailTab="quote",indexDetail=null,refreshTimer=null,refreshFn=null,refreshBusy=false,refreshAutoOff=false,forceHistRefresh=false;
@@ -3131,6 +3261,9 @@ async function runPageRefresh(autoTick,forceImmediate){
   try{await withScrollPreserved(()=>refreshFn(),"light")}finally{immediateRefresh=false}return}
  if(detailCode){await withScrollPreserved(()=>renderDetail(),"full");return}
  if(indexDetail){await withScrollPreserved(()=>renderIndexDetail(),"full");return}
+ if(route.cat==="smart"&&(route.sub==="strong"||route.sub==="weak")&&$("#swRun")){
+  if(autoTick&&swScanning)return;
+  await withScrollPreserved(()=>{$("#swRun").click()},"full");return}
  if(route.cat==="smart"&&route.sub==="screening"&&$("#scRun")){
   if(autoTick&&/抓取.*報價中/.test($("#scBody")?.textContent||""))return;
   await withScrollPreserved(()=>{$("#scRun").click()},"full");return}
@@ -3230,7 +3363,7 @@ async function render(keepSearch,preserveScroll){if(route.cat==="market"&&route.
   const views={"market/overview":viewOverview,"market/tracking":viewTracking,"market/diagnostics":viewDiagnostics,
    "tech/chart":viewTech,"chips/market":viewChipsMarket,"chips/stock":viewChipsStock,"fund/revenue":()=>viewFund("revenue"),
    "fund/eps":()=>viewFund("eps"),"fund/valuation":()=>viewFund("valuation"),"fund/dividend":viewDividend,"etf/list":viewEtfList,"etf/calendar":viewEtfCalendar,
-   "smart/alerts":viewAlerts,"smart/screening":viewScreening,"smart/backtest":viewBacktest,"smart/ai":viewAi,
+   "smart/alerts":viewAlerts,"smart/screening":viewScreening,"smart/strong":()=>viewStrength("strong"),"smart/weak":()=>viewStrength("weak"),"smart/backtest":viewBacktest,"smart/ai":viewAi,
    "portfolio/holdings":viewHoldings,"daytrade/calc":viewDaytrade};
   try{await (views[key]||viewOverview)()}catch(e){$("#view").innerHTML=`<div class="card">載入失敗：${esc(e.message)}<br><span class="dim">請檢查網路後按重新整理；離線時仍可看本機清單與庫存。</span></div>`}
   /* 頁面載入完成才開放自動刷新（無輕量刷新函式的頁也靠這裡啟動定時器）；
@@ -3590,6 +3723,9 @@ async function viewTracking(){const seq=++trackViewSeq;
   const quotes=await cnyesQuotes(allCodes);
   /* 報價回來時若已切到別頁或有更新的追蹤繪製，舊繪製不蓋掉目前頁面 */
   if(seq!==trackViewSeq||route.cat!=="market"||route.sub!=="tracking"||detailCode||indexDetail)return;
+  trackSigQuotes=quotes;
+  await loadTrackSigCache(store.tracking[trackListIdx].items);
+  if(seq!==trackViewSeq||route.cat!=="market"||route.sub!=="tracking"||detailCode||indexDetail)return;
   /* 一次只顯示目前一份清單；切換時只重繪這一區（沿用已抓報價，不重抓、不跳捲動） */
   const pagerHtml=dir=>{const li=trackListIdx,list=store.tracking[li],n=store.tracking.length;
    return`<section class="funcblock trackpager${dir>0?" slide-in-r":dir<0?" slide-in-l":""}" id="trackPager" aria-label="追蹤清單「${esc(list.name)}」，第 ${li+1} 份，共 ${n} 份">
@@ -3604,11 +3740,12 @@ async function viewTracking(){const seq=++trackViewSeq;
     ${curTrackStripHtml(list)}
     ${list.items.length?`<div class="favgrid" data-track-grid="${li}">${list.items.map(it=>{const q=quotes.get(it.code);return`<div class="favcard${currentHit()&&currentHit().code===it.code?" is-current":""}" data-code="${esc(it.code)}" data-row-detail="${esc(it.code)}" title="點整列看詳情">
        <button class="handle" data-handle="${esc(it.code)}" aria-label="拖曳排序">⠿</button>
-       <div class="mid">${nameBtn(it.code,it.name)}</div>
+       <div class="mid">${nameBtn(it.code,it.name,trackSignal(it.code,quotes.get(it.code)))}</div>
        <div class="qzone"><div class="px num ${cls(q?.change)}" data-qprice="${esc(it.code)}">${fmt(q?.price)}</div><div class="small num ${cls(q?.change)}" data-qchg="${esc(it.code)}">${signed(q?.change)} (${signed(q?.changePct)}%)</div><div class="tiny dim num qmeta" data-qmeta="${esc(it.code)}">${isForeignCode(it.code)?esc(normalizeForeignCode(it.code).country)+"個股｜載入中":`量 ${fmtInt(q?.volume)} 張`}</div></div>
        <div style="display:flex;flex-direction:column;gap:.25rem">
        <button class="btn sm" data-remove-track="${li}:${esc(it.code)}">移除</button></div></div>`}).join("")}</div>`
-       :`<div class="card dim">此清單是空的，按「＋加入個股」搜尋加入。</div>`}</section>`};
+       :`<div class="card dim">此清單是空的，按「＋加入個股」搜尋加入。</div>`}
+    <div class="tracksignote" role="note"><b>多空判定註記：</b>名字後（<span class="name-sig sig-long">多</span>）＝短均線 MA5 在長均線 MA20 上方，看多、規則持有；名字後（<span class="name-sig sig-short">空</span>）＝MA5 在 MA20 下方，短均線在長均線下方，看空、規則說不持有。方形底色只上「多／空」單字（多＝紅底白字、空＝綠底白字），個股名字與（）括號不上色；兩線相等、日K不足 20 根、日K太舊或抓取中、國外個股不標示。盤中以現價估算，收盤後以實際收盤為準；完整規則見頁面最下方「追蹤說明」。</div></section>`};
   $("#view").innerHTML=`<h2>追蹤</h2>
    <section class="funcblock"><h3>新增追蹤清單</h3><div class="formrow"><input type="text" id="newListName" placeholder="新清單名稱（必填）" aria-label="新清單名稱（必填）"><button class="btn" id="addList" disabled>新增清單</button>
    </div>${introHtml("說明","新增清單必須輸入名稱：名稱欄空白（去除前後空白後為空）時「新增清單」按鍵無效、不自動命名；輸入名稱後按「新增清單」（或 Enter）新增，新增後直接顯示新清單。加股：用<b>最上方查詢欄</b>搜尋，點建議的「加入追蹤」<span id='trackTargetNote'></span>，加入目前顯示的清單；多份清單在下方清單區左右撥動切換（也可按 ‹ › 或小圓點）。重新命名：按清單名稱旁「✎ 改名」，第一份也可改名。")}</section>
@@ -3621,7 +3758,7 @@ async function viewTracking(){const seq=++trackViewSeq;
      <textarea id="expText" rows="4" style="width:100%" placeholder="匯出代碼會出現在這裡；匯入時把代碼貼到這裡"></textarea>
      <div class="formrow"><button class="btn" id="impMerge">匯入（合併）</button><button class="btn" id="impOverwrite">匯入（覆蓋）</button></div>
      ${introHtml("匯入相容說明","舊版代碼的自選股（favorites）匯入時自動併入追蹤第一份清單（預設「自選股」、已改名保留新名）並去重，不遺失。")}</div></section>
-   ${introHtml("追蹤說明","原自選股已併入第一份清單（預設名「自選股」、可改名不可刪除），全站「加入追蹤」都加入目前顯示的清單、不跳頁。多份清單一次顯示一份，在清單區左右撥動切換（頂部顯示目前清單名稱與第幾份／共幾份，也可按 ‹ › 或小圓點），加股加入目前顯示的清單。重新命名：按目前清單名稱旁「✎ 改名」，彈窗預填現名，改好按「儲存」（或 Enter）；名稱空白時「儲存」無效，第一份也可改名，改名後帳號同步與匯出代碼都帶新名稱。新增清單必須輸入名稱，名稱欄空白時「新增清單」按鍵無效、不自動命名。點任一檔整列即可進入詳情（國外個股點整列進基本面）並設為全站目前個股，切到技術/籌碼/基本面等頁直接顯示該檔、不需重複輸入；目前個股在此清單以金框標示，不在此清單時清單上方有「加入此清單」鈕。拖左側 ⠿ 排序。本頁刷新模式預設手動（頂部「自動／手動」切換、每頁各自記住）：手動時進入顯示最後一次刷新資料、按右上「刷新」更新、不會打斷匯出／匯入輸入；切到自動後依選定 3秒／5秒只更新報價欄位（拖曳排序中該輪跳過），下次進本頁沿用。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。追蹤說明放在頁面最下方；新增追蹤清單區下方的「說明」縮排預設收起，點展開看新增清單與加股規則。新增／刪除個股、新增／刪除／改名清單、拖曳排序、匯入完成後立即原地刷新一次（保留捲動位置），不等自動刷新，也不重複連續刷新。單份清單上限 100 檔（標題顯示 x/100，清單份數無上限），滿額加股會提示先移除；匯入合併或舊自選股併入溢出的個股自動放到「名稱（續）」清單不遺失。各列成交量（單量）顯示在右邊價格／漲跌下方，列高縮小、一屏看更多檔。")}`;
+   ${introHtml("追蹤說明","原自選股已併入第一份清單（預設名「自選股」、可改名不可刪除），全站「加入追蹤」都加入目前顯示的清單、不跳頁。多份清單一次顯示一份，在清單區左右撥動切換（頂部顯示目前清單名稱與第幾份／共幾份，也可按 ‹ › 或小圓點），加股加入目前顯示的清單。重新命名：按目前清單名稱旁「✎ 改名」，彈窗預填現名，改好按「儲存」（或 Enter）；名稱空白時「儲存」無效，第一份也可改名，改名後帳號同步與匯出代碼都帶新名稱。新增清單必須輸入名稱，名稱欄空白時「新增清單」按鍵無效、不自動命名。點任一檔整列即可進入詳情（國外個股點整列進基本面）並設為全站目前個股，切到技術/籌碼/基本面等頁直接顯示該檔、不需重複輸入；目前個股在此清單以金框標示，不在此清單時清單上方有「加入此清單」鈕。拖左側 ⠿ 排序。本頁刷新模式預設手動（頂部「自動／手動」切換、每頁各自記住）：手動時進入顯示最後一次刷新資料、按右上「刷新」更新、不會打斷匯出／匯入輸入；切到自動後依選定 3秒／5秒只更新報價欄位（拖曳排序中該輪跳過），下次進本頁沿用。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。追蹤說明放在頁面最下方；新增追蹤清單區下方的「說明」縮排預設收起，點展開看新增清單與加股規則。新增／刪除個股、新增／刪除／改名清單、拖曳排序、匯入完成後立即原地刷新一次（保留捲動位置），不等自動刷新，也不重複連續刷新。單份清單上限 100 檔（標題顯示 x/100，清單份數無上限），滿額加股會提示先移除；匯入合併或舊自選股併入溢出的個股自動放到「名稱（續）」清單不遺失。各列成交量（單量）顯示在右邊價格／漲跌下方，列高縮小、一屏看更多檔。多空判定註記常駐在追蹤清單下方（畫面上直接看得到），完整規則也寫在本說明內：多空判定標在個股名字後面（名字本身不上色、（）括號不上色、不另設判定欄）：規則同「智慧監控・策略回測」預設，短均線 MA5 對長均線 MA20——MA5 在 MA20 上方看多，名字後加「（多）」、只有「多」字紅底白字方形（規則持有）；MA5 在 MA20 下方看空，名字後加「（空）」、只有「空」字綠底白字方形（短均線在長均線下方，規則說不持有）；兩線相等、日K不足 20 根、日K太舊（逾 16 天）或抓取中不加標示，國外個股不標示。盤中以現價代入今日收盤估算，收盤後以實際收盤為準；日K由 FinMind 直抓近 50 天計算並快取在本裝置（開啟追蹤頁或切換清單時自動補抓目前清單缺漏的檔，每檔約 6 小時更新一次，已查過的檔先用本地日K歷史），抓不到先不加標示、稍後自動再試。把滑鼠停在名字上（手機長按）可看該檔 MA5／MA20 數值與日K最後日期。僅供整理資訊，不構成投資建議。")}`;
   wireSyncBox();
   /* 新增清單必須輸入名稱：空白（trim 後空）按鍵 disabled 無效，不自動命名清單1/清單2 */
   const newName=$("#newListName"),addListBtn=$("#addList");
@@ -3638,7 +3775,9 @@ async function viewTracking(){const seq=++trackViewSeq;
     trackListIdx=trackTarget=next;
     const old=$("#trackPager");if(!old)return;
     old.outerHTML=pagerHtml(dir||(next>idx?1:-1));
-    wirePager();noteTarget();fillForeignQuotes()};
+    wirePager();noteTarget();fillForeignQuotes();
+    const items=store.tracking[trackListIdx].items;
+    loadTrackSigCache(items).then(()=>{updateTrackSigUI();ensureTrackSignals(items)})};
   const wirePager=()=>{
    const prev=$("#trackPrev"),nextBtn=$("#trackNext");
    if(prev)prev.onclick=()=>showList(trackListIdx-1,-1);
@@ -3702,6 +3841,7 @@ async function viewTracking(){const seq=++trackViewSeq;
    pager.addEventListener("pointercancel",()=>{active=false;swiping=false})};
   noteTarget();wirePager();
   fillForeignQuotes();
+  ensureTrackSignals(store.tracking[trackListIdx].items);
   $("#expHold").onchange=e=>{$("#expBtn").textContent=e.target.checked?"產生匯出代碼（含庫存）":"產生匯出代碼（不含庫存）"};
   $("#expBtn").onclick=()=>{$("#expText").value=exportCode($("#expHold").checked);
     toast($("#expHold").checked?"匯出代碼已產生（含庫存）":"匯出代碼已產生（不含庫存）")};
@@ -3709,12 +3849,14 @@ async function viewTracking(){const seq=++trackViewSeq;
     if(document.querySelector(".favcard.dragging"))return;
     const qs=await cnyesQuotes(allCodes.filter(c=>!isForeignCode(c)));
     foreignQuoteCache.clear();fillForeignQuotes();
-    qs.forEach((q,code)=>{const px=document.querySelector(`[data-qprice="${code}"]`);
+    qs.forEach((q,code)=>{quotes.set(code,q);const px=document.querySelector(`[data-qprice="${code}"]`);
       if(px){px.textContent=fmt(q.price);px.className=`px num ${cls(q.change)}`}
       const ch=document.querySelector(`[data-qchg="${code}"]`);
       if(ch){ch.textContent=`${signed(q.change)} (${signed(q.changePct)}%)`;ch.className=`small num ${cls(q.change)}`}
       const mt=document.querySelector(`[data-qmeta="${code}"]`);
-      if(mt)mt.textContent=`量 ${fmtInt(q.volume)} 張`})});
+      if(mt)mt.textContent=`量 ${fmtInt(q.volume)} 張`});
+    updateTrackSigUI(); /* 盤中現價估算，判定翻轉才原地換標示 */
+    ensureTrackSignals(store.tracking[trackListIdx].items)});
   $("#copyExp").onclick=async()=>{if(!$("#expText").value)$("#expBtn").click();
     try{await navigator.clipboard.writeText($("#expText").value);toast("已複製匯出代碼")}catch(e){$("#expText").select();document.execCommand("copy");toast("已複製（備援方式）")}};
   const doImport=async overwrite=>{let spillCount=0;try{const p=JSON.parse(decodeURIComponent(escape(atob($("#expText").value.trim()))));
@@ -6369,6 +6511,240 @@ async function viewScreening(){$("#view").innerHTML=`<h2>條件選股</h2>${intr
          <td class="num ${cls(q.change)}">${signed(q.changePct)}%</td><td class="num">${fmtInt(q.volume)}</td>
          <td><button class="btn sm" data-detail="${esc(q.code)}">詳情</button></td><td>${trackBtn(q.code,q.name)}</td></tr>`).join("")}</table></div>`
        :`<div class="card">無符合條件的股票，放寬條件再試。</div>`}</section>`}}
+
+/* ---------- 強勢股／弱勢股篩選（智慧監控「強」「弱」分頁） ----------
+   與條件選股並存：條件選股是即時報價門檻篩選；本頁以期間漲跌排行＋
+   技術條件（突破新高/跌破新低、站上/跌破 MA20/MA60、量比、接近
+   漲停/跌停、RSI、MACD 交叉、SuperTrend 翻多/翻空）篩強弱。
+   期間：當日／週（5日）／月（20日）／季（60日），條件可勾選組合
+   （任一條件／全部條件），切換期間/條件以本次掃描資料即時重篩。
+   資料範圍誠實標示：全市場（上市＋上櫃，不含興櫃）與全部 ETF 先以
+   鉅亨即時報價初篩候選池（當日漲跌幅前80＋成交量前40＋追蹤股），
+   再逐檔抓鉅亨日K（近約一年）計算；期間強弱但當日未進候選池者
+   可能遺漏，畫面標示母體/候選池/成功檔數。追蹤＋常用全數逐檔計算。
+   說明一律縮排（introHtml，預設收起「說明 ▸ 展開」）；結果點列進
+   詳情並設為目前個股，可加入追蹤。5 分鐘內回本頁用上次掃描結果。 */
+const SW_PERIODS=[[1,"當日"],[5,"週（5日）"],[20,"月（20日）"],[60,"季（60日）"]];
+const SW_RANK_TH={1:3,5:8,20:15,60:25};
+const swState={period:1,scope:"all",match:"any",sort:"ret",minVol:100,
+ conds:{strong:new Set(["rank"]),weak:new Set(["rank"])}};
+const swCache={};let swSeq=0,swScanning=false;
+function swCondDefs(side,period){const s=side==="strong",th=SW_RANK_TH[period];
+ return[["rank",s?`期間漲幅≥${th}%`:`期間跌幅≥${th}%`],
+  ["br20",s?"突破20日新高":"跌破20日新低"],
+  ["br60",s?"突破60日新高":"跌破60日新低"],
+  ["ma20",s?"站上MA20":"跌破MA20"],
+  ["ma60",s?"站上MA60":"跌破MA60"],
+  ["vol15","量比>1.5"],["vol2","量比>2"],
+  ["limit",s?"接近漲停（≥9%）":"接近跌停（≤-9%）"],
+  ["rsi",s?"RSI>70":"RSI<30"],
+  ["macd",s?"MACD黃金交叉（近3日）":"MACD死亡交叉（近3日）"],
+  ["st",s?"SuperTrend翻多（近3日）":"SuperTrend翻空（近3日）"]]}
+function swMetrics(q,bars){
+ if(!q||q.price==null||!bars||bars.length<65)return null;
+ const closes=bars.map(b=>b.c),n=bars.length,price=q.price;
+ const ret=d=>{const base=closes[n-1-d];return base?(price/base-1)*100:null};
+ const ma=k=>closes.slice(-k).reduce((a,b)=>a+b,0)/k;
+ const prevHigh=k=>Math.max(...bars.slice(n-1-k,n-1).map(b=>b.h));
+ const prevLow=k=>Math.min(...bars.slice(n-1-k,n-1).map(b=>b.l));
+ const avgVol20=bars.slice(n-21,n-1).reduce((a,b)=>a+(b.v||0),0)/20;
+ const volRatio=avgVol20>0&&q.volume!=null?q.volume/avgVol20:null;
+ let g=0,l=0;for(let i=n-14;i<n;i++){const d=closes[i]-closes[i-1];
+  if(d>0)g+=d;else l-=d}
+ const rsi=l===0?100:100-100/(1+g/l);
+ const e12=emaArr(closes,12),e26=emaArr(closes,26);
+ const dif=closes.map((_,i)=>e12[i]-e26[i]),dea=emaArr(dif,9);
+ let macdUp=false,macdDn=false;
+ for(let i=n-3;i<n;i++){if(i<1)continue;
+  if(dif[i-1]<=dea[i-1]&&dif[i]>dea[i])macdUp=true;
+  if(dif[i-1]>=dea[i-1]&&dif[i]<dea[i])macdDn=true}
+ const st=superTrendArr(bars);let stUp=false,stDn=false;
+ for(let i=n-3;i<n;i++){const v=st[i];
+  if(v&&v.flip){if(v.dir>0)stUp=true;else stDn=true}}
+ return{code:q.code,name:q.name||uniMap.get(q.code)?.name||q.code,price,
+  changePct:q.changePct,volume:q.volume,volRatio,rsi,
+  ret1:q.changePct,ret5:ret(5),ret20:ret(20),ret60:ret(60),
+  ma20:ma(20),ma60:ma(60),hi20:prevHigh(20),lo20:prevLow(20),
+  hi60:prevHigh(60),lo60:prevLow(60),macdUp,macdDn,stUp,stDn}}
+function swSatisfied(r,side,period){const s=side==="strong",out=new Set();
+ const ret=r["ret"+period],th=SW_RANK_TH[period];
+ if(ret!=null&&(s?ret>=th:ret<=-th))out.add("rank");
+ if(s?r.price>r.hi20:r.price<r.lo20)out.add("br20");
+ if(s?r.price>r.hi60:r.price<r.lo60)out.add("br60");
+ if(s?r.price>r.ma20:r.price<r.ma20)out.add("ma20");
+ if(s?r.price>r.ma60:r.price<r.ma60)out.add("ma60");
+ if(r.volRatio!=null&&r.volRatio>1.5)out.add("vol15");
+ if(r.volRatio!=null&&r.volRatio>2)out.add("vol2");
+ if(r.changePct!=null&&(s?r.changePct>=9:r.changePct<=-9))out.add("limit");
+ if(s?r.rsi>70:r.rsi<30)out.add("rsi");
+ if(s?r.macdUp:r.macdDn)out.add("macd");
+ if(s?r.stUp:r.stDn)out.add("st");
+ return out}
+async function swQuotes(codes,onProg){const out=new Map();
+ const uniq=[...new Set(codes)].filter(Boolean),chunks=[];
+ for(let i=0;i<uniq.length;i+=60)chunks.push(uniq.slice(i,i+60));
+ let idx=0,done=0;
+ const fetchChunk=async chunk=>{
+   const syms=chunk.map(c=>`TWS:${c}:STOCK`).join(",");
+   const d=await fetchJson(
+     `https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${syms}`,8000);
+   let got=0;
+   for(const r of(d.data||[])){const code=String(r["200010"]||"");
+    if(!code)continue;got++;
+    out.set(code,{code,name:r["200009"]||uniMap.get(code)?.name||"",
+     price:num(r["6"]),change:num(r["11"]),changePct:num(r["56"]),
+     volume:num(r["200013"]),epoch:num(r["200007"])||0})}
+   return got};
+ /* 鉅亨並行太高會限流回空：並行 4 批，失敗/回空批次稍候重試一次 */
+ const worker=async()=>{while(idx<chunks.length){const chunk=chunks[idx++];
+   try{if(await fetchChunk(chunk)<chunk.length*0.9)
+     throw new Error("partial")}
+   catch(e){await new Promise(r=>setTimeout(r,600));
+    try{await fetchChunk(chunk)}catch(e2){}}
+   done++;if(onProg)onProg(done,chunks.length)}};
+ await Promise.all(Array.from({length:Math.min(4,chunks.length||1)},worker));
+ return out}
+async function swScan(side,body,seq){const scope=swState.scope,s=side==="strong";
+ const common=["2330","2317","2454","2308","2382","2881","2882","0050",
+  "0056","00878","00919","00929","2603","2615","3037","3231"];
+ const trackCodes=[...new Set(store.tracking.flatMap(l=>l.items.map(i=>i.code)))]
+  .filter(c=>uniMap.has(c));
+ let universeCodes,scopeLabel;
+ if(scope==="fav"){universeCodes=[...new Set([...trackCodes,...common])];
+  scopeLabel="追蹤＋常用"}
+ else if(scope==="etf"){
+  universeCodes=UNIVERSE.filter(r=>r[3]==="ETF"||r[3]==="上櫃ETF").map(r=>r[0]);
+  scopeLabel="全部 ETF"}
+ else{universeCodes=UNIVERSE.filter(r=>r[2]!=="emerging"&&r[3]!=="Index"
+   &&r[3]!=="大盤").map(r=>r[0]);
+  scopeLabel="全市場（上市＋上櫃，不含興櫃）"}
+ const setProg=t=>{if(seq===swSeq&&body.isConnected)
+  body.innerHTML=`<div class="card">${t}</div>`};
+ setProg(`篩選中：抓取${scopeLabel} ${universeCodes.length} 檔即時報價…`);
+ const quotes=await swQuotes(universeCodes,(d,t)=>
+  setProg(`篩選中：抓取${scopeLabel}報價 ${d}/${t} 批…`));
+ if(seq!==swSeq)return null;
+ const valid=[...quotes.values()].filter(q=>q.price!=null&&q.changePct!=null);
+ let pool,poolNote;
+ if(scope==="fav"){pool=valid.slice(0,240);
+  poolNote="追蹤＋常用全數逐檔日K計算"+(valid.length>240?"（超過 240 檔只算前 240 檔）":"")}
+ else{const poolMinVol=Math.min(50,swState.minVol||0);
+  const elig=valid.filter(q=>(q.volume||0)>=poolMinVol);
+  const byChg=[...elig].sort((a,b)=>s?b.changePct-a.changePct
+   :a.changePct-b.changePct).slice(0,80);
+  const byVol=[...elig].filter(q=>s?q.changePct>0:q.changePct<0)
+   .sort((a,b)=>(b.volume||0)-(a.volume||0)).slice(0,40);
+  const map=new Map();[...byChg,...byVol].forEach(q=>map.set(q.code,q));
+  trackCodes.forEach(c=>{const q=quotes.get(c);
+   if(q&&q.price!=null&&q.changePct!=null)map.set(c,q)});
+  pool=[...map.values()];
+  poolNote=`即時報價初篩候選池（當日${s?"漲幅":"跌幅"}前80＋成交量前40（${s?"上漲":"下跌"}股）＋追蹤股，初篩量≥${poolMinVol}張）逐檔日K計算；期間${s?"強勢":"弱勢"}但當日未進候選池者可能遺漏`}
+ setProg(`篩選中：候選池 ${pool.length} 檔，逐檔抓日K計算技術條件 0/${pool.length}…`);
+ await new Promise(r=>setTimeout(r,800)); /* 報價階段後稍停，避免鉅亨限流累積 */
+ const rows=[];let idx=0,done=0,failed=0;const retryQ=[];
+ const worker=async()=>{while(idx<pool.length){const q=pool[idx++];
+   try{const bars=await cnyesHistory(`TWS:${q.code}:STOCK`,"D");
+    const m=swMetrics(q,bars);if(m)rows.push(m);else retryQ.push(q)}
+   catch(e){retryQ.push(q)}
+   done++;if(done%10===0||done===pool.length)
+    setProg(`篩選中：候選池 ${pool.length} 檔，逐檔抓日K計算技術條件 ${done}/${pool.length}…`)}};
+ /* 鉅亨日K並行太高會限流回空：並行 6 檔，失敗者低速重試一輪 */
+ await Promise.all(Array.from({length:Math.min(6,pool.length||1)},worker));
+ if(retryQ.length&&seq===swSeq){
+  setProg(`篩選中：日K失敗 ${retryQ.length} 檔重試中…`);
+  let ri=0;
+  const rworker=async()=>{while(ri<retryQ.length){const q=retryQ[ri++];
+    await new Promise(r=>setTimeout(r,250));
+    try{const bars=await cnyesHistory(`TWS:${q.code}:STOCK`,"D");
+     const m=swMetrics(q,bars);if(m)rows.push(m);else failed++}
+    catch(e){failed++}}};
+  await Promise.all(Array.from({length:Math.min(3,retryQ.length)},rworker))}
+ if(seq!==swSeq)return null;
+ return{at:Date.now(),side,scope,scopeLabel,universe:universeCodes.length,
+  quoted:valid.length,pool:pool.length,failed,rows,poolNote}}
+function swRenderResults(side,data){const body=$("#swBody");
+ if(!body||!data)return;
+ const s=side==="strong",period=swState.period,checked=swState.conds[side];
+ const defs=swCondDefs(side,period);
+ const labelOf=id=>(defs.find(d=>d[0]===id)||[])[1]||id;
+ const periodLabel=(SW_PERIODS.find(p=>p[0]===period)||[])[1];
+ let hits=data.rows.map(r=>({r,sat:swSatisfied(r,side,period)}))
+  .filter(x=>(x.r.volume||0)>=(swState.minVol||0))
+  .filter(x=>{if(!checked.size)return true;
+   return swState.match==="all"?[...checked].every(id=>x.sat.has(id))
+    :[...checked].some(id=>x.sat.has(id))});
+ const retOf=x=>x.r["ret"+period]??(s?-999:999);
+ hits.sort((a,b)=>swState.sort==="vol"?(b.r.volRatio||0)-(a.r.volRatio||0)
+  :swState.sort==="cnt"?b.sat.size-a.sat.size
+   ||(s?retOf(b)-retOf(a):retOf(a)-retOf(b))
+  :(s?retOf(b)-retOf(a):retOf(a)-retOf(b)));
+ const total=hits.length;hits=hits.slice(0,100);
+ const time=new Date(data.at).toLocaleTimeString("zh-TW",
+  {timeZone:"Asia/Taipei",hour12:false});
+ body.innerHTML=`<section class="funcblock"><h3>${s?"強勢":"弱勢"}篩選結果：符合 ${total} 檔${total>100?"（顯示前 100 檔）":""}（${periodLabel}，台北 ${time} 掃描）</h3>
+  <div class="small dim" style="margin:.2rem 0 .5rem">範圍：${esc(data.scopeLabel)} ${data.universe} 檔，報價取得 ${data.quoted} 檔，候選池 ${data.pool} 檔（日K計算成功 ${data.rows.length} 檔${data.failed?`、失敗/資料不足 ${data.failed} 檔`:""}）；${esc(data.poolNote)}。成交量門檻 ≥${swState.minVol||0} 張。</div>
+  ${hits.length?`<div class="swlist">${hits.map((x,i)=>{const r=x.r,
+    ret=r["ret"+period];
+   return`<div class="swrow${currentHit()&&currentHit().code===r.code?" is-current":""}" data-row-detail="${esc(r.code)}" title="點整列看詳情">
+    <span class="swrank num">${i+1}</span>
+    <span class="swname">${nameBtn(r.code,r.name)}${currentHit()&&currentHit().code===r.code?'<span class="curtag">目前個股</span>':""}</span>
+    <span class="swpx"><b class="num ${cls(r.changePct)}">${fmt(r.price)}</b><span class="small num ${cls(ret)}">${periodLabel} ${signed(ret)}%</span><span class="small dim num">量比 ${r.volRatio==null?"--":fmt(r.volRatio)}・量 ${fmtInt(r.volume)}張</span></span>
+    <span class="swtags">${[...x.sat].map(id=>`<span class="swtag${checked.has(id)?" on":""}">${esc(labelOf(id))}</span>`).join("")||'<span class="small dim">無符合標籤</span>'}</span>
+    <span class="swacts"><button class="btn sm" data-detail="${esc(r.code)}">詳情</button>${trackBtn(r.code,r.name)}</span>
+   </div>`}).join("")}</div>`
+  :`<div class="card">無符合條件的股票，放寬條件（減少勾選、改「任一條件」、降低成交量門檻）再試。</div>`}
+  ${introHtml("說明","期間漲跌：當日＝相對昨收；週／月／季＝現價相對 5／20／60 個交易日前收盤。突破新高＝現價高於前 20／60 日最高價（跌破新低反之）；量比＝今日成交量÷前20日均量（盤中量未滿，收盤後較準）；RSI 為 RSI(14)；MACD 黃金／死亡交叉與 SuperTrend 翻多／翻空看近 3 個交易日內是否發生（SuperTrend ATR10×3，與技術圖表相同算法）。標籤列出該檔符合的全部條件，勾選中的條件以金色實心標示。僅供篩選參考，不是投資建議。")}
+  </section>`}
+async function viewStrength(side){const s=side==="strong";
+ const checked=swState.conds[side];
+ $("#view").innerHTML=`<h2>${s?"強勢股篩選（強）":"弱勢股篩選（弱）"}</h2>
+ ${introHtml((s?"強勢股":"弱勢股")+"篩選說明",`智慧監控「${s?"強":"弱"}」分頁：依期間（當日／週5日／月20日／季60日）漲跌排行與技術條件篩選${s?"強勢":"弱勢"}股，與「條件選股」並存不取代。條件可勾選組合，選「任一條件」或「全部條件」；切換期間／條件即時以本次掃描資料重篩，不重抓。資料範圍誠實標示：全市場（上市＋上櫃，不含興櫃）與全部 ETF 先以鉅亨即時報價初篩候選池（當日${s?"漲幅":"跌幅"}前80＋成交量前40＋追蹤股），再逐檔抓鉅亨日K（近約一年）計算突破／均線／量比／RSI／MACD／SuperTrend；期間${s?"強勢":"弱勢"}但當日未進候選池者可能遺漏。追蹤＋常用範圍全數逐檔計算。結果點任一檔進詳情並設為全站目前個股，可直接加入追蹤。僅供篩選參考，不是投資建議。`)}
+ ${curStripHtml()}
+ <section class="funcblock"><h3>篩選條件</h3>
+  <div class="periods" id="swPeriods" role="group" aria-label="期間">${SW_PERIODS.map(([d,l])=>`<button data-sw-period="${d}" class="${d===swState.period?"on":""}">${l}</button>`).join("")}</div>
+  <div class="swconds" id="swConds"></div>
+  <div class="formrow">
+   <label class="f">符合方式<select id="swMatch"><option value="any"${swState.match==="any"?" selected":""}>任一條件</option><option value="all"${swState.match==="all"?" selected":""}>全部條件</option></select></label>
+   <label class="f">排序<select id="swSort"><option value="ret"${swState.sort==="ret"?" selected":""}>期間漲跌幅</option><option value="vol"${swState.sort==="vol"?" selected":""}>量比</option><option value="cnt"${swState.sort==="cnt"?" selected":""}>符合條件數</option></select></label>
+   <label class="f">成交量 ≥ 張<input type="number" id="swMinVol" value="${swState.minVol}" step="50" min="0" style="width:7em" aria-label="成交量門檻（張）"></label>
+   <label class="f">範圍<select id="swScope"><option value="all"${swState.scope==="all"?" selected":""}>全市場候選池</option><option value="fav"${swState.scope==="fav"?" selected":""}>追蹤＋常用</option><option value="etf"${swState.scope==="etf"?" selected":""}>全部 ETF 候選池</option></select></label>
+   <button class="btn primary" id="swRun">重新篩選</button></div>
+  ${introHtml("說明","期間／條件／符合方式／排序／成交量門檻改了立即重篩（用本次掃描資料）；換範圍或按「重新篩選」（或右上 ↻ 刷新）才重新抓取。5 分鐘內回本頁直接用上次掃描結果；本頁刷新模式預設手動，切自動會依選定秒數重掃（掃描中該輪跳過）。")}
+ </section><div id="swBody"></div>`;
+ const rerender=()=>{const data=swCache[side+"|"+swState.scope];
+  if(data)swRenderResults(side,data)};
+ const run=async()=>{const seq=++swSeq;swScanning=true;
+  const body=$("#swBody");if(body)body.innerHTML=`<div class="card">篩選中…</div>`;
+  try{const data=await swScan(side,body,seq);
+   if(data&&seq===swSeq&&route.cat==="smart"&&route.sub===side){
+    swCache[side+"|"+data.scope]=data;swRenderResults(side,data)}}
+  catch(e){if(seq===swSeq&&body&&body.isConnected)
+   body.innerHTML=`<div class="card">篩選失敗：${esc(e.message)}，請檢查網路後按「重新篩選」。</div>`}
+  finally{if(seq===swSeq)swScanning=false}};
+ const wireConds=()=>{$$("#swConds [data-sw-cond]").forEach(cb=>
+  cb.onchange=()=>{if(cb.checked)checked.add(cb.dataset.swCond);
+   else checked.delete(cb.dataset.swCond);rerender()})};
+ const drawConds=()=>{$("#swConds").innerHTML=
+  swCondDefs(side,swState.period).map(([id,l])=>
+   `<label class="swcond"><input type="checkbox" data-sw-cond="${id}" aria-label="${esc(l)}"${checked.has(id)?" checked":""}>${esc(l)}</label>`).join("");
+  wireConds()};
+ drawConds();
+ $$("#swPeriods [data-sw-period]").forEach(b=>b.onclick=()=>{
+  swState.period=+b.dataset.swPeriod;
+  $$("#swPeriods [data-sw-period]").forEach(x=>
+   x.classList.toggle("on",+x.dataset.swPeriod===swState.period));
+  drawConds();rerender()});
+ $("#swMatch").onchange=e=>{swState.match=e.target.value;rerender()};
+ $("#swSort").onchange=e=>{swState.sort=e.target.value;rerender()};
+ $("#swMinVol").onchange=e=>{swState.minVol=Math.max(0,num(e.target.value)||0);
+  rerender()};
+ $("#swScope").onchange=e=>{swState.scope=e.target.value;
+  const data=swCache[side+"|"+swState.scope];
+  if(data&&Date.now()-data.at<5*60e3)swRenderResults(side,data);else run()};
+ $("#swRun").onclick=run;
+ const cached=swCache[side+"|"+swState.scope];
+ if(cached&&Date.now()-cached.at<5*60e3)swRenderResults(side,cached);
+ else run()}
 async function viewBacktest(){
   /* 目前個股全站共用：進本頁直接回測目前個股（台股），搜尋欄保持清空；
      國外股/指數明示未提供，不自動跳頁。換股用查詢欄選股即同步全站。 */
@@ -6675,7 +7051,8 @@ function buildSpecMd(){
 "- 基本面明細：營收子頁（標籤「營收」）最上方有每月營收折線圖，近四年每一年一條不同顏色線、1–12月對齊比較，圖例標年份與全年/累計合計，點/移過折線以十字線與讀數列顯示該月營收與 MoM/YoY，Y軸依區間縮放並標刻度（不一定從0起，須註明）；下方可切換月/季/年顯示與統計並記住選擇——月：2015 年起每月一列，預設近36月可切60/120月/全部，欄位月營收/MoM 月增/YoY 年增/當年累計/累計 YoY；季：三個月合計每季一列，預設近12季可切20/40季/全部，欄位季營收/QoQ 季增/YoY 年增/月平均/月數，未滿季標示且 QoQ/YoY 不計算；年：全年合計每年一列，可切近5年/10年/全部，欄位年營收/YoY（未滿年為同期累計 YoY）/月平均/最高月/最低月/月數。紅漲綠跌，標示實際筆數與起訖；財報抓 2015 年起、每季一列，預設近 12 季可切近 20/40 季/全部，單季/累計（年初至今）可切換，欄位營收/季增 QoQ/營收 YoY/毛利率/營益率/淨利率/EPS/EPS YoY/ROE（近四季），去年同季 EPS≤0 時 EPS YoY 顯示 --；本益比/殖利率抓 2015 年起日資料，可切近 3/5/10 年/全部，顯示目前本益比/殖利率/股價淨值比與區間高低/平均/中位/目前位階（百分位），每月一列（月底最後交易日，含本益比 MoM），並列同業比較表（同產業追蹤/清單優先、其餘依代號共 20 檔，本益比/殖利率/淨值比/市值估/現價，可點欄位排序，點名稱跳該股明細，本檔底色標示，附同業中位數）。市值為現價×股數估算（股數以股本÷面額 10 元估）須標「估」；ETF/指數無月營收/財報/同業時誠實標示，不編造。範圍與單季/累計選擇記住。基本面明細上方不用大卡片：改精簡一列摘要條（小字、框線區分、橫排換行，高度大幅縮小）——營收頁最新月營收/MoM/YoY/當年累計YoY（季模式改最新季營收/QoQ/YoY/近四季合計、年模式改最新年累計/同期YoY/上一完整年/月平均），財報頁最新季EPS/EPS YoY/近四季EPS/三率/ROE，估值頁本益比/殖利率/淨值比/資料筆數（區間統計小字附在各項下），配息摘要與國外基本面同樣用精簡摘要條。",
 "- 國外個股基本面：辨識 Yahoo 代號格式（美股 AAPL/NVDA/BRK.B、005930.KS、7203.T、0700.HK、600519.SS、300750.SZ 等）與成分股上市地（US/JP/KS/HK/SH/SZ 自動轉 Yahoo 代號）。國外股沒有台灣式月營收，營收頁明示改顯示季營收：最上方季營收折線圖（近四年每一年一條不同顏色線、Q1–Q4 依季末月份對齊，圖例標年份與合計，點看該季營收與 QoQ/YoY；來源季數不足時誠實標示實際涵蓋、不補假資料），下方可切季/年並記住選擇（季每季一列含季增 QoQ/年增 YoY、年為年營收含 YoY），不假裝月資料；財報頁逐季一列營收/QoQ/YoY/毛利率/營益率/淨利率/EPS/EPS YoY/ROE（近四季）＋年財報；估值頁本益比/預估本益比/殖利率/股價淨值比/股價營收比/市值/逐季本益比淨值比/同業比較（Yahoo 推薦同業，能抓多少抓多少，可排序、點名稱跳該股）/配息紀錄（除息日/每股金額）；配息紀錄頁同樣可查國外股（年度彙總＋明細，幣別標示）。幣別一律標示原幣別（財報幣別/報價幣別），金額以億/兆呈現、不換算台幣。EPS：Yahoo timeseries 無 EPS 欄位時以淨利÷期末股數估算標「估」，SEC 備援用申報稀釋 EPS；市值現價×股數估算標明；殖利率近12月配息÷現價計算（quoteSummary 抓到時用其值）。追蹤中的國外股現價接 Yahoo 經 relay，點整列進基本面；技術圖表/籌碼/警示/庫存/回測為台股來源，選到國外股誠實提示並導向基本面，不硬算。",
 "5. ETF分析：ETF清單、配息行事曆。",
-"6. 智慧監控：自選警示、條件選股、策略回測（均線交叉）、AI分析（規則式多因子計分，非機器學習）。",
+"6. 智慧監控：自選警示、條件選股、強（強勢股篩選）、弱（弱勢股篩選）、策略回測（均線交叉）、AI分析（規則式多因子計分，非機器學習）。",
+"- 強勢股／弱勢股篩選（智慧監控「強」「弱」分頁，與條件選股並存不取代）：期間切換當日／週（5日）／月（20日）／季（60日）；篩選條件可勾選組合（任一條件／全部條件）：期間漲跌幅門檻排行（當日≥3%、週≥8%、月≥15%、季≥25%，弱勢反之）、突破20日／60日新高（弱：跌破新低）、站上／跌破MA20／MA60、量增（量比＝今日量÷前20日均量，>1.5／>2）、接近漲停／跌停（≥9%／≤-9%）、RSI(14)>70／<30、MACD黃金／死亡交叉（近3日）、SuperTrend翻多／翻空（近3日，ATR10×3與技術圖表同算法）；可選排序（期間漲跌幅／量比／符合條件數）與成交量門檻。結果列：排名、代碼名稱、價格、期間漲跌%、量比與成交量、符合條件標籤（勾選中金色實心），點列進詳情並設為目前個股、可加入追蹤，顯示前100檔。資料範圍誠實標示：全市場（上市＋上櫃，不含興櫃）與全部ETF先以鉅亨即時報價初篩候選池（當日漲跌幅前80＋成交量前40＋追蹤股），再逐檔抓鉅亨日K（近約一年）計算，期間強弱但當日未進候選池者可能遺漏，畫面標示母體／候選池／成功檔數；追蹤＋常用範圍全數逐檔計算。切換期間／條件以本次掃描資料即時重篩，5分鐘內回頁用上次結果，說明縮排預設收起。",
 "7. 庫存損益：分批新增（可填買入日期），同檔自動歸組＋小計，每批成本分開算。",
 "8. 當沖模式：當沖試算（手續費 0.1425%×折扣、最低 20 元；證交稅減半，股票 0.15%、ETF 0.05%）。",
 "",
@@ -6706,7 +7083,7 @@ function buildSpecMd(){
 "- 手機按「上一步」逐層返回：最外層切分類／子頁籤與分頁不寫逐頁歷史，在最外層按上一步直接離開專案、不跳「是否退出？」確認、無任何訊息；只有真層逐層退——個股／指數詳情、確認／輸入彈窗、規格包面板、搜尋建議選單每開一層記一筆專屬瀏覽器歷史，上一步只退最上層，畫面內關閉同步消耗對應歷史不留死紀錄，重進乾淨無殘留。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
 "- 刷新規則：頂部「自動／手動」切換與 3秒／5秒、↻刷新並列，每頁各自記住模式（存 settings.refreshModeByPage，帳號同步／匯出匯入都帶；個股詳情、指數詳情各算一頁，不分代號與詳情頁籤），預設行情總覽自動、其他所有頁面（追蹤、技術分析、籌碼、基本面、ETF、智慧監控、庫存、當沖、個股/指數詳情、連線診斷）手動，維持原況。切到自動該頁依選定的 3秒／5秒自動刷新且切換當下立刻刷新一次，切到手動停止自動、按右側固定「↻ 刷新」手動更新，切換即時生效並記住，下次進該頁沿用上次模式；頂欄狀態字顯示目前頁面模式，手動模式時 3秒／5秒鈕變淡（改間隔先存設定、切自動後生效）。有輕量刷新函式的頁（總覽、追蹤、技術、個股/指數詳情、ETF清單、自選警示、庫存）自動時只更新報價／現價欄位不整頁重繪（技術頁只更新報價列、K線不重繪）；沒有的頁（籌碼、基本面、配息紀錄、配息行事曆、連線診斷、AI分析）自動時比照手動刷新清快取整頁重抓但保留捲動位置，輸入中／選單彈窗開啟／查詢歷史展開／內容載入中時該輪跳過不打斷；條件選股／策略回測以原條件重跑（選股抓取中不重疊），當沖輸入即算、自動只重算不重抓。手動模式進入頁面填入最後一次刷新資料、不自動重繪；背景分頁不刷新。查詢新標的／切換條件照常即時抓取查詢，不受模式影響。操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。刷新（自動／手動、切到自動的立即刷新、帳號同步重繪都一樣）必須原地更新資料、保留捲動位置與展開狀態，不得重置頁面跳回最上方：重繪前保存視窗與內層捲動容器（如籌碼表 .tblwrap）的 scrollTop／scrollLeft 及 <details> 展開狀態（說明縮排、指數刪除清單等），重繪後還原；整頁重繪（籌碼／基本面／配息／行事曆／診斷／AI／個股與指數詳情／選股回測重跑）期間鎖住內容區最小高度，載入中內容變矮不夾捲動、載入完成才解鎖並再還原一次，非同步子區塊晚到也補還原；輕量更新頁只換報價欄位，視窗捲動僅在被重置到頂部時還原、不干擾總覽錨點補償。使用者在刷新期間自己捲動／操作就取消後續還原不搶捲動；只有切換頁面／子頁／詳情才回頂部。修改即時刷新：所有修改資料的動作（新增／刪除個股、新增／刪除／改名追蹤清單、拖曳排序、庫存增刪、警示增刪、指數增減、基本面清單增刪、查詢歷史增刪、匯入、設定變更等）完成後立即原地刷新頁面資料一次（保留捲動位置與說明展開狀態），不等自動刷新週期、不跳回最上方；只在修改完成後刷新一次，不重複、不連續刷新（局部更新即可的只更新該區一次，修改刷新後自動刷新計時重設，不緊接著再刷一次）。帳號同步收到別台新資料也即時更新畫面：使用者輸入中／查詢歷史展開／彈窗開啟／詳情頁時先延後不打斷，解除後只補刷新一次，任一次重繪已帶入最新資料就取消待補刷新。",
 "- 代號／中文名稱可切換上下順序，切換前後欄高欄寬不變。",
-"- 追蹤清單多份時一次只顯示一份，不在下方排列各清單：在清單區左右撥動切換（清單區撥動優先切清單，不觸發頁面左右滑切分類；上下捲動照常，拖左側 ⠿ 排序不受影響），頂部顯示目前清單名稱與第幾份／共幾份並有小圓點指示，也可按 ‹ › 或小圓點切換；加股加入目前顯示的清單，切換只重繪清單區、不重抓報價、不跳捲動位置，目前份數只記本次開啟、不存檔不同步。新增清單必須輸入名稱：名稱欄空白（去除前後空白後為空）時「新增清單」按鍵 disabled 無效，不自動命名清單1／清單2，輸入名稱後才可新增，新增後直接顯示新清單。追蹤頁版面：上方依序為新增追蹤清單區、目前清單、帳號同步、匯出／匯入代碼，「追蹤說明」整組縮排移到頁面最下方（匯出／匯入區之後），不佔上方空間；新增追蹤清單區的說明改縮排，輸入欄與「新增清單」按鍵保持可見，其下方一列「說明 ▸ 展開」預設收起，點展開才顯示新增必須輸入名稱（空白按鍵無效、不自動命名）、加股用最上方查詢欄加入目前顯示清單、左右撥動切換與改名規則，刷新重繪保留其展開狀態。重新命名：目前清單名稱旁有「✎ 改名」按鈕，點按跳出改名彈窗（預填現名並全選，名稱去除前後空白後為空時「儲存」disabled 不可儲存，Enter 儲存、取消／上一步不改名，改名只重繪清單區不跳捲動）；每一份都可改名，第一份預設名「自選股」也可改名（仍不可刪除），改名後遷移／同步正規化不得強制改回「自選股」（只補空白名稱；舊格式帶 favorites 的預設名「追蹤清單」才轉「自選股」），新名稱存本機並隨帳號同步（tracking 分項）與匯出代碼帶出，匯入合併依清單名稱比對（舊格式「追蹤清單」對到第一份）。單份追蹤清單上限 100 檔（標題顯示 x/100，清單份數無上限）：滿額加股（全站加入追蹤、追蹤頁加股、查詢歷史＋、國外股、自選 ETF）擋下並提示先移除不要的；匯入合併與舊自選股併入（匯入／同步）溢出的個股自動溢到「名稱（續）」清單（滿了再「（續2）」）不遺失，匯入完成提示溢出檔數；既有／同步／匯入覆蓋整份超過 100 檔的清單不刪減不拆分、顯示實際 x/100，降到 100 檔以下前不能再加。追蹤清單各個股列不顯示日期與時間，成交量（單量）移到右邊與價格／漲跌同一區（價格、漲跌、量由上而下緊湊三行，國外股第三行改顯示國家／幣別／來源），左邊名稱／代碼欄只留名稱與代碼兩行、名稱／代碼切換欄高固定不變，每列高度縮小、一屏看更多檔。自選股已整合併入追蹤第一份清單（預設名「自選股」、可改名不可刪除、無獨立自選股頁面），既有自選股資料遷移併入並與已在任一追蹤清單者去重、不遺失；全站「加入追蹤」（上方查詢建議、詳情、技術／籌碼／配息／ETF／條件選股／AI 等頁按鈕、查詢歷史＋、國外股）統一加入目前顯示的追蹤清單且不跳頁，追蹤頁上方查詢一進頁即登記「加入追蹤」、建議列不重複顯示加入按鈕。匯出代碼不再含 favorites，舊代碼／舊雲端 favorites 匯入／同步時自動併入第一份清單（預設「自選股」、已改名保留新名）去重，帳號同步分項以 tracking 為準（舊 favorites 修改時間併入 tracking 比較、合併後雲端改寫新格式）；舊 #/market/favorites 深連結導向追蹤頁。條件選股／AI／配息行事曆／技術籌碼配息預設股／同業優先等原引用自選股處改引用追蹤清單。",
+"- 追蹤清單多份時一次只顯示一份，不在下方排列各清單：在清單區左右撥動切換（清單區撥動優先切清單，不觸發頁面左右滑切分類；上下捲動照常，拖左側 ⠿ 排序不受影響），頂部顯示目前清單名稱與第幾份／共幾份並有小圓點指示，也可按 ‹ › 或小圓點切換；加股加入目前顯示的清單，切換只重繪清單區、不重抓報價、不跳捲動位置，目前份數只記本次開啟、不存檔不同步。新增清單必須輸入名稱：名稱欄空白（去除前後空白後為空）時「新增清單」按鍵 disabled 無效，不自動命名清單1／清單2，輸入名稱後才可新增，新增後直接顯示新清單。追蹤頁版面：上方依序為新增追蹤清單區、目前清單、帳號同步、匯出／匯入代碼，「追蹤說明」整組縮排移到頁面最下方（匯出／匯入區之後），不佔上方空間；新增追蹤清單區的說明改縮排，輸入欄與「新增清單」按鍵保持可見，其下方一列「說明 ▸ 展開」預設收起，點展開才顯示新增必須輸入名稱（空白按鍵無效、不自動命名）、加股用最上方查詢欄加入目前顯示清單、左右撥動切換與改名規則，刷新重繪保留其展開狀態。重新命名：目前清單名稱旁有「✎ 改名」按鈕，點按跳出改名彈窗（預填現名並全選，名稱去除前後空白後為空時「儲存」disabled 不可儲存，Enter 儲存、取消／上一步不改名，改名只重繪清單區不跳捲動）；每一份都可改名，第一份預設名「自選股」也可改名（仍不可刪除），改名後遷移／同步正規化不得強制改回「自選股」（只補空白名稱；舊格式帶 favorites 的預設名「追蹤清單」才轉「自選股」），新名稱存本機並隨帳號同步（tracking 分項）與匯出代碼帶出，匯入合併依清單名稱比對（舊格式「追蹤清單」對到第一份）。單份追蹤清單上限 100 檔（標題顯示 x/100，清單份數無上限）：滿額加股（全站加入追蹤、追蹤頁加股、查詢歷史＋、國外股、自選 ETF）擋下並提示先移除不要的；匯入合併與舊自選股併入（匯入／同步）溢出的個股自動溢到「名稱（續）」清單（滿了再「（續2）」）不遺失，匯入完成提示溢出檔數；既有／同步／匯入覆蓋整份超過 100 檔的清單不刪減不拆分、顯示實際 x/100，降到 100 檔以下前不能再加。追蹤清單各個股列不顯示日期與時間，成交量（單量）移到右邊與價格／漲跌同一區（價格、漲跌、量由上而下緊湊三行，國外股第三行改顯示國家／幣別／來源），左邊名稱／代碼欄只留名稱與代碼兩行、名稱／代碼切換欄高固定不變，每列高度縮小、一屏看更多檔。自選股已整合併入追蹤第一份清單（預設名「自選股」、可改名不可刪除、無獨立自選股頁面），既有自選股資料遷移併入並與已在任一追蹤清單者去重、不遺失；全站「加入追蹤」（上方查詢建議、詳情、技術／籌碼／配息／ETF／條件選股／AI 等頁按鈕、查詢歷史＋、國外股）統一加入目前顯示的追蹤清單且不跳頁，追蹤頁上方查詢一進頁即登記「加入追蹤」、建議列不重複顯示加入按鈕。匯出代碼不再含 favorites，舊代碼／舊雲端 favorites 匯入／同步時自動併入第一份清單（預設「自選股」、已改名保留新名）去重，帳號同步分項以 tracking 為準（舊 favorites 修改時間併入 tracking 比較、合併後雲端改寫新格式）；舊 #/market/favorites 深連結導向追蹤頁。條件選股／AI／配息行事曆／技術籌碼配息預設股／同業優先等原引用自選股處改引用追蹤清單。追蹤清單多空判定：規則同策略回測預設 MA5 vs MA20，MA5>MA20 看多（規則持有）、MA5<MA20 看空（短均線在長均線下方，規則說不持有），個股名字本身不上色，名字後加（多）／（空），方形底色只上括號內「多」紅底白字／「空」綠底白字單字，（）括號不上色，不另設判定欄；兩線相等、日K不足20根、日K逾16天或抓取中不標示，國外個股不標示；盤中以現價代入今日收盤估算、收盤後以實際收盤為準，日K FinMind 近50天直抓快取本裝置（約6小時更新、開啟追蹤頁或切換清單補抓目前清單、已查過先用本地日K歷史），名字 title／aria 顯示 MA5／MA20 與日K日期；多空規則註記常駐在追蹤清單下方（MA5 vs MA20 判定、（多）紅底／（空）綠底方形只上單字、括號與名字不上色、資料不足不標示，畫面上直接看得到、不收進縮排），完整規則同時寫在追蹤說明縮排內。",
 "- 自動偵測螢幕尺寸調整版面（手機／平板／桌面／寬螢幕／橫向），手機不需橫向捲動；支援大字版與深／淺色。",
 "- 紅漲綠跌（台股慣例）。",
 "",
