@@ -1002,6 +1002,36 @@ header #voiceBtn{position:absolute;right:.3rem;top:50%;transform:translateY(-50%
 #fundDetail .funcblock,#fundResult .funcblock{margin:.35rem 0}
 .tblwrap.chiptbl.chipflow{max-height:none;overflow-x:auto;overflow-y:visible}
 .tblwrap.chiptbl.chipflow th{top:auto}
+/* ---------- 海外成分即時（2026-12-24 定案，第一版 00875） ----------
+   加權估算置頂大字、覆蓋率與市場狀態同列、匯率貢獻分開一行、
+   前五大貢獻/拖累兩欄、成分列權重＋美股漲跌（手機不橫捲） */
+.ovstag{border-color:var(--accent);color:var(--accent);font-weight:800}
+.ovhero{background:color-mix(in srgb,var(--accent) 10%,var(--panel2));border:1.5px solid var(--accent);border-radius:12px;padding:.6rem .75rem;margin-bottom:.55rem}
+.ovhero .ovtop{display:flex;flex-wrap:wrap;align-items:baseline;gap:.3rem .7rem}
+.ovhero .ovlbl{font-weight:900}
+.ovhero .ovbig{font-size:1.9rem;font-weight:900;line-height:1.15}
+.ovhero .ovmeta{display:flex;flex-wrap:wrap;gap:.2rem .8rem;margin-top:.25rem;font-size:.88rem}
+.ovhero .ovfx{margin-top:.35rem;padding-top:.35rem;border-top:1px dashed var(--line);font-size:.92rem;display:flex;flex-wrap:wrap;gap:.2rem .8rem}
+.ovhero .lowcov{color:var(--warn);font-weight:900}
+.ovmkt{display:inline-block;padding:.05rem .55rem;border-radius:999px;border:1.5px solid var(--line);font-weight:800;font-size:.85rem}
+.ovmkt.open{color:var(--ok);border-color:var(--ok)}
+.ovmkt.ext{color:var(--warn);border-color:var(--warn)}
+.ovcontrib{display:grid;grid-template-columns:1fr 1fr;gap:.55rem;margin-bottom:.55rem}
+@media(max-width:640px){.ovcontrib{grid-template-columns:1fr}}
+.ovcontrib .card h4{margin:.1rem 0 .35rem}
+.ovcrow{display:flex;align-items:baseline;gap:.45rem;padding:.16rem 0;border-bottom:1px dashed var(--line);font-size:.92rem}
+.ovcrow:last-child{border-bottom:0}
+.ovcrow .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ovrows{display:grid;gap:.35rem}
+.ovrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:.15rem .7rem;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:.45rem .6rem}
+.ovrow .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.ovrow .sub{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.15rem .7rem;font-size:.82rem;color:var(--dim);align-items:center}
+.ovrow .w{font-weight:800;white-space:nowrap}
+.ovrow .px{text-align:right;white-space:nowrap}
+.ovrow .px b{font-size:1.05rem}
+.ovrow .px .chg{display:block;font-weight:800}
+.ovrow.nous{opacity:.75}
+.ovrow .btn{min-height:2rem;padding:.15rem .55rem}
 </style>
 </head>
 <body>
@@ -1073,7 +1103,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.24.27";
+const APP_VERSION="2026.12.24.28";
 let toastTimer=null;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",3200)}
 /* 刪除復原 toast：刪除後 6 秒內可按「復原」還原（誤刪不用重建） */
 function toastUndo(m,undoFn){const t=$("#toast");t.innerHTML="";
@@ -3218,7 +3248,7 @@ const CATS=[
  {id:"tech",label:"技術分析",short:"技術",subs:[["chart","技術/回測"]]},
  {id:"chips",label:"籌碼分析",short:"籌碼",subs:[["market","大盤籌碼"],["stock","個股籌碼"]]},
  {id:"fund",label:"基本面分析",short:"基本面",subs:[["fund","基本面"]]},
- {id:"etf",label:"ETF分析",short:"ETF",subs:[["list","ETF清單"],["filter","篩選排序"],["reverse","成分股反查"],["calendar","配息行事曆"]]},
+ {id:"etf",label:"ETF分析",short:"ETF",subs:[["list","ETF清單"],["filter","篩選排序"],["reverse","成分股反查"],["overseas","海外即時"],["calendar","配息行事曆"]]},
  {id:"smart",label:"智慧監控",short:"智慧",subs:[["alerts","自選警示"],["screening","選股"]]},
  {id:"portfolio",label:"庫存損益",short:"庫存",subs:[["holdings","庫存/當沖"]]}];
 /* 第二批合併（2026-12-24 使用者批准全部）：選股四頁（條件選股/強/弱/
@@ -3527,7 +3557,7 @@ function refreshPageLabel(key){key=key||refreshPageKey();
  const found=c&&c.subs.find(([id])=>id===sub);return found?found[1]:key}
 function refreshModeFor(key){key=key||refreshPageKey();
  const m=store.settings.refreshModeByPage&&store.settings.refreshModeByPage[key];
- return m==="auto"||m==="manual"?m:(key==="market/overview"?"auto":"manual")}
+ return m==="auto"||m==="manual"?m:((key==="market/overview"||key==="etf/overseas")?"auto":"manual")}
 function autoRefreshAllowed(){return refreshModeFor()==="auto"}
 function refreshModeNote(){const sec=store.settings.refreshSec===3?3:5;
  return autoRefreshAllowed()?`自動${sec}秒刷新`:"手動刷新（按工具列右側「刷新」更新）"}
@@ -3699,7 +3729,7 @@ async function render(keepSearch,preserveScroll){if(route.cat==="market"&&route.
    "tech/chart":()=>mergeModes.tech==="backtest"?viewBacktest():viewTech(),
    "chips/market":viewChipsMarket,"chips/stock":viewChipsStock,
    "fund/fund":()=>mergeModes.fund==="dividend"?viewDividend():viewFund(mergeModes.fund),
-   "etf/list":viewEtfList,"etf/filter":viewEtfList,"etf/reverse":viewEtfList,"etf/calendar":viewEtfCalendar,
+   "etf/list":viewEtfList,"etf/filter":viewEtfList,"etf/reverse":viewEtfList,"etf/overseas":viewEtfOverseas,"etf/calendar":viewEtfCalendar,
    "smart/alerts":viewAlerts,
    "smart/screening":()=>mergeModes.smart==="screening"?viewScreening()
      :mergeModes.smart==="ai"?viewAi():viewStrength(mergeModes.smart),
@@ -6668,7 +6698,7 @@ async function viewEtfList(){
        `<div class="ctrybar" role="img" aria-label="國家組成：${esc(m.countries.map(c=>c[0]+" "+fmt(c[1],1)+"%").join("、"))}">${m.countries.map(([c,p])=>`<i style="width:${ctrySum?p/ctrySum*100:0}%;background:${ctryColor(c)}" title="${esc(c)} ${fmt(p,2)}%"></i>`).join("")}</div>
         <div class="etfctrylabels">${selBadges}${top.map(([c,p])=>`<span><i class="dotc" style="background:${ctryColor(c)}"></i>${esc(c)} ${fmt(p,p<10?1:0)}%</span>`).join("")}${rest.length?`<span>其他 ${rest.length} 國 ${fmt(restPct,1)}%</span>`:""}${m.cdate?`<span>（${esc(m.cdate)}）</span>`:""}</div>`
        :`<div class="etfctrylabels"><span>國家組成無資料${m.region?"（投資區域："+esc(m.region)+"）":""}</span></div>`}</div>
-     <div class="etfact"><button class="btn sm etfexpandbtn" data-etf-expand="${esc(e.code)}" aria-expanded="${expanded}">${expanded?"收起成分股 ▴":"成分股 ▾"}</button>
+     <div class="etfact">${OVERSEAS_ETFS[e.code]?`<button class="btn sm ovstag" data-etf-goto="overseas" title="到海外成分即時專區看美股成分漲跌">海外即時</button>`:""}<button class="btn sm etfexpandbtn" data-etf-expand="${esc(e.code)}" aria-expanded="${expanded}">${expanded?"收起成分股 ▴":"成分股 ▾"}</button>
       <button class="btn sm" data-detail="${esc(e.code)}">詳情</button>${trackBtn(e.code,e.name)}</div>
      ${expanded?expandHtml(e):""}
     </article>`};
@@ -6848,6 +6878,149 @@ async function viewEtfList(){
   setAutoRefresh(async()=>{if(route.cat!=="etf"||route.sub!==etfTab||detailCode)return;await loadQuotes()});
   await loadQuotes()}
 
+/* ---------- 海外成分即時（2026-12-24 與 chenoscar/chen2007 討論後定案） ----------
+   ETF 子頁籤「海外即時」專區，第一版只做 00875 國泰網路資安：美股開盤
+   （台股已收盤）時看成分股即時漲跌，預判隔天 ETF 開盤方向。
+   成分權重用現有成分股快照（HOLDINGS_SNAP，標快照日期；投信官方
+   持股/PCF 即時權重取不到，不假裝即時）。美股報價 Yahoo Finance
+   spark 批次（一支請求含全部美股成分＋USD/TWD，瀏覽器直連失敗改經
+   CORS relay），45 秒更新一次（本頁預設自動，工具列可改手動）。
+   加權估算＝Σ(權重×正常盤漲跌幅)÷覆蓋權重，置頂顯示；覆蓋率＝有
+   報價權重÷快照總權重，<80% 標低可信。盤前/盤後變動不混入主估算，
+   只在成分列小字標示。匯率貢獻（USD/TWD）分開一行，未併入主估算。
+   非美股成分（日/韓/英法等）與期貨不計入、漲跌顯示 --；報價取不到
+   一律 --，不編造。估算為非官方、非即時淨值，僅供參考。 */
+const OVERSEAS_ETFS={"00875":true};
+const OVERSEAS_US_ALIAS={"Blackberry Rg":"BB","Open Text Rg":"OTEX"};
+let overseasLastFetch=0,overseasSeq=0;
+async function overseasSpark(symbols){
+  /* Yahoo spark 一次上限 20 檔，分批平行抓（00875 共 46 檔含匯率→3 批） */
+  const chunks=[];for(let i=0;i<symbols.length;i+=20)chunks.push(symbols.slice(i,i+20));
+  const fetchChunk=async chunk=>{
+    const url=`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=5d&interval=1d&_=${Date.now()}`;
+    for(const host of["query1","query2"]){
+      try{return await fetchJson(url.replace("query1",host),7000)}catch(e){}}
+    return fetchViaRelay(url,12000)};
+  const parts=await Promise.allSettled(chunks.map(fetchChunk));
+  const out=new Map();
+  for(const p of parts){if(p.status!=="fulfilled")continue;
+   for(const it of(p.value?.spark?.result||[])){
+    const meta=it?.response?.[0]?.meta;if(!meta)continue;
+    const price=num(meta.regularMarketPrice);
+    if(price==null)continue;
+    const full=num(meta.fulldayPrice);
+    out.set(it.symbol,{price,changePct:num(meta.regularMarketChangePercent),
+      epoch:num(meta.regularMarketTime)||0,
+      extPct:full!=null&&price>0?(full/price-1)*100:null,
+      period:meta.currentTradingPeriod||null})}}
+  if(!out.size)throw new Error("Yahoo spark 無資料");
+  return out}
+function overseasSession(quotes){
+  const now=Math.floor(Date.now()/1000);
+  for(const q of quotes.values()){
+    const p=q.period;if(!p||!p.regular)continue;
+    if(p.pre&&p.post&&p.pre.start===p.pre.end&&p.post.start===p.post.end)continue; /* 匯率無盤前盤後，不判市場狀態 */
+    if(p.regular.start<=now&&now<p.regular.end)return{key:"regular",label:"美股正常盤交易中"};
+    if(p.pre&&p.pre.start<=now&&now<p.pre.end)return{key:"pre",label:"美股盤前（主估算為上一正常盤）"};
+    if(p.post&&p.post.start<=now&&now<p.post.end)return{key:"post",label:"美股盤後（主估算為今日正常盤）"};
+    return{key:"closed",label:"美股休市（顯示最後正常盤）"}}
+  return{key:"unknown",label:"市場狀態待確認"}}
+async function viewEtfOverseas(){
+  const code="00875",name=uniMap.get(code)?.name||"國泰網路資安";
+  const snap=HOLDINGS_SNAP[code];
+  const rows=(snap?.rows||[]).map(r=>{
+    const alias=!r[0]?OVERSEAS_US_ALIAS[r[1]]||"":"";
+    const sym=r[2]==="US"&&r[0]?r[0]:alias;
+    return{code:r[0],name:r[1]||uniMap.get(r[0])?.name||r[0]||"--",
+      market:r[2]||"",weight:r[3]||0,sym,alias:!!alias}});
+  const totalW=rows.reduce((s,r)=>s+r.weight,0);
+  const usRows=rows.filter(r=>r.sym);
+  const head=`<h2>海外成分即時・${esc(code)} ${esc(name)}</h2>
+   ${introHtml("海外即時說明",`美股開盤（台股已收盤）時看 ${esc(code)} 成分股即時漲跌，預判隔天開盤方向。成分權重為成分股快照（${esc(snap?.date||"--")}，非投信即時 PCF）；美股報價 Yahoo Finance 批次抓取，約 45 秒更新一次（本頁預設自動，工具列「自動▾」可改手動）。加權估算＝Σ（權重×正常盤漲跌幅）÷覆蓋權重；盤前／盤後變動不混入主估算，只在成分列小字標示；匯率貢獻分開一行、未併入主估算。非美股成分與期貨不計入（漲跌 --），報價取不到顯示 --。本估算為非官方、非即時淨值，僅供參考，實際淨值以投信公告為準。`)}
+   ${curStripHtml(currentStock&&currentStock.code===code?"（海外即時專區）":"")}`;
+  const draw=async(force)=>{
+    const seq=++overseasSeq;
+    let quotes=new Map(),fx=null,err="";
+    try{const all=await overseasSpark([...usRows.map(r=>r.sym),"TWD=X"]);
+      fx=all.get("TWD=X")||null;all.delete("TWD=X");quotes=all}
+    catch(e){err="美股報價抓取失敗（Yahoo 直連與 relay 皆失敗），請按工具列「↻ 刷新」重試；下方成分權重照常顯示，漲跌 --。"}
+    if(seq!==overseasSeq||route.cat!=="etf"||route.sub!=="overseas"||detailCode)return;
+    overseasLastFetch=Date.now();
+    const sess=overseasSession(quotes);
+    let coveredW=0,sumWP=0;
+    const enriched=rows.map(r=>{
+      const q=r.sym?quotes.get(r.sym):null;
+      const chg=q?q.changePct:null;
+      const contrib=chg!=null?r.weight*chg/100:null;
+      if(chg!=null){coveredW+=r.weight;sumWP+=r.weight*chg}
+      return{...r,q,chg,contrib}});
+    const coverage=totalW>0?coveredW/totalW*100:0;
+    const est=coveredW>0?sumWP/coveredW:null;
+    const fxContrib=fx&&fx.changePct!=null&&totalW>0?fx.changePct*coveredW/totalW:null;
+    const epochs=[...quotes.values()].map(q=>q.epoch).filter(Boolean);
+    const lastEpoch=epochs.length?Math.max(...epochs):0;
+    const ageMin=lastEpoch?(Date.now()/1000-lastEpoch)/60:null;
+    const delayTxt=sess.key==="regular"
+      ?(ageMin!=null&&ageMin>3?`報價約延遲 ${Math.round(ageMin)} 分鐘`:"即時報價")
+      :"正常盤最後報價";
+    const withC=enriched.filter(r=>r.contrib!=null);
+    const topUp=[...withC].sort((a,b)=>b.contrib-a.contrib).slice(0,5);
+    const topDn=[...withC].sort((a,b)=>a.contrib-b.contrib).slice(0,5);
+    const contribRows=list=>list.length?list.map(r=>
+      `<div class="ovcrow"><span class="nm"><b>${esc(r.sym)}</b> ${esc(r.name)}</span>
+       <span class="num ${cls(r.chg)}">${signed(r.chg)}%</span>
+       <span class="num ${cls(r.contrib)}"><b>${signed(r.contrib)} pp</b></span></div>`).join("")
+      :`<p class="small dim">尚無報價資料。</p>`;
+    const extLabel=sess.key==="pre"?"盤前":sess.key==="post"?"盤後":"";
+    const rowHtml=r=>{
+      const ctry=r.sym?"美國":holdingCountry({code:r.code,name:r.name,market:r.market});
+      const fh=r.sym?foreignHit(r.sym,"US",r.name):null;
+      const ext=r.q&&extLabel&&r.q.extPct!=null&&Math.abs(r.q.extPct)>=0.01
+        ?`<span class="num ${cls(r.q.extPct)}">${extLabel} ${signed(r.q.extPct)}%（未計入估算）</span>`:"";
+      return`<div class="ovrow${r.sym?"":" nous"}">
+       <span class="nm">${r.sym?`<b>${esc(r.sym)}</b> `:r.code?`<b>${esc(r.code)}</b> `:""}${esc(r.name)}${r.alias?` <span class="tiny dim">（美股代號對照）</span>`:""}</span>
+       <span class="w num">權重 ${fmt(r.weight)}%</span>
+       <span class="px num ${cls(r.chg)}">${r.q?`<b>${fmt(r.q.price)}</b> USD<span class="chg">${arrow(r.chg)} ${signed(r.chg)}%</span>`:`<b>--</b><span class="chg">--</span>`}</span>
+       <span class="sub"><span class="ctrybadge">${esc(ctry||"未標示")}</span>
+        ${r.contrib!=null?`<span>貢獻 <b class="num ${cls(r.contrib)}">${signed(r.contrib)} pp</b></span>`
+          :`<span>${r.sym?"報價取不到，未計入":"非美股成分，未計入估算"}</span>`}
+        ${ext}
+        ${fh?`<button class="btn sm" data-foreign-fund="${esc(fh.code)}" data-foreign-name="${esc(fh.name)}">基本面</button>`:""}
+       </span></div>`};
+    $("#view").innerHTML=`${head}
+     <div class="ovhero">
+      <div class="ovtop"><span class="ovlbl">${esc(code)} 成分加權估算漲跌</span>
+       <span class="ovbig num ${cls(est)}">${est==null?"--":signed(est)+"%"}</span>
+       <span class="ovmkt ${sess.key==="regular"?"open":sess.key==="pre"||sess.key==="post"?"ext":""}">${esc(sess.label)}</span></div>
+      <div class="ovmeta">
+       <span>覆蓋權重 <b class="num">${fmt(coveredW,1)}%</b>／快照總權重 ${fmt(totalW,1)}%（覆蓋率 <b class="num">${fmt(coverage,0)}%</b>）${coverage<80?` <span class="lowcov">低可信（覆蓋率 &lt;80%）</span>`:""}</span>
+       <span>成分快照 ${esc(snap?.date||"--")}・快照 ${rows.length} 列（美股 ${usRows.length} 檔計入）</span>
+       <span>${lastEpoch?`報價時間 台北 ${tpTime(lastEpoch)}・${delayTxt}`:"尚無報價時間"}・來源 Yahoo Finance</span>
+       <span>非官方、非即時淨值</span></div>
+      <div class="ovfx"><span><b>匯率貢獻（分開顯示）</b></span>
+       ${fx?`<span>USD/TWD <b class="num">${fmt(fx.price,3)}</b> <span class="num ${cls(fx.changePct)}">${signed(fx.changePct)}%</span>（對前一交易日）</span>
+       <span>估算匯率貢獻 <b class="num ${cls(fxContrib)}">${signed(fxContrib)} pp</b></span>
+       ${est!=null&&fxContrib!=null?`<span>成分＋匯率合計參考 <b class="num ${cls(est+fxContrib)}">${signed(est+fxContrib)}%</b></span>`:""}`
+       :`<span>USD/TWD 報價取不到，顯示 --</span>`}</div>
+     </div>
+     ${err?`<div class="card dim">${esc(err)}</div>`:""}
+     <div class="ovcontrib">
+      <section class="card"><h4>前五大貢獻</h4>${contribRows(topUp)}</section>
+      <section class="card"><h4>前五大拖累</h4>${contribRows(topDn)}</section>
+     </div>
+     <h3 style="margin:.2rem 0 .45rem">成分股（依權重）</h3>
+     <div class="ovrows">${enriched.map(rowHtml).join("")}</div>
+     <p style="margin:.55rem 0 0"><button class="btn sm" data-holdings="${esc(code)}">看 ${esc(code)} 全部成分股</button>
+      <button class="btn sm" data-detail="${esc(code)}">${esc(code)} 詳情</button>
+      <button class="btn sm" data-etf-goto="list">回 ETF清單</button></p>`;
+    syncHdrH()};
+  $("#view").innerHTML=`${head}<div class="card dim">抓取美股成分報價中…</div>`;
+  syncHdrH();
+  setAutoRefresh(async()=>{
+    if(route.cat!=="etf"||route.sub!=="overseas"||detailCode)return;
+    if(!immediateRefresh&&Date.now()-overseasLastFetch<45000)return;
+    await draw(true)});
+  await draw(true)}
 async function viewEtfCalendar(){const codes=[...new Set([...store.tracking.flatMap(l=>l.items).filter(f=>f.code.startsWith("00")).map(f=>f.code),
     ...store.holdings.filter(h=>h.code.startsWith("00")).map(h=>h.code),
     ...(currentHit()&&isEtfCode(currentHit().code)?[currentHit().code]:[]),
@@ -7512,7 +7685,7 @@ function buildSpecMd(){
 "4. 基本面分析：一頁分段切換（營收／EPS財報／殖利率本益比／配息紀錄四段，各段原內容與圖表保留；前三段共用同一份清單，可增刪；查詢歷史與全站共用同一份、最近 30 檔去重最新在前，行情/技術/籌碼/基本面/配息/ETF/智慧/庫存等任一頁查詢（含點進詳情、建議選單選股、ETF 成分股反查、加入追蹤/警示/庫存）都寫入同一份，任一頁展開都看到全部，不各頁各記；歷史條在頁面上方、預設收起，展開後點個股直接送出查詢並跳到該股詳情（國外股跳基本面明細）、不用再按查詢，選完自動收起且最上方查詢欄清空方便下次輸入，清單整列點選也直接進詳情、「明細」在本頁下方顯示；明細比照配息紀錄拉長筆數，查詢或點清單「明細」在下方逐列顯示）、配息紀錄（查詢任一個股/ETF 至少近 10 年配息，可切近 10 年/近 15 年/全部，含年度彙總與明細）。台股與國外個股（美股 AAPL/NVDA、韓國 005930.KS、日本 7203.T、香港 0700.HK、中國 600519.SS/300750.SZ 等）都可查：搜尋建議、ETF 成分股列、成分股反查、追蹤清單的國外成分股都可按「基本面」或「加入追蹤」，追蹤中的國外股自動帶入基本面清單。",
 "- 基本面明細：營收子頁（標籤「營收」）最上方有每月營收折線圖，近四年每一年一條不同顏色線、1–12月對齊比較，圖例標年份與全年/累計合計，點/移過折線以十字線與讀數列顯示該月營收與 MoM/YoY，Y軸依區間縮放並標刻度（不一定從0起，須註明）；下方可切換月/季/年顯示與統計並記住選擇——月：2015 年起每月一列，預設近36月可切60/120月/全部，欄位月營收/MoM 月增/YoY 年增/當年累計/累計 YoY；季：三個月合計每季一列，預設近12季可切20/40季/全部，欄位季營收/QoQ 季增/YoY 年增/月平均/月數，未滿季標示且 QoQ/YoY 不計算；年：全年合計每年一列，可切近5年/10年/全部，欄位年營收/YoY（未滿年為同期累計 YoY）/月平均/最高月/最低月/月數。紅漲綠跌，標示實際筆數與起訖；財報抓 2015 年起、每季一列，預設近 12 季可切近 20/40 季/全部，單季/累計（年初至今）可切換，欄位營收/季增 QoQ/營收 YoY/毛利率/營益率/淨利率/EPS/EPS YoY/ROE（近四季），去年同季 EPS≤0 時 EPS YoY 顯示 --；本益比/殖利率抓 2015 年起日資料，可切近 3/5/10 年/全部，顯示目前本益比/殖利率/股價淨值比與區間高低/平均/中位/目前位階（百分位），每月一列（月底最後交易日，含本益比 MoM），並列同業比較表（同產業追蹤/清單優先、其餘依代號共 20 檔，本益比/殖利率/淨值比/市值估/現價，可點欄位排序，點名稱跳該股明細，本檔底色標示，附同業中位數）。市值為現價×股數估算（股數以股本÷面額 10 元估）須標「估」；ETF/指數無月營收/財報/同業時誠實標示，不編造。範圍與單季/累計選擇記住。基本面明細上方不用大卡片：改精簡一列摘要條（小字、框線區分、橫排換行，高度大幅縮小）——營收頁最新月營收/MoM/YoY/當年累計YoY（季模式改最新季營收/QoQ/YoY/近四季合計、年模式改最新年累計/同期YoY/上一完整年/月平均），財報頁最新季EPS/EPS YoY/近四季EPS/三率/ROE，估值頁本益比/殖利率/淨值比/資料筆數（區間統計小字附在各項下），配息摘要與國外基本面同樣用精簡摘要條。",
 "- 國外個股基本面：辨識 Yahoo 代號格式（美股 AAPL/NVDA/BRK.B、005930.KS、7203.T、0700.HK、600519.SS、300750.SZ 等）與成分股上市地（US/JP/KS/HK/SH/SZ 自動轉 Yahoo 代號）。國外股沒有台灣式月營收，營收頁明示改顯示季營收：最上方季營收折線圖（近四年每一年一條不同顏色線、Q1–Q4 依季末月份對齊，圖例標年份與合計，點看該季營收與 QoQ/YoY；來源季數不足時誠實標示實際涵蓋、不補假資料），下方可切季/年並記住選擇（季每季一列含季增 QoQ/年增 YoY、年為年營收含 YoY），不假裝月資料；財報頁逐季一列營收/QoQ/YoY/毛利率/營益率/淨利率/EPS/EPS YoY/ROE（近四季）＋年財報；估值頁本益比/預估本益比/殖利率/股價淨值比/股價營收比/市值/逐季本益比淨值比/同業比較（Yahoo 推薦同業，能抓多少抓多少，可排序、點名稱跳該股）/配息紀錄（除息日/每股金額）；配息紀錄頁同樣可查國外股（年度彙總＋明細，幣別標示）。幣別一律標示原幣別（財報幣別/報價幣別），金額以億/兆呈現、不換算台幣。EPS：Yahoo timeseries 無 EPS 欄位時以淨利÷期末股數估算標「估」，SEC 備援用申報稀釋 EPS；市值現價×股數估算標明；殖利率近12月配息÷現價計算（quoteSummary 抓到時用其值）。追蹤中的國外股現價接 Yahoo 經 relay，點整列進基本面；技術圖表/籌碼/警示/庫存/回測為台股來源，選到國外股誠實提示並導向基本面，不硬算。",
-"5. ETF分析：ETF清單、篩選排序、成分股反查、配息行事曆四分頁（清單首屏先行）。",
+"5. ETF分析：ETF清單、篩選排序、成分股反查、海外即時、配息行事曆五分頁（清單首屏先行）。",
 "6. 智慧監控：自選警示、選股（一頁四模式切換：條件選股／強（強勢股篩選）／弱（弱勢股篩選）／多因子評分（規則式多因子計分，非機器學習））。",
 "- 強勢股／弱勢股篩選（智慧監控「選股」頁強／弱模式，與條件選股模式並存不取代）：期間切換當日／週（5日）／月（20日）／季（60日）；篩選條件可勾選組合（任一條件／全部條件）：期間漲跌幅門檻排行（當日≥3%、週≥8%、月≥15%、季≥25%，弱勢反之）、突破20日／60日新高（弱：跌破新低）、站上／跌破MA20／MA60、量增（量比＝今日量÷前20日均量，>1.5／>2）、接近漲停／跌停（≥9%／≤-9%）、RSI(14)>70／<30、MACD黃金／死亡交叉（近3日）、SuperTrend翻多／翻空（近3日，ATR10×3與技術圖表同算法）；可選排序（期間漲跌幅／量比／符合條件數）與成交量門檻。結果列：排名、代碼名稱、價格、期間漲跌%、量比與成交量、符合條件標籤（勾選中金色實心），點列進詳情並設為目前個股、可加入追蹤，顯示前100檔。資料範圍誠實標示：全市場（上市＋上櫃，不含興櫃）與全部ETF先以鉅亨即時報價初篩候選池（當日漲跌幅前80＋成交量前40＋追蹤股），再逐檔抓鉅亨日K（近約一年）計算，期間強弱但當日未進候選池者可能遺漏，畫面標示母體／候選池／成功檔數；追蹤＋常用範圍全數逐檔計算。切換期間／條件以本次掃描資料即時重篩，5分鐘內回頁用上次結果，說明縮排預設收起。",
 "7. 庫存損益：一頁兩模式切換（庫存／當沖試算，當沖第二批併入本頁、原當沖頂層分類移除）。庫存分批新增（可填買入日期），同檔自動歸組＋小計，每批成本分開算。",
@@ -7534,7 +7707,8 @@ function buildSpecMd(){
 "- 四指標對齊比較：基金規模／總費用率（無總費用率時改標經理費，不混稱）／殖利率／平均本益比。排序：代號／現價／當日漲跌幅（相對昨收，摘要標報價日期）／漲跌幅絕對值／開盤後漲跌／當日振幅／成交量／成交金額（估，現價×成交張數，非實際成交金額）／基金規模／總費用率／經理費／殖利率／平均本益比／折溢價絕對值／折溢價方向（溢價→折價）／國家佔比／國家數／成分股數／前十大集中度／最大成分權重（後兩者依成分股快照）；選了在卡片標出該數值，無資料永遠排最後，排序選擇記住。",
 "- 成分股反查：輸入股票代號或名稱（台股與國外成分皆可，輸入部分代號（如 233）或中文名稱即跳建議選單，中文輸入法組字完成即比對；建議選單標出幾檔 ETF 持有，下方空間不足（欄位在畫面底部／鍵盤上方）時改往上開，Enter 唯一符合直接查，建議選單開著時上一步先關選單），列出持有該成分股的 ETF 並依成分佔比排序（可切大→小／小→大），每列標佔比、快照日期、現價漲跌，可進詳情／成分股／加入追蹤，國外成分可按「看基本面」查季營收/財報/估值/配息或「加入追蹤」；依內嵌成分股快照反查並標明涵蓋檔數、快照日期與只含前 60 大成分股的檔數，佔比小的可能未列入，不假裝完整。反查選擇記住，清除篩選一併清除。",
 "- ETF 詳情成分股頁可依佔比／漲跌幅／貢獻度（佔比×漲跌幅，pp）／代號排序，漲跌幅格下標貢獻度；國外成分無即時報價排最後，但每列可按「基本面」查該國外股季營收/財報/估值/配息，或「加入追蹤」加入追蹤清單（ETF 清單展開成分股同樣有基本面鈕）。",
-"- ETF 分頁拆分（2026-12-24 使用者要求清單內容太長）：ETF分析拆為 ETF清單（主，首屏先行，只留條件/排序摘要固定列＋清單，固定列有「篩選排序」（篩選中標●）與「成分股反查」捷徑鈕）／篩選排序（搜尋、類型、配息頻率、國家多選與佔比門檻、清除篩選、排序欄位與方向；上方固定結果列顯示符合檔數與條件，按「看清單結果（N 檔）」回清單）／成分股反查（輸入、佔比排序、清除反查、結果列）／配息行事曆四子頁，功能不刪；篩選、排序、反查狀態三頁共用同一份並記住，清單卡四格指標標籤仍可直接點按排序比較；目前個股非 ETF 時自動反查、清單/篩選頁目前個股條給「看反查」鈕；各分頁刷新模式各自記住（新分頁先沿用 ETF清單模式），網址 hash 為 #/etf/list、#/etf/filter、#/etf/reverse、#/etf/calendar。",
+"- ETF 分頁拆分（2026-12-24 使用者要求清單內容太長）：ETF分析拆為 ETF清單（主，首屏先行，只留條件/排序摘要固定列＋清單，固定列有「篩選排序」（篩選中標●）與「成分股反查」捷徑鈕）／篩選排序（搜尋、類型、配息頻率、國家多選與佔比門檻、清除篩選、排序欄位與方向；上方固定結果列顯示符合檔數與條件，按「看清單結果（N 檔）」回清單）／成分股反查（輸入、佔比排序、清除反查、結果列）／配息行事曆四子頁，功能不刪；篩選、排序、反查狀態三頁共用同一份並記住，清單卡四格指標標籤仍可直接點按排序比較；目前個股非 ETF 時自動反查、清單/篩選頁目前個股條給「看反查」鈕；各分頁刷新模式各自記住（新分頁先沿用 ETF清單模式），網址 hash 為 #/etf/list、#/etf/filter、#/etf/reverse、#/etf/overseas、#/etf/calendar。",
+"- 海外成分即時專區（2026-12-24 定案，第一版只做 00875 國泰網路資安）：ETF 子頁籤「海外即時」，清單 00875 卡片加「海外即時」標籤直達；美股開盤（台股已收盤）時看成分股即時漲跌預判隔天開盤。成分權重用成分股快照並標快照日期（投信官方即時持股/PCF 取不到不假裝即時）；美股報價 Yahoo Finance spark 批次一支請求含全部美股成分＋USD/TWD（直連失敗經 CORS relay），約 45 秒更新（本頁預設自動、可改手動）。成分列權重＋美股現價/正常盤漲跌幅＋貢獻 pp＋市場狀態/報價時間/延遲標示；加權估算＝Σ（權重×漲跌幅）÷覆蓋權重置頂大字，覆蓋率＝有報價權重÷快照總權重，<80% 標低可信；盤前/盤後變動不混入主估算、成分列小字標示；匯率貢獻（USD/TWD 現價/漲跌/估算 pp）分開一行未併入主估算，另給成分＋匯率合計參考；前五大貢獻/拖累置頂；非美股成分與期貨不計入顯示 --，報價取不到 -- 不編造；標示非官方、非即時淨值。快照未標上市地但美股上市者以代號對照計入（如 BlackBerry→BB、Open Text→OTEX）並標示。說明縮排預設收起。",
 "- 配息紀錄不顯示最後買進日。",
 "",
 "## 介面與操作規則",
