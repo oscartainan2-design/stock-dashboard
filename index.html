@@ -692,6 +692,7 @@ footer{border-top:1px solid var(--section-border);margin-top:.8rem}
 .trackpos{font-weight:600;white-space:nowrap;margin-left:.45rem}
 .tracknav{flex:0 0 auto;min-width:2.6rem;min-height:2.6rem;font-size:1.25rem;line-height:1;padding:.2rem .5rem}
 .tracknav:disabled{opacity:.35;cursor:default}
+.trackrename{flex:0 0 auto;min-height:2.4rem;margin-left:.35rem;vertical-align:2px;font-weight:700}
 .trackdots{display:flex;flex-wrap:wrap;gap:.1rem;justify-content:center;padding:0 0 .35rem}
 .trackdot{width:1.5rem;height:1.5rem;border:0;background:transparent;padding:0;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
 .trackdot::after{content:"";width:.6rem;height:.6rem;border-radius:50%;border:1.5px solid var(--section-border)}
@@ -798,13 +799,16 @@ if(!store.settings.vixInIntlV1){store.settings.vixInIntlV1=true;
   if(!store.intl.includes("VIX恐慌指數")){const i=store.intl.indexOf("美國費城半導體指數");
     if(i>=0)store.intl.splice(i+1,0,"VIX恐慌指數");else store.intl.push("VIX恐慌指數")}}
 /* 自選股整合（2026-12-24 使用者選整合）：原自選股併入追蹤第一份清單
-   「自選股」，已在任一追蹤清單的去重不重複加入；遷移後 favorites 清空，
-   之後全站只有追蹤清單。舊雲端/舊匯出碼的 favorites 也走同一函式併入。 */
+   （預設名「自選股」、可改名不可刪除），已在任一追蹤清單的去重不重複
+   加入；遷移後 favorites 清空，之後全站只有追蹤清單。舊雲端/舊匯出碼
+   的 favorites 也走同一函式併入；已改名的第一份不被遷移強制改回。 */
 let trackListIdx=0,favoritesMigrated=false; /* 目前顯示的追蹤清單份數（本次開啟，不存檔不同步） */
 function mergeFavoritesIntoTracking(tracking,favorites){
  let t=Array.isArray(tracking)?tracking.filter(l=>l&&Array.isArray(l.items)):[];
  if(!t.length)t=[{id:"t1",name:"自選股",items:[]}];
- t[0].name="自選股";
+ /* 第一份可改名：只補空白名稱；舊格式（帶 favorites）預設名「追蹤清單」才轉「自選股」 */
+ if(!t[0].name||!String(t[0].name).trim())t[0].name="自選股";
+ else if(t[0].name==="追蹤清單"&&Array.isArray(favorites)&&favorites.length)t[0].name="自選股";
  const seen=new Set();
  for(const l of t)for(const i of l.items)if(i&&i.code)seen.add(String(i.code));
  for(const f of (Array.isArray(favorites)?favorites:[])){
@@ -897,7 +901,7 @@ function syncNormList(a){return(Array.isArray(a)?a:[]).filter(f=>f&&f.code)
  .map(f=>({code:String(f.code),name:f.name||String(f.code)}))}
 function syncNormTracking(a){const t=(Array.isArray(a)?a:[])
   .filter(l=>l&&Array.isArray(l.items))
-  .map((l,i)=>({id:l.id||("t"+(i+1)),name:l.name||("清單"+(i+1)),
+  .map((l,i)=>({id:l.id||("t"+(i+1)),name:(l.name&&String(l.name).trim())?l.name:(i===0?"自選股":"清單"+(i+1)),
    items:syncNormList(l.items)}));
  return t.length?t:[{id:"t1",name:"自選股",items:[]}]}
 function syncNormSettings(st){st=st||{};const out={theme:st.theme||"",
@@ -3502,7 +3506,7 @@ async function viewTracking(){const seq=++trackViewSeq;
    return`<section class="funcblock trackpager${dir>0?" slide-in-r":dir<0?" slide-in-l":""}" id="trackPager" aria-label="追蹤清單「${esc(list.name)}」，第 ${li+1} 份，共 ${n} 份">
     <div class="blockhead trackhead">
      <button type="button" class="btn sm tracknav" id="trackPrev" aria-label="上一份清單" title="上一份清單" ${li===0?"disabled":""}>‹</button>
-     <h3 class="tracktitle">${esc(list.name)}（${list.items.length} 檔）<span class="small dim trackpos">第 ${li+1}／共 ${n} 份${n>1?"・左右撥動切換":""}</span></h3>
+     <h3 class="tracktitle">${esc(list.name)}<button type="button" class="btn sm trackrename" data-rename-list="${li}" aria-label="重新命名清單「${esc(list.name)}」" title="重新命名這份清單">✎ 改名</button>（${list.items.length} 檔）<span class="small dim trackpos">第 ${li+1}／共 ${n} 份${n>1?"・左右撥動切換":""}</span></h3>
      <button type="button" class="btn sm tracknav" id="trackNext" aria-label="下一份清單" title="下一份清單" ${li===n-1?"disabled":""}>›</button>
      <button class="btn sm" data-add-to="${li}">＋加入個股</button>
      ${li>0?`<button class="btn sm" data-del-list="${li}">刪除清單</button>`:""}
@@ -3516,18 +3520,18 @@ async function viewTracking(){const seq=++trackViewSeq;
        <div style="display:flex;flex-direction:column;gap:.25rem">
        <button class="btn sm" data-remove-track="${li}:${esc(it.code)}">移除</button></div></div>`}).join("")}</div>`
        :`<div class="card dim">此清單是空的，按「＋加入個股」搜尋加入。</div>`}</section>`};
-  $("#view").innerHTML=`<h2>追蹤</h2>${introHtml("追蹤說明","原自選股已併入第一份清單「自選股」（不可刪除），全站「加入追蹤」都加入目前顯示的清單、不跳頁。多份清單一次顯示一份，在清單區左右撥動切換（頂部顯示目前清單名稱與第幾份／共幾份，也可按 ‹ › 或小圓點），加股加入目前顯示的清單。新增清單必須輸入名稱，名稱欄空白時「新增清單」按鍵無效、不自動命名。點任一檔整列即可進入詳情（國外個股點整列進基本面）並設為全站目前個股，切到技術/籌碼/基本面等頁直接顯示該檔、不需重複輸入；目前個股在此清單以金框標示，不在此清單時清單上方有「加入此清單」鈕。拖左側 ⠿ 排序。本頁刷新模式預設手動（頂部「自動／手動」切換、每頁各自記住）：手動時進入顯示最後一次刷新資料、按右上「刷新」更新、不會打斷匯出／匯入輸入；切到自動後依選定 3秒／5秒只更新報價欄位（拖曳排序中該輪跳過），下次進本頁沿用。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。")}
+  $("#view").innerHTML=`<h2>追蹤</h2>${introHtml("追蹤說明","原自選股已併入第一份清單（預設名「自選股」、可改名不可刪除），全站「加入追蹤」都加入目前顯示的清單、不跳頁。多份清單一次顯示一份，在清單區左右撥動切換（頂部顯示目前清單名稱與第幾份／共幾份，也可按 ‹ › 或小圓點），加股加入目前顯示的清單。重新命名：按目前清單名稱旁「✎ 改名」，彈窗預填現名，改好按「儲存」（或 Enter）；名稱空白時「儲存」無效，第一份也可改名，改名後帳號同步與匯出代碼都帶新名稱。新增清單必須輸入名稱，名稱欄空白時「新增清單」按鍵無效、不自動命名。點任一檔整列即可進入詳情（國外個股點整列進基本面）並設為全站目前個股，切到技術/籌碼/基本面等頁直接顯示該檔、不需重複輸入；目前個股在此清單以金框標示，不在此清單時清單上方有「加入此清單」鈕。拖左側 ⠿ 排序。本頁刷新模式預設手動（頂部「自動／手動」切換、每頁各自記住）：手動時進入顯示最後一次刷新資料、按右上「刷新」更新、不會打斷匯出／匯入輸入；切到自動後依選定 3秒／5秒只更新報價欄位（拖曳排序中該輪跳過），下次進本頁沿用。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。")}
    <section class="funcblock"><h3>新增追蹤清單</h3><div class="formrow"><input type="text" id="newListName" placeholder="新清單名稱（必填）" aria-label="新清單名稱（必填）"><button class="btn" id="addList" disabled>新增清單</button>
    <span class="pagequeryhint">加股：用<b>最上方查詢欄</b>搜尋，點建議的「加入追蹤」<span id="trackTargetNote"></span></span></div></section>
    ${pagerHtml(0)}
    <section class="funcblock syncblock" aria-label="帳號同步"><h3 class="synchead"><span class="syncicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3v5h-5"/></svg></span><span class="synctitle">帳號同步<small>HTML/App 版・跨裝置共享清單</small></span><span id="syncStatePill" class="syncpill ${syncState.token?"is-in":"is-out"}">${syncState.token?"● 已登入":"○ 未登入"}</span></h3><div id="syncBox">${syncBoxHtml()}</div></section>
    <section class="funcblock"><h3>匯出／匯入代碼（兩版搬移）</h3><div class="card">
-     ${introHtml("匯出／匯入說明","代碼包含追蹤清單（含第一份「自選股」）、自選國際指數與設定；預設不含庫存，勾選下方選項才包含庫存。含庫存的代碼等於公開持股，分享前請想清楚。")}
+     ${introHtml("匯出／匯入說明","代碼包含追蹤清單（各清單目前名稱，第一份預設「自選股」、改名後帶新名）、自選國際指數與設定；預設不含庫存，勾選下方選項才包含庫存。含庫存的代碼等於公開持股，分享前請想清楚。")}
      <label class="f" style="flex-direction:row;align-items:center;gap:.4rem"><input type="checkbox" id="expHold" style="width:1.2rem;height:1.2rem"> 匯出包含庫存</label>
      <div class="formrow"><button class="btn primary" id="expBtn">產生匯出代碼（不含庫存）</button><button class="btn" id="copyExp">複製代碼</button></div>
      <textarea id="expText" rows="4" style="width:100%" placeholder="匯出代碼會出現在這裡；匯入時把代碼貼到這裡"></textarea>
      <div class="formrow"><button class="btn" id="impMerge">匯入（合併）</button><button class="btn" id="impOverwrite">匯入（覆蓋）</button></div>
-     ${introHtml("匯入相容說明","舊版代碼的自選股（favorites）匯入時自動併入追蹤第一份清單「自選股」並去重，不遺失。")}</div></section>`;
+     ${introHtml("匯入相容說明","舊版代碼的自選股（favorites）匯入時自動併入追蹤第一份清單（預設「自選股」、已改名保留新名）並去重，不遺失。")}</div></section>`;
   wireSyncBox();
   /* 新增清單必須輸入名稱：空白（trim 後空）按鍵 disabled 無效，不自動命名清單1/清單2 */
   const newName=$("#newListName"),addListBtn=$("#addList");
@@ -3551,6 +3555,13 @@ async function viewTracking(){const seq=++trackViewSeq;
    if(nextBtn)nextBtn.onclick=()=>showList(trackListIdx+1,1);
    $$("[data-track-dot]").forEach(b=>b.onclick=()=>{const i=+b.dataset.trackDot;
      showList(i,i>trackListIdx?1:-1)});
+   $$("[data-rename-list]").forEach(b=>b.onclick=async()=>{const li=+b.dataset.renameList;
+     const list=store.tracking[li];if(!list)return;
+     const name=await modalRenameList(list.name);
+     if(name==null||name===list.name)return;
+     list.name=name;save(); /* save 觸發帳號同步上傳；匯出代碼直接帶 store.tracking 新名 */
+     const old=$("#trackPager");if(old){old.outerHTML=pagerHtml(0);wirePager();noteTarget();fillForeignQuotes()}
+     toast(`清單已重新命名為「${name}」`)});
    $$("[data-del-list]").forEach(b=>b.onclick=async()=>{const li=+b.dataset.delList;
      if(await modalConfirm(`刪除清單「${store.tracking[li]?.name||""}」？`)){
        store.tracking.splice(li,1);
@@ -3625,7 +3636,7 @@ async function viewTracking(){const seq=++trackViewSeq;
         else store.tracking=mergeFavoritesIntoTracking(store.tracking,[]);
         store.favorites=[];
         if(Array.isArray(p.intl))store.intl=p.intl;if(Array.isArray(p.holdings))store.holdings=p.holdings;if(Array.isArray(p.fundList))store.fundList=p.fundList.filter(f=>f&&f.code).map(f=>({code:f.code,name:f.name||f.code}));if(Array.isArray(p.fundHistory))store.fundHistory=p.fundHistory.filter(f=>f&&f.code).map(f=>({code:f.code,name:f.name||f.code,at:f.at||0})).slice(0,30);if(Array.isArray(p.fundHistHidden))store.fundHistHidden=p.fundHistHidden.filter(c=>typeof c==="string")}
-      else{for(const l of p.tracking||[]){const lname=l.name==="追蹤清單"?"自選股":l.name;
+      else{for(const l of p.tracking||[]){const lname=(l.name==="追蹤清單"&&Array.isArray(p.favorites))?"自選股":((l.name&&String(l.name).trim())?l.name:"自選股");
           let mine=store.tracking.find(x=>x.name===lname);
           if(!mine){mine={id:"t"+Date.now()+Math.random(),name:lname,items:[]};store.tracking.push(mine)}
           for(const it of l.items||[])if(!mine.items.some(i=>i.code===it.code))mine.items.push(it)}
@@ -6450,6 +6461,24 @@ async function modalPrompt(msg,def=""){closeMenuLayers();const{wrap,close}=await
     const layer=pushLayer(()=>finish(null));
     wrap.querySelector("#mYes").onclick=()=>{const v=wrap.querySelector("#mInput").value;popLayer(layer);finish(v)};
     wrap.querySelector("#mNo").onclick=()=>{popLayer(layer);finish(null)}})}
+/* 追蹤清單重新命名：預填現名、空白不可儲存（儲存鈕 disabled），
+   Enter 儲存、取消/上一步不改名；回傳 trim 後新名或 null（取消）。 */
+async function modalRenameList(current){closeMenuLayers();const{wrap,close}=await modalBox(`<h3 style="margin-top:0">重新命名清單</h3>
+  <p class="small dim">目前名稱：${esc(current)}</p>
+  <input type="text" id="mInput" value="${esc(current)}" maxlength="40" style="width:100%" aria-label="新清單名稱">
+  <p class="tiny dim">名稱不可空白；儲存後帳號同步與匯出代碼都會帶新名稱。</p>
+  <div class="formrow" style="justify-content:flex-end"><button class="btn" id="mNo">取消</button><button class="btn primary" id="mYes">儲存</button></div>`);
+  const input=wrap.querySelector("#mInput"),yes=wrap.querySelector("#mYes");
+  const syncYes=()=>{yes.disabled=!input.value.trim()};
+  input.addEventListener("input",syncYes);syncYes();
+  input.focus();input.select();
+  return new Promise(res=>{let done=false;
+    const finish=v=>{if(done)return;done=true;close();res(v)};
+    const layer=pushLayer(()=>finish(null));
+    const saveName=()=>{const v=input.value.trim();if(!v)return;popLayer(layer);finish(v)};
+    yes.onclick=saveName;
+    input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();saveName()}});
+    wrap.querySelector("#mNo").onclick=()=>{popLayer(layer);finish(null)}})}
 function initSearch(){const input=$("#search"),box=$("#suggest");
   input.addEventListener("input",()=>{const hits=searchUniverse(input.value);
     if(!hits.length){hideSearchSuggest();return}
@@ -6534,7 +6563,7 @@ function buildSpecMd(){
 "- 手機按「上一步」逐層返回：最外層切分類／子頁籤與分頁不寫逐頁歷史，在最外層按上一步直接離開專案、不跳「是否退出？」確認、無任何訊息；只有真層逐層退——個股／指數詳情、確認／輸入彈窗、規格包面板、搜尋建議選單每開一層記一筆專屬瀏覽器歷史，上一步只退最上層，畫面內關閉同步消耗對應歷史不留死紀錄，重進乾淨無殘留。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
 "- 刷新規則：頂部「自動／手動」切換與 3秒／5秒、↻刷新並列，每頁各自記住模式（存 settings.refreshModeByPage，帳號同步／匯出匯入都帶；個股詳情、指數詳情各算一頁，不分代號與詳情頁籤），預設行情總覽自動、其他所有頁面（追蹤、技術分析、籌碼、基本面、ETF、智慧監控、庫存、當沖、個股/指數詳情、連線診斷）手動，維持原況。切到自動該頁依選定的 3秒／5秒自動刷新且切換當下立刻刷新一次，切到手動停止自動、按右側固定「↻ 刷新」手動更新，切換即時生效並記住，下次進該頁沿用上次模式；頂欄狀態字顯示目前頁面模式，手動模式時 3秒／5秒鈕變淡（改間隔先存設定、切自動後生效）。有輕量刷新函式的頁（總覽、追蹤、技術、個股/指數詳情、ETF清單、自選警示、庫存）自動時只更新報價／現價欄位不整頁重繪（技術頁只更新報價列、K線不重繪）；沒有的頁（籌碼、基本面、配息紀錄、配息行事曆、連線診斷、AI分析）自動時比照手動刷新清快取整頁重抓但保留捲動位置，輸入中／選單彈窗開啟／查詢歷史展開／內容載入中時該輪跳過不打斷；條件選股／策略回測以原條件重跑（選股抓取中不重疊），當沖輸入即算、自動只重算不重抓。手動模式進入頁面填入最後一次刷新資料、不自動重繪；背景分頁不刷新。查詢新標的／切換條件照常即時抓取查詢，不受模式影響。操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。刷新（自動／手動、切到自動的立即刷新、帳號同步重繪都一樣）必須原地更新資料、保留捲動位置與展開狀態，不得重置頁面跳回最上方：重繪前保存視窗與內層捲動容器（如籌碼表 .tblwrap）的 scrollTop／scrollLeft 及 <details> 展開狀態（說明縮排、指數刪除清單等），重繪後還原；整頁重繪（籌碼／基本面／配息／行事曆／診斷／AI／個股與指數詳情／選股回測重跑）期間鎖住內容區最小高度，載入中內容變矮不夾捲動、載入完成才解鎖並再還原一次，非同步子區塊晚到也補還原；輕量更新頁只換報價欄位，視窗捲動僅在被重置到頂部時還原、不干擾總覽錨點補償。使用者在刷新期間自己捲動／操作就取消後續還原不搶捲動；只有切換頁面／子頁／詳情才回頂部。",
 "- 代號／中文名稱可切換上下順序，切換前後欄高欄寬不變。",
-"- 追蹤清單多份時一次只顯示一份，不在下方排列各清單：在清單區左右撥動切換（清單區撥動優先切清單，不觸發頁面左右滑切分類；上下捲動照常，拖左側 ⠿ 排序不受影響），頂部顯示目前清單名稱與第幾份／共幾份並有小圓點指示，也可按 ‹ › 或小圓點切換；加股加入目前顯示的清單，切換只重繪清單區、不重抓報價、不跳捲動位置，目前份數只記本次開啟、不存檔不同步。新增清單必須輸入名稱：名稱欄空白（去除前後空白後為空）時「新增清單」按鍵 disabled 無效，不自動命名清單1／清單2，輸入名稱後才可新增，新增後直接顯示新清單。追蹤清單各個股列不顯示日期與時間（台股只顯示成交量，國外股顯示國家／幣別／來源）。自選股已整合併入追蹤第一份清單「自選股」（不可刪除、無獨立自選股頁面），既有自選股資料遷移併入並與已在任一追蹤清單者去重、不遺失；全站「加入追蹤」（上方查詢建議、詳情、技術／籌碼／配息／ETF／條件選股／AI 等頁按鈕、查詢歷史＋、國外股）統一加入目前顯示的追蹤清單且不跳頁，追蹤頁上方查詢一進頁即登記「加入追蹤」、建議列不重複顯示加入按鈕。匯出代碼不再含 favorites，舊代碼／舊雲端 favorites 匯入／同步時自動併入第一份「自選股」去重，帳號同步分項以 tracking 為準（舊 favorites 修改時間併入 tracking 比較、合併後雲端改寫新格式）；舊 #/market/favorites 深連結導向追蹤頁。條件選股／AI／配息行事曆／技術籌碼配息預設股／同業優先等原引用自選股處改引用追蹤清單。",
+"- 追蹤清單多份時一次只顯示一份，不在下方排列各清單：在清單區左右撥動切換（清單區撥動優先切清單，不觸發頁面左右滑切分類；上下捲動照常，拖左側 ⠿ 排序不受影響），頂部顯示目前清單名稱與第幾份／共幾份並有小圓點指示，也可按 ‹ › 或小圓點切換；加股加入目前顯示的清單，切換只重繪清單區、不重抓報價、不跳捲動位置，目前份數只記本次開啟、不存檔不同步。新增清單必須輸入名稱：名稱欄空白（去除前後空白後為空）時「新增清單」按鍵 disabled 無效，不自動命名清單1／清單2，輸入名稱後才可新增，新增後直接顯示新清單。重新命名：目前清單名稱旁有「✎ 改名」按鈕，點按跳出改名彈窗（預填現名並全選，名稱去除前後空白後為空時「儲存」disabled 不可儲存，Enter 儲存、取消／上一步不改名，改名只重繪清單區不跳捲動）；每一份都可改名，第一份預設名「自選股」也可改名（仍不可刪除），改名後遷移／同步正規化不得強制改回「自選股」（只補空白名稱；舊格式帶 favorites 的預設名「追蹤清單」才轉「自選股」），新名稱存本機並隨帳號同步（tracking 分項）與匯出代碼帶出，匯入合併依清單名稱比對（舊格式「追蹤清單」對到第一份）。追蹤清單各個股列不顯示日期與時間（台股只顯示成交量，國外股顯示國家／幣別／來源）。自選股已整合併入追蹤第一份清單（預設名「自選股」、可改名不可刪除、無獨立自選股頁面），既有自選股資料遷移併入並與已在任一追蹤清單者去重、不遺失；全站「加入追蹤」（上方查詢建議、詳情、技術／籌碼／配息／ETF／條件選股／AI 等頁按鈕、查詢歷史＋、國外股）統一加入目前顯示的追蹤清單且不跳頁，追蹤頁上方查詢一進頁即登記「加入追蹤」、建議列不重複顯示加入按鈕。匯出代碼不再含 favorites，舊代碼／舊雲端 favorites 匯入／同步時自動併入第一份清單（預設「自選股」、已改名保留新名）去重，帳號同步分項以 tracking 為準（舊 favorites 修改時間併入 tracking 比較、合併後雲端改寫新格式）；舊 #/market/favorites 深連結導向追蹤頁。條件選股／AI／配息行事曆／技術籌碼配息預設股／同業優先等原引用自選股處改引用追蹤清單。",
 "- 自動偵測螢幕尺寸調整版面（手機／平板／桌面／寬螢幕／橫向），手機不需橫向捲動；支援大字版與深／淺色。",
 "- 紅漲綠跌（台股慣例）。",
 "",
