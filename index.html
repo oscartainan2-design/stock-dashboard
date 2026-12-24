@@ -19,8 +19,8 @@ header{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1p
 .searchwrap{position:relative;flex:1 1 180px;min-width:150px}
 .searchwrap input{width:100%;padding:.5rem .7rem;border:1px solid var(--line);border-radius:999px;background:var(--panel2)}
 .suggest{position:absolute;left:0;right:0;top:calc(100% + 4px);background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 10px 30px rgba(0,0,0,.25);max-height:55vh;overflow:auto;z-index:40}
-.suggest div{display:flex;gap:.5rem;align-items:center;padding:.5rem .65rem;border-bottom:1px solid var(--line)}
-.suggest div:last-child{border-bottom:0}.suggest .grow{flex:1;min-width:0}
+.suggest div{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;padding:.5rem .65rem;border-bottom:1px solid var(--line)}
+.suggest div:last-child{border-bottom:0}.suggest .grow{flex:1 1 7.5rem;min-width:0}
 .suggest .suggestrowpick{flex:1;min-width:0;text-align:left;background:none;border:0;padding:.35rem 0;min-height:2.5rem;overflow-wrap:anywhere}
 .suggest .suggestrowpick:active{opacity:.65}
 .btn{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:.35rem .65rem;white-space:nowrap}
@@ -1034,6 +1034,8 @@ header #voiceBtn{position:absolute;right:.3rem;top:50%;transform:translateY(-50%
 .ovrow .btn{min-height:2rem;padding:.15rem .55rem}
 .overr{border:1.5px solid var(--warn);font-weight:700;display:flex;flex-wrap:wrap;gap:.4rem .7rem;align-items:center}
 .overr .btn{flex:none}
+.ovswitch{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.35rem 0 .55rem}
+.ovswitch select{flex:1 1 14rem;min-height:2.6rem;min-width:0}
 </style>
 </head>
 <body>
@@ -1105,7 +1107,10 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.25.1";
+const APP_VERSION="2026.12.25.4";
+/* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
+   由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
+let forceQuoteRefresh=false;
 let toastTimer=null;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",3200)}
 /* 刪除復原 toast：刪除後 6 秒內可按「復原」還原（誤刪不用重建） */
 function toastUndo(m,undoFn){const t=$("#toast");t.innerHTML="";
@@ -1763,15 +1768,66 @@ const uniMap=new Map(UNIVERSE.map(r=>[r[0],{code:r[0],name:r[1],type:r[2],indust
 const FOREIGN_ZH={AVGO:["博通","Broadcom"],NVDA:["輝達","NVIDIA"],AAPL:["蘋果","Apple"],MSFT:["微軟","Microsoft"],AMZN:["亞馬遜","Amazon"],GOOGL:["Alphabet","Alphabet"],GOOG:["Alphabet","Alphabet"],META:["Meta","Meta Platforms"],TSLA:["特斯拉","Tesla"],V:["Visa","Visa"],MA:["萬事達卡","Mastercard"],XYZ:["Block","Block"],BRK:["波克夏","Berkshire Hathaway"],JPM:["摩根大通","JPMorgan Chase"],LLY:["禮來","Eli Lilly"],UNH:["聯合健康","UnitedHealth"],XOM:["埃克森美孚","Exxon Mobil"],WMT:["沃爾瑪","Walmart"],PG:["寶僑","Procter & Gamble"],JNJ:["嬌生","Johnson & Johnson"],HD:["家得寶","Home Depot"],COST:["好市多","Costco"],NFLX:["Netflix","Netflix"],AMD:["超微","AMD"],INTC:["英特爾","Intel"],QCOM:["高通","Qualcomm"],TXN:["德州儀器","Texas Instruments"],MU:["美光","Micron"],AMAT:["應用材料","Applied Materials"],LRCX:["科林研發","Lam Research"],KLAC:["科磊","KLA"],ASML:["艾司摩爾","ASML"],TSM:["台積電ADR","TSMC ADR"],CRM:["Salesforce","Salesforce"],ORCL:["甲骨文","Oracle"],ADBE:["Adobe","Adobe"],CSCO:["思科","Cisco"],PEP:["百事可樂","PepsiCo"],KO:["可口可樂","Coca-Cola"],BAC:["美國銀行","Bank of America"],CVX:["雪佛龍","Chevron"],MRK:["默克","Merck"],ABBV:["艾伯維","AbbVie"],ACN:["埃森哲","Accenture"],MCD:["麥當勞","McDonald's"],DIS:["迪士尼","Disney"],NKE:["Nike","Nike"],PYPL:["PayPal","PayPal"],SHOP:["Shopify","Shopify"],UBER:["Uber","Uber"],ABNB:["Airbnb","Airbnb"],PLTR:["Palantir","Palantir"],ARM:["安謀","Arm Holdings"],SMCI:["美超微","Super Micro"],MRVL:["邁威爾","Marvell"],PANW:["Palo Alto","Palo Alto Networks"],CRWD:["CrowdStrike","CrowdStrike"],NOW:["ServiceNow","ServiceNow"],INTU:["Intuit","Intuit"],AMGN:["安進","Amgen"],HON:["漢威","Honeywell"],CAT:["開拓重工","Caterpillar"],GE:["奇異航太","GE Aerospace"],GS:["高盛","Goldman Sachs"],MS:["摩根士丹利","Morgan Stanley"],BLK:["貝萊德","BlackRock"],AXP:["美國運通","American Express"],SBUX:["星巴克","Starbucks"],BKNG:["Booking","Booking Holdings"],ADI:["亞德諾","Analog Devices"],REGN:["再生元","Regeneron"],VRTX:["福泰製藥","Vertex"],GILD:["吉利德","Gilead"],ISRG:["直覺外科","Intuitive Surgical"],MDLZ:["億滋","Mondelez"],ADP:["ADP","ADP"],LRCX2:["科林研發","Lam Research"]};
 const INTL=[["日經225","^N225"],["TOPIX",""],["KOSPI","^KS11"],["KOSDAQ","^KQ11"],["美國道瓊工業指數","^DJI"],["美國 S&P 500","^GSPC"],["美國那斯達克綜合指數","^IXIC"],["美國費城半導體指數","^SOX"],["VIX恐慌指數","^VIX"],["美國羅素2000","^RUT"],["加拿大 S&P/TSX","^GSPTSE"],["墨西哥 IPC","^MXX"],["巴西 Ibovespa","^BVSP"],["英國 FTSE 100","^FTSE"],["德國 DAX","^GDAXI"],["法國 CAC 40","^FCHI"],["歐洲 STOXX 50","^STOXX50E"],["瑞士 SMI","^SSMI"],["荷蘭 AEX","^AEX"],["西班牙 IBEX 35","^IBEX"],["義大利 FTSE MIB","FTSEMIB.MI"],["瑞典 OMX Stockholm 30","^OMX"],["香港恆生指數","^HSI"],["中國上證綜合指數","000001.SS"],["中國深證成指","399001.SZ"],["中國滬深300","000300.SS"],["新加坡海峽時報指數","^STI"],["印度 SENSEX","^BSESN"],["印度 NIFTY 50","^NSEI"],["澳洲 S&P/ASX 200","^AXJO"],["紐西蘭 NZX 50","^NZ50"],["泰國 SET","^SET.BK"],["馬來西亞 KLCI","^KLSE"],["印尼雅加達綜合指數","^JKSE"],["越南胡志明指數","^VNINDEX.VN"],["歐洲銀行指數 STXE 600 BANKS PR.EUR","SX7P.Z","fin"],["歐元區銀行指數 EURO STOXX Banks","SX7E.Z","fin"],["歐洲金融服務指數 STXE 600 Financial Services","SXFP.Z","fin"],["英國 FTSE 350 銀行指數","NMX301010.FGI","fin"],["美國 KBW 銀行指數","^BKX","fin"],["美國道瓊銀行指數","^DJUSBK","fin"],["美國道瓊金融指數","^DJUSFN","fin"],["美國 S&P 500 金融指數","^SP500-40","fin"],["香港恆生金融指數","^HSNF","fin"],["中國中證銀行指數","399986.SZ","fin"],["印度 NIFTY 銀行指數","^NSEBANK","fin"],["印度 NIFTY 金融服務指數","^CNXFIN","fin"],["澳洲 S&P/ASX 200 金融指數","^AXFJ","fin"]];
 /* ---------- 行情抓取 ---------- */
-async function cnyesQuotes(codes){const out=new Map();const uniq=[...new Set(codes)].filter(Boolean);
+async function cnyesQuotesPrimary(codes){const out=new Map();const uniq=[...new Set(codes)].filter(Boolean);
   for(let i=0;i<uniq.length;i+=60){const chunk=uniq.slice(i,i+60);const syms=chunk.map(c=>`TWS:${c}:STOCK`).join(",");
     try{const d=await fetchJson(`https://ws.api.cnyes.com/ws/api/v1/quote/quotes/${syms}`,7000);
       for(const r of (d.data||[])){const code=String(r["200010"]||"");if(!code)continue;
         out.set(code,{code,name:r["200009"]||uniMap.get(code)?.name||"",price:num(r["6"]),change:num(r["11"]),changePct:num(r["56"]),open:num(r["19"]),high:num(r["12"]),low:num(r["13"]),prevClose:num(r["21"]),prevCloseTrusted:true,volume:num(r["200013"]),epoch:num(r["200007"])||0,time:r["200007"]?tpTime(r["200007"]):"",date:r["200007"]?tpDate(r["200007"]):"",source:"鉅亨"})}
     }catch(e){}}
   return out}
-async function cnyesTx(){try{const d=await fetchJson("https://ws.api.cnyes.com/ws/api/v1/quote/quotes/TWF:TXF:FUTURES",8000);const r=(d.data||[])[0];if(!r)return null;
-  return{price:num(r["6"]),change:num(r["11"]),changePct:num(r["56"]),open:num(r["19"]),high:num(r["12"]),low:num(r["13"]),ref:num(r["21"]),volume:num(r["200013"]),time:r["200007"]?tpTime(r["200007"]):"",epoch:r["200007"]||0}}catch(e){return null}}
+/* 台股即時報價雙來源（2026-12-25 全站盤點）：主源鉅亨批次；缺檔/無價自動切換
+   備援1 證交所 MIS（relay 批次，成交價 z/trade.z，五檔不冒充）→ 備援2 Yahoo
+   spark（.TW/.TWO，直連失敗改 relay）。補到的報價 source 欄標實際來源，
+   詳情/技術頁首顯示；備援節流 20 秒重用，避免自動刷新狂打 relay。
+   追蹤/庫存/成分股/監控/選股/ETF清單/詳情全走此函式，一處補齊全站受益。 */
+let twQuoteBackupAt=0;const twQuoteBackupCache=new Map();
+async function cnyesQuotes(codes){
+  const out=await cnyesQuotesPrimary(codes);
+  const missing=[...new Set(codes)].filter(c=>c&&uniMap.has(c)&&!(out.get(c)?.price!=null));
+  if(!missing.length)return out;
+  const now=Date.now();
+  if(now-twQuoteBackupAt<20000){
+    for(const c of missing){const q=twQuoteBackupCache.get(c);if(q)out.set(c,q)}
+    return out}
+  twQuoteBackupAt=now;
+  try{const chunks=[];for(let i=0;i<missing.length;i+=30)chunks.push(missing.slice(i,i+30));
+    const parts=await Promise.all(chunks.map(ch=>misQuotesRelay(ch).catch(()=>new Map())));
+    for(const m of parts)for(const[c,q]of m)
+      if(q&&q.price!=null){out.set(c,q);twQuoteBackupCache.set(c,q)}}catch(e){}
+  const still=missing.filter(c=>!(out.get(c)?.price!=null));
+  if(still.length){try{
+    const symOf=c=>c+(uniMap.get(c)?.type==="tpex"?".TWO":".TW");
+    const m=await overseasSpark(still.map(symOf));
+    for(const c of still){const q=m.get(symOf(c));if(!q||q.price==null)continue;
+      const prev=q.changePct!=null?q.price/(1+q.changePct/100):null;
+      const qq={code:c,name:uniMap.get(c)?.name||c,price:q.price,
+        change:prev!=null?q.price-prev:null,changePct:q.changePct,
+        open:null,high:null,low:null,prevClose:prev,prevCloseTrusted:false,volume:null,
+        epoch:q.epoch||0,time:q.epoch?tpTime(q.epoch):"",date:q.epoch?tpDate(q.epoch):"",
+        source:"Yahoo（relay 補價）"};
+      out.set(c,qq);twQuoteBackupCache.set(c,qq)}}catch(e){}}
+  return out}
+async function cnyesTx(force){
+  try{const d=await fetchJson("https://ws.api.cnyes.com/ws/api/v1/quote/quotes/TWF:TXF:FUTURES"+(force?`?_=${Date.now()}`:""),8000);
+    const r=(d.data||[])[0];
+    if(r&&num(r["6"])!=null)return{price:num(r["6"]),change:num(r["11"]),changePct:num(r["56"]),
+      open:num(r["19"]),high:num(r["12"]),low:num(r["13"]),ref:num(r["21"]),volume:num(r["200013"]),
+      time:r["200007"]?tpTime(r["200007"]):"",epoch:r["200007"]||0,source:"鉅亨即時（近月 TXF）"}}
+  catch(e){}
+  /* 第二來源：期交所 OpenAPI 每日行情（盤後最新一日近月一般盤結算/最後成交，
+     直連失敗改 relay）；即時仍只有鉅亨，備援標示盤後不冒充即時。 */
+  try{const url="https://openapi.taifex.com.tw/v1/DailyMarketReportFut"+(force?`?_=${Date.now()}`:"");
+    let all;try{all=await fetchJson(url,12000)}catch(e){all=await fetchViaRelay(url,18000)}
+    const rows=(all||[]).filter(r=>r.Contract==="TX"&&r.TradingSession==="一般")
+      .sort((a,b)=>String(a["ContractMonth(Week)"]).localeCompare(String(b["ContractMonth(Week)"])));
+    const r=rows[0];if(!r)return null;
+    const price=num(r.SettlementPrice)??num(r.Last);if(price==null)return null;
+    const d=String(r.Date||"");
+    const epoch=d.length===8?Date.parse(`${d.slice(0,4)}-${d.slice(4,6)}-${d.slice(6,8)}T13:45:00+08:00`)/1000:0;
+    return{price,change:num(r.Change),changePct:num(String(r["%"]||"").replace("%","")),
+      open:num(r.Open),high:num(r.High),low:num(r.Low),ref:price,volume:num(r.Volume),
+      time:epoch?tpTime(epoch):"",epoch,source:"期交所 OpenAPI 盤後備援（鉅亨無回應）"}}
+  catch(e){return null}}
 async function cnyesHistory(symbol,resolution){const d=await fetchJson(`https://ws.api.cnyes.com/ws/api/v1/charting/history?symbol=${encodeURIComponent(symbol)}&resolution=${resolution}`,15000);
   const a=d.data;if(!a||!a.t)return[];const bars=a.t.map((t,i)=>({t,o:num(a.o[i]),h:num(a.h[i]),l:num(a.l[i]),c:num(a.c[i]),v:num(a.v[i])})).filter(b=>b.c!=null);
   return bars.sort((x,y)=>x.t-y.t)}
@@ -1990,6 +2046,20 @@ async function fetchTextViaRelay(url,ms=9000){
         if(!resp.ok)throw new Error("HTTP "+resp.status);t=await resp.text()}
       finally{clearTimeout(to)}
       if(!t||/^\s*</.test(t))throw new Error("非 CSV 內容");
+      relayState.set(r.name,{fails:0,coolUntil:0});return t}
+    catch(e){const fails=((relayState.get(r.name)||{}).fails||0)+1;
+      relayState.set(r.name,{fails,coolUntil:Date.now()+Math.min(300000,60000*Math.pow(2,fails-1))});
+      throw e}}))}
+async function fetchHtmlViaRelay(url,ms=9000){
+  const now=Date.now();
+  const avail=CORS_RELAYS.filter(r=>(relayState.get(r.name)?.coolUntil||0)<=now);
+  if(!avail.length)throw new Error("relay 冷卻中");
+  return Promise.any(avail.map(async r=>{
+    try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),ms);
+      let t;try{const resp=await fetch(r.wrap(url),{cache:"no-store",signal:ctl.signal});
+        if(!resp.ok)throw new Error("HTTP "+resp.status);t=await resp.text()}
+      finally{clearTimeout(to)}
+      if(!t||t.length<200)throw new Error("內容過短");
       relayState.set(r.name,{fails:0,coolUntil:0});return t}
     catch(e){const fails=((relayState.get(r.name)||{}).fails||0)+1;
       relayState.set(r.name,{fails,coolUntil:Date.now()+Math.min(300000,60000*Math.pow(2,fails-1))});
@@ -2530,7 +2600,11 @@ function marginShareHtml(margin,share){
 
 async function yahooChart(symbol,range="1d",interval="5m"){for(const host of["query1","query2"]){
   try{const d=await fetchJson(`https://${host}.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&_=${Date.now()}`,6000);
-    const r=d.chart?.result?.[0];if(r?.meta)return r}catch(e){}}return null}
+    const r=d.chart?.result?.[0];if(r?.meta)return r}catch(e){}}
+  /* Yahoo 無 CORS 標頭、瀏覽器直連多被擋：直連失敗自動改經 CORS relay（雙路徑） */
+  try{const d=await fetchViaRelay(`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&_=${Date.now()}`,9000);
+    const r=d.chart?.result?.[0];if(r?.meta)return r}catch(e){}
+  return null}
 const tpMDHM=sec=>tpTime(sec);
 function staleLabel(epoch){if(!epoch)return"";
   const ageMin=(Date.now()/1000-epoch)/60,md=tpMDHM(epoch);
@@ -2865,6 +2939,8 @@ function idxTag(name,epoch){const st=marketStatus(name,epoch);
     return`<span class="ovtag open" title="交易中">--:--</span>`}
   let md="";if(epoch){const cfg=MARKET_SESSIONS[name];
     md=cfg?tzNow(cfg[0],new Date(epoch*1000)).md:tpTime(epoch).slice(0,5)}
+  /* 台指期休市列直接標最後收盤日期＋時間（與詳情同值同時） */
+  if(name.startsWith("台指期")&&epoch)md=tpTime(epoch);
   return`<span class="ovtag" title="${st.label}">${md||"--/--"}</span>`}
 /* 總覽排序分級：0 交易中 → 1 已收盤／休市 → 2 未開盤（尚未開盤／午休）。
    指數不分台股／其它、同一清單：每一群內台股相關置頂（加權→台指期日盤→
@@ -2971,9 +3047,54 @@ function bestQuote(name,live){
     if(!old||(best.epoch||0)>=(old.epoch||0)){const{_rank,_retained,...keep}=best;
       store.idxCache[name]={...keep,name,savedAt:Date.now()};save()}}
   return{...best,name,time:idxDataLabel(name,best)}}
+/* ---------- 台指期同源同值（2026-12-25 修復） ----------
+   首頁日/夜盤列與詳情共用同一解析，不得各算各的。鉅亨 TXF 只有一筆
+   最新報價，依其資料時間歸屬時段：夜盤時段（含 05:00 收盤後）的 price
+   即夜盤最後收盤、日盤列取 ref（該日日盤結算）；日盤時段 price 即日盤價、
+   夜盤列取上次夜盤快取。休市不得丟棄最新收盤退回舊快取（曾發生首頁
+   38,661、詳情 37,988 不一致且手動刷新無效）；手動刷新 force 時新抓值
+   直接勝出並覆寫本機快取，之後首頁/詳情/重開都同值。 */
+function txSessionOf(epoch){if(!epoch)return null;
+  const p=tzNow("Asia/Taipei",new Date(epoch*1000)),m=p.minutes,wd=p.weekday;
+  if(wd>=1&&wd<=5&&m>=525&&m<900)return{kind:"day",date:p.date};
+  if(wd>=1&&wd<=5&&m>=900)return{kind:"night",date:p.date};
+  if(wd>=2&&wd<=6&&m<525)return{kind:"night",
+    date:tpDate(Date.parse(p.date+"T12:00:00+08:00")/1000-86400)};
+  return null}
+function txQuoteFor(label,tx,force){
+  const isNight=label.includes("夜盤");let fresh=null;
+  if(tx&&tx.price!=null){const sess=txSessionOf(tx.epoch);
+    const live={name:label,price:tx.price,change:tx.change,changePct:tx.changePct,
+      epoch:tx.epoch,ref:tx.ref,open:tx.open,high:tx.high,low:tx.low,
+      volume:tx.volume,source:tx.source||"鉅亨即時（近月 TXF）"};
+    if(sess&&((isNight&&sess.kind==="night")||(!isNight&&sess.kind==="day")))fresh=live;
+    else if(sess&&!isNight&&sess.kind==="night"&&tx.ref!=null)
+      fresh={name:label,price:tx.ref,change:null,changePct:null,
+        epoch:Date.parse(sess.date+"T13:45:00+08:00")/1000,ref:tx.ref,
+        chgText:"日盤結算",source:"鉅亨台指期（日盤結算/參考價）"}}
+  const cands=[];
+  if(fresh)cands.push({...fresh,_rank:3});
+  if(!force||!fresh){
+    const cached=store.idxCache&&store.idxCache[label];
+    if(cached&&cached.price!=null)cands.push({...cached,_rank:2,
+      source:(cached.source||"上次成功抓取")+"（本機快取）"});
+    const snapRaw=INDEX_SNAPSHOT["台指期"];
+    const snap=snapRaw?(isNight?{...snapRaw}
+      :{...snapRaw,price:snapRaw.ref,change:null,changePct:null,chgText:"日盤結算"}):null;
+    if(snap&&snap.price!=null)cands.push({...snap,name:label,_rank:0,
+      source:"最後收盤快照（2026-12-16 抓取）"})}
+  const best=pickNewestQuote(cands)||{name:label,price:null,change:null,
+    changePct:null,epoch:0,source:"鉅亨台指期無資料"};
+  if(fresh&&best._rank===3){store.idxCache=store.idxCache||{};
+    store.idxCache[label]={...fresh,savedAt:Date.now()};save()}
+  const{_rank,...out}=best;
+  return{...out,label,name:label,time:idxDataLabel(label,out)}}
 /* 東方財富無 VIX 代碼，改 CNBC 直抓（代號 .VIX，CORS 開放，公開版同法）；
    失敗再試 Yahoo，都不行顯示最後收盤快照並標日期 */
-const CNBC_SEC={"VIX恐慌指數":".VIX"};
+const CNBC_SEC={"VIX恐慌指數":".VIX","美國道瓊工業指數":".DJI","美國 S&P 500":".SPX",
+ "美國那斯達克綜合指數":".IXIC","美國費城半導體指數":".SOX","日經225":".N225",
+ "香港恆生指數":".HSI","英國 FTSE 100":".FTSE","德國 DAX":".GDAXI",
+ "法國 CAC 40":".FCHI","KOSPI":".KS11","中國上證綜合指數":".SSEC"};
 async function cnbcQuote(name){const sym=CNBC_SEC[name];if(!sym)return null;
   try{const d=await fetchJson("https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols="+encodeURIComponent(sym)+"&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&_="+Date.now(),8000);
     const it=(((d.FormattedQuoteResult||{}).FormattedQuote)||[])[0];
@@ -3236,6 +3357,7 @@ document.addEventListener("click",e=>{
   if(nb){const c=nb.dataset.namebtn;setCurrentStock({code:c,name:nb.dataset.name});
     nameMode.set(c,nameMode.get(c)===false?true:false);
     const u=uniMap.get(c);nb.outerHTML=nameBtn(c,u?u.name:(nb.dataset.name||c));return}
+  const ovb=e.target.closest("[data-overseas]");if(ovb){openOverseas(ovb.dataset.overseas);return}
   const eg=e.target.closest("[data-etf-goto]");if(eg){gotoPage("etf",eg.dataset.etfGoto);return}
   const fb=e.target.closest("[data-track-add]");if(fb&&!fb.disabled){addToCurrentTrack(fb.dataset.trackAdd,fb.dataset.name);return}
   const hb=e.target.closest("[data-holdings]");if(hb){openDetail(hb.dataset.holdings,"holdings");return}
@@ -3511,7 +3633,10 @@ function curStripHtml(extra,btns){if(!currentStock)return"";
     :isForeignCode(currentStock.code)
     ?`<button class="btn sm" data-foreign-fund="${esc(currentStock.code)}" data-foreign-name="${esc(currentStock.name)}">看基本面</button>`
     :`<button class="btn sm" data-detail="${esc(currentStock.code)}">詳情</button>`;
-  return`<div class="curstrip" id="curStrip" role="note"><span class="grow">目前${currentStock.indexId?"指數":"個股"}：<b>${esc(currentLabel())}</b>${extra||""}</span>${btns||""}${btn}</div>`}
+  const ovBtn=currentStock.code&&overseasSupported(currentStock.code)
+    &&!(route.cat==="etf"&&route.sub==="overseas"&&!detailCode)
+    ?overseasBtnHtml(currentStock.code):"";
+  return`<div class="curstrip" id="curStrip" role="note"><span class="grow">目前${currentStock.indexId?"指數":"個股"}：<b>${esc(currentLabel())}</b>${extra||""}</span>${btns||""}${ovBtn}${btn}</div>`}
 function refreshCurStrip(extra,btns){const el=$("#curStrip");
   if(el)el.outerHTML=curStripHtml(extra,btns)}
 function curTrackStripHtml(list){if(!currentStock)return"";
@@ -3618,6 +3743,10 @@ async function withScrollPreserved(fn,mode){
    if(alive())restoreScrollState(st,light)};
   requestAnimationFrame(()=>setTimeout(tick,60))}}
 async function runPageRefresh(autoTick,forceImmediate){
+ /* 手動↻（或切到自動當下）強制重抓繞快取；自動定時刷新不強制 */
+ const prevForceQuote=forceQuoteRefresh;
+ if(!autoTick||forceImmediate)forceQuoteRefresh=true;
+ try{
  if(refreshFn){immediateRefresh=!autoTick||!!forceImmediate;
   try{await withScrollPreserved(()=>refreshFn(),"light")}finally{immediateRefresh=false}return}
  if(detailCode){await withScrollPreserved(()=>renderDetail(),"full");return}
@@ -3641,7 +3770,8 @@ async function runPageRefresh(autoTick,forceImmediate){
  try{foreignCache.clear();foreignQuoteCache.clear()}catch(e){}
  forceHistRefresh=true;
  try{await withScrollPreserved(()=>render(true,true),"full")}
- finally{forceHistRefresh=false}}
+ finally{forceHistRefresh=false}
+ }finally{forceQuoteRefresh=prevForceQuote}}
 function autoTickBlocked(){
  if(document.hidden||!refreshReady)return true;
  if(refreshFn)return false; /* 輕量更新頁各有操作中保護 */
@@ -3798,7 +3928,7 @@ async function loadOverview(){
   /* ETF 守門補價與指數平行；補價逾 4.5 秒先以保留的最後今日報價呈現，
      背景補價完成後下一輪刷新即更新，不拖垮指數列 */
   const etfP=guardedEtfQuotes(etfItems).catch(()=>null);
-  const [tx,em,twEm,trackQ0]=await Promise.all([cnyesTx(),emQuotes(emSecs),
+  const [tx,em,twEm,trackQ0]=await Promise.all([cnyesTx(forceQuoteRefresh),emQuotes(emSecs),
     emQuotes([EM_SEC["加權指數"]]),
     Promise.race([etfP,new Promise(res=>setTimeout(()=>res(null),4500))])]);
   const trackQ=trackQ0||retainedEtfQuotes(etfItems);
@@ -3820,25 +3950,19 @@ async function loadOverview(){
   const emRow=(name,fallback)=>{const sec=EM_SEC[name];const q=sec?em.get(sec):null;
     if(q&&q.price!=null)return bestQuote(name,{name,...q,source:"東方財富"});
     return bestQuote(name,fallback&&fallback.price!=null?fallback:null)};
-  const txRow=(label,isNight)=>{
-    const st=marketStatus(label,tx?tx.epoch:0);
-    if(tx&&st.open){const live={name:label,price:tx.price,change:tx.change,changePct:tx.changePct,
-        epoch:tx.epoch,ref:tx.ref,open:tx.open,high:tx.high,low:tx.low,source:"鉅亨即時（近月 TXF）"};
-      return{...bestQuote(label,live),label}}
-    /* 未開盤：顯示該時段最後收盤。日盤以結算/參考價為收盤價；夜盤用上次夜盤快取/快照 */
-    let fallback=null;
-    if(tx&&!isNight&&tx.ref!=null)fallback={name:label,price:tx.ref,change:null,changePct:null,
-      epoch:tx.epoch||0,source:"鉅亨台指期（日盤結算/參考價）",chgText:"日盤結算"};
-    const cached=store.idxCache&&store.idxCache[label];
-    const snapRaw=INDEX_SNAPSHOT["台指期"];
-    const snap=isNight?snapRaw:(snapRaw?{...snapRaw,price:snapRaw.ref,change:null,changePct:null,chgText:"日盤結算"}:null);
-    const cands=[fallback,cached?{...cached,source:(cached.source||"上次成功抓取")+"（本機快取）"}:null,
-      snap?{...snap,name:label,source:"最後收盤快照（2026-12-16 抓取）"}:null].filter(x=>x&&x.price!=null);
-    cands.sort((a,b)=>(b.epoch||0)-(a.epoch||0));
-    const best=cands[0]||{name:label,price:null,change:null,changePct:null,epoch:0,source:"鉅亨台指期無資料"};
-    return{...best,label,name:label,time:idxDataLabel(label,best)}};
+  /* 台指期日/夜盤列與詳情共用 txQuoteFor：休市顯示該時段最後收盤，
+     手動刷新 force 新抓值覆寫舊快取（首頁/詳情同源同值）。 */
+  const txRow=label=>txQuoteFor(label,tx,forceQuoteRefresh);
   const intlRs=await Promise.all(store.intl.map(async n=>{
-    if(EM_SEC[n])return emRow(n);
+    if(EM_SEC[n]){const sec=EM_SEC[n],q=em.get(sec);
+      if(q&&q.price!=null)return bestQuote(n,{name:n,...q,source:"東方財富"});
+      /* 東方財富失敗/無價依序自動切 CNBC → Yahoo 備援，不直接退快照 */
+      if(CNBC_SEC[n]){const cq=await cnbcQuote(n);
+        if(cq&&cq.price!=null)return bestQuote(n,cq)}
+      const sym=(INTL.find(x=>x[0]===n)||[])[1];
+      if(sym){const yq=await yahooQuoteCached(n,sym);
+        if(yq&&yq.price!=null)return bestQuote(n,yq)}
+      return bestQuote(n,null)}
     if(CNBC_SEC[n])return intlQuote(n); /* VIX：CNBC 直抓，失敗試 Yahoo／快照 */
     if(n==="TOPIX")return bestQuote(n,null); /* 無免費即時來源，顯示最後收盤快照 */
     const sym=(INTL.find(x=>x[0]===n)||[])[1];
@@ -3847,8 +3971,8 @@ async function loadOverview(){
   const rows=[
     {...twBestQuote("加權指數",[emTwQ&&emTwQ.price!=null?{name:"加權指數",...emTwQ,source:"東方財富"}:null,
       backup.taiex,idxFromFin(finCache.taiex,"加權指數")]),id:"taiex"},
-    {...txRow("台指期（日盤）",false),id:"tx-day"},
-    {...txRow("台指期（夜盤）",true),id:"tx-night"},
+    {...txRow("台指期（日盤）"),id:"tx-day"},
+    {...txRow("台指期（夜盤）"),id:"tx-night"},
     {...twBestQuote("櫃買指數",[backup.tpex,idxFromFin(finCache.tpex,"櫃買指數")]),id:"tpex"},
     ...intlRs.map((q,i)=>({...q,id:"intl:"+store.intl[i]}))];
   /* 舊回應不得覆蓋較新一輪結果 */
@@ -4317,10 +4441,10 @@ async function runDiagnostics(){const today=taipeiNow().date;const start=new Dat
      "總覽加權改東方財富即時＋MIS／Yahoo 經 CORS relay 平行備援，櫃買改 MIS relay 備援；較舊回應不覆蓋較新今日報價，全失敗時保留最後今日報價標延遲時間，或標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價；Yahoo 台股指數昨收不可信，漲跌以 MIS／東方財富／已知最後收盤重算、無法確認不顯示。自選 ETF 鉅亨無價時以 MIS（最後成交）／Yahoo relay 平行補價，全失敗保留最後今日補價。五檔無備援，顯示無資料，五檔不冒充成交價。"),
    diagItem("cnyes","鉅亨即時報價",async()=>{const q=(await cnyesQuotes(["2330"])).get("2330");
      if(!q||q.price==null)throw new Error("鉅亨無回應");return{value:`台積電 ${fmt(q.price)}（${q.time}）`,date:q.date}},
-     "鉅亨不通時改顯示 FinMind 最後盤後價並標日期。"),
+     "鉅亨不通時自動切證交所 MIS relay→Yahoo relay 補價並標來源；全失敗才顯示 --。"),
    diagItem("tx","鉅亨台指期",async()=>{const tx=await cnyesTx();if(!tx||tx.price==null)throw new Error("台指期無回應");
      return{value:`台指期近月 ${fmt(tx.price,0)}，參考價 ${fmt(tx.ref,0)}（${tx.time}）`,date:today}},
-     "台指期不通時總覽顯示最後收盤並標日期與開盤狀態，不拿舊資料冒充即時。"),
+     "台指期即時僅鉅亨單源（期交所 MIS 需 POST 且跨域、東方財富/Yahoo 無 TXF 免費代號）：不通時自動切期交所 OpenAPI 盤後行情，再不行顯示本機最後報價/收盤快照並標日期，不冒充即時。"),
    diagItem("eastmoney","東方財富美股／國際指數",async()=>{
      const q=(await emQuotes([EM_SEC["美國道瓊工業指數"],EM_SEC["美國 S&P 500"],EM_SEC["美國那斯達克綜合指數"]]));
      const dj=q.get(EM_SEC["美國道瓊工業指數"]);
@@ -4334,7 +4458,18 @@ async function runDiagnostics(){const today=taipeiNow().date;const start=new Dat
    diagItem("finmind","FinMind 盤後資料",async()=>{const rows=await finmind("TaiwanStockPrice","2330",start);
      const r=rows[rows.length-1];if(!r)throw new Error("FinMind 無資料");
      return{value:`台積電盤後收盤 ${fmt(r.close)}`,date:r.date}},
-     "盤後資料不通時籌碼與日K顯示本地歷史最後資料並標示；本地也沒有才顯示 --。"),
+     "盤後資料不通時基本面/籌碼自動切證交所 OpenAPI/日報最新一期，日K切鉅亨，另顯示本地歷史最後資料並標示。"),
+   diagItem("twseopen","證交所 OpenAPI 備援（基本面/籌碼）",async()=>{
+     const all=await twseOpen("exchangeReport/BWIBBU_ALL");
+     const r=(all||[]).find(x=>x.Code==="2330");
+     if(!r)throw new Error("OpenAPI 無台積電資料");
+     return{value:`台積電本益比 ${r.PEratio}、殖利率 ${r.DividendYield}%（直連或 relay）`,date:rocDate(r.Date)}},
+     "OpenAPI 也不通時基本面/籌碼顯示本地歷史；上櫃備援未涵蓋、歷史序列僅 FinMind。"),
+   diagItem("cnbc","CNBC 備援（VIX／海外成分第三來源）",async()=>{
+     const m=await cnbcBatch(["AAPL"]);const q=m.get("AAPL");
+     if(!q)throw new Error("CNBC 無回應");
+     return{value:`AAPL ${fmt(q.price)}（${signed(q.changePct)}%）`,date:q.epoch?tpDate(q.epoch):today}},
+     "CNBC 被擋時海外成分仍有東方財富主源＋Yahoo 備援；VIX 改 Yahoo/快照。"),
    diagItem("storage","本機儲存",async()=>{const k="__diag_test__";localStorage.setItem(k,"1");localStorage.removeItem(k);
      let cap="";try{const est=await navigator.storage?.estimate();if(est?.quota)cap=`，可用約 ${Math.round(est.quota/1048576)} MB`}catch(e){}
      const hist=await histCount();
@@ -4349,7 +4484,7 @@ async function runDiagnostics(){const today=taipeiNow().date;const start=new Dat
      return{value:"支援複製（診斷不覆寫剪貼簿）",date:today}},
      "複製失敗時自動改用選取＋execCommand 備援，或手動長按複製。")]);
   return items}
-async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${introHtml("連線診斷說明","逐項實測裝置網路、證交所 MIS、鉅亨、東方財富美股、Yahoo 備援、FinMind、本機儲存、語音與剪貼簿；只讀不改資料，被擋來源自動備援並標示。")}<div class="card">自動實測中…（十項平行檢測，只讀不改資料）</div>`;
+async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${introHtml("連線診斷說明","逐項實測裝置網路、證交所 MIS、鉅亨、東方財富美股、Yahoo 備援、FinMind、證交所 OpenAPI、CNBC、本機儲存、語音與剪貼簿；只讀不改資料，被擋來源自動備援並標示。下方附全站資料來源盤點表。")}<div class="card">自動實測中…（十二項平行檢測，只讀不改資料）</div>`;
   const draw=async()=>{const items=await runDiagnostics();if(route.sub!=="diagnostics")return;
     const ok=items.filter(i=>i.status==="ok").length,blocked=items.filter(i=>i.status==="blocked").length,down=items.filter(i=>i.status==="down").length;
     const slowest=[...items].sort((a,b)=>b.ms-a.ms)[0];
@@ -4363,7 +4498,30 @@ async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${in
         ${i.value?`<div class="small">實測值：${esc(i.value)}</div>`:""}
         ${i.date?`<div class="small dim">快照／資料日期：${esc(i.date)}</div>`:""}
         ${i.note?`<div class="small dim">${esc(i.note)}</div>`:""}
-        ${i.status!=="ok"?`<div class="small">備援：${esc(i.fallback)}</div>`:""}</div>`).join("")}</div>`;
+        ${i.status!=="ok"?`<div class="small">備援：${esc(i.fallback)}</div>`:""}</div>`).join("")}</div>
+      <section class="funcblock"><h3>資料來源盤點（每項盡量三源以上、依序自動切換並標示實際來源）</h3>
+      <div class="tblwrap"><table><tr><th>項目</th><th>主來源</th><th>備援（自動切換）</th><th>單源/限制說明</th></tr>
+      ${[["台股個股/ETF 即時報價（追蹤/庫存/詳情/成分股/監控/選股）","鉅亨批次","證交所 MIS relay 批次 → Yahoo spark relay，缺檔自動補、頁首標來源","—"],
+      ["加權指數","東方財富","MIS relay＋Yahoo relay 平行競速、FinMind 盤後收盤","取資料時間最新者，舊回應不覆蓋"],
+      ["櫃買指數","證交所 MIS relay","FinMind 盤後收盤、本機快取/快照","Yahoo 無櫃買代號、東方財富無此指數"],
+      ["台指期日/夜盤","鉅亨 TXF 即時","期交所 OpenAPI 盤後行情 → 本機最後報價/收盤快照（標日期）","即時僅鉅亨單源：期交所 MIS 需 POST 且跨域，東方財富/Yahoo 無 TXF 免費代號"],
+      ["國際指數","東方財富","CNBC（主要指數）→ Yahoo（直連失敗改 relay）；VIX 為 CNBC→Yahoo","TOPIX 無免費即時來源，顯示最後收盤快照標日期"],
+      ["分鐘K/4時K","Yahoo 最大區間（存本地累積）","鉅亨當日時段；國際指數東方財富","台指期僅鉅亨時段＋本地逐日累積（無免費長歷史）"],
+      ["日/週/月K（台股）","FinMind 盤後（存本地）","Yahoo 日K → 鉅亨日/週/月K","—"],
+      ["日/週/月K（國際）","東方財富","Yahoo","—"],
+      ["ETF 成分股權重","MoneyDJ 全部持股即時（直連→relay）","Yahoo topHoldings 前十大 → 內嵌快照（標資料日期）","投信官方 PCF 即時權重取不到，不冒充即時"],
+      ["ETF 基本資料（規模/費用/折溢價）","內嵌快照（MoneyDJ 整理）","—","單源快照，隨版本更新；市價為即時報價雙來源"],
+      ["海外成分美股報價","東方財富","Yahoo spark → CNBC 批次，缺檔逐層補齊並標來源","非美股成分不計入估算"],
+      ["美元匯率","鉅亨 FX","ExchangeRate-API 日匯率 → Yahoo TWD=X","—"],
+      ["基本面（月營收/財報/本益比）","FinMind 長歷史","證交所 OpenAPI 最新一期（上市）→ Yahoo 財報/本益比（財報與估值，含上櫃）","月營收 Yahoo 無此資料；歷史序列免費來源僅 FinMind"],
+      ["籌碼（法人/融資/外資持股）","FinMind（存本地增量）","證交所 T86/BFI82U 日報最新一日（法人）","融資/持股歷史與上櫃法人僅 FinMind＋本地歷史"],
+      ["配息紀錄/行事曆","FinMind","Yahoo 現金配息事件補齊（標 Yahoo補）","Yahoo 無股票股利/發放日"],
+      ["國外個股基本面","Yahoo（relay）","美股 SEC EDGAR 財報、Nasdaq 報價/配息、Stooq 報價","非美股財報僅 Yahoo 單源"],
+      ["智慧強弱篩選","鉅亨批次報價＋鉅亨日K","MIS relay → Yahoo spark 補缺檔；日K FinMind → Yahoo","補齊檔數標在結果說明"],
+      ["五檔委買/委賣","證交所 MIS","—","單源：鉅亨公開報價無五檔欄位；MIS 跨域被擋時明示，不以成交價冒充"],
+      ["股票清單/指數快照","內嵌版本資料","即時來源成功後以即時值覆蓋","清單隨版本更新"]]
+      .map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}
+      </table></div></section>`;
     $("#diagCopy").onclick=async()=>{const text=[`股市看盤HTML版 連線診斷（台北 ${taipeiNow().date} ${taipeiNow().time}，${VP.label} ${VP.w}×${VP.h}）`,
       ...items.map(i=>`${i.name}：${i.status==="ok"?"正常":i.status==="blocked"?"被擋":"不通"}｜${i.ms}ms｜${i.value||i.note}｜日期 ${i.date||"-"}`)].join("\n");
       try{await navigator.clipboard.writeText(text);toast("診斷結果已複製")}catch(e){toast("複製失敗，請截圖回報")}}};
@@ -5168,8 +5326,14 @@ async function cnyesIntraBars(symbol,resolution,intervalKey){
     (await cnyesHistory(symbol,resolution)).filter(b=>b.o!=null&&b.h!=null&&b.l!=null))}
 const PERIODS=[["intraday","即時走勢"],["1m","1分K"],["5m","5分K"],["15m","15分K"],["30m","30分K"],["60m","60分K"],["4h","4時K"],["1d","日K"],["1wk","週K"],["1mo","月K"]];
 async function barsForSymbol(symbol,period){ // cnyes symbol
-  if(period==="intraday"){const bars=await cnyesHistory(symbol,"1");
-    return{bars,line:true,note:`即時走勢（當日時段1分線）｜${barsRangeText(bars)}；大區間分析請切1分K（近7天）起的週期`}}
+  if(period==="intraday"){let bars=await cnyesHistory(symbol,"1").catch(()=>[]);
+    if(!bars.length&&symbol.startsWith("TWS:")){const code=symbol.split(":")[1];
+      const sym=code+(uniMap.get(code)?.type==="tpex"?".TWO":".TW");
+      const res=await yahooIntraBars(sym,"1m",1000).catch(()=>({bars:[]}));
+      if(res.bars.length){const lastD=tpDate(res.bars[res.bars.length-1].t);
+        bars=res.bars.filter(b=>tpDate(b.t)===lastD);
+        return{bars,line:true,note:`鉅亨即時走勢失敗，自動切 Yahoo 1分線（備援，當日）｜${barsRangeText(bars)}；大區間分析請切1分K（近7天）起的週期`}}}
+    return{bars,line:true,note:`即時走勢（鉅亨當日時段1分線）｜${barsRangeText(bars)}；大區間分析請切1分K（近7天）起的週期`}}
   if(["1m","5m","15m","30m","60m","4h"].includes(period)){
     if(symbol.startsWith("TWS:")){const code=symbol.split(":")[1];
       const sym=code+(uniMap.get(code)?.type==="tpex"?".TWO":".TW");
@@ -5226,8 +5390,15 @@ async function barsForStock(code,period){
  if(bars.length){const out=period==="1d"?bars:aggregateDaily(bars,period);
   return{bars:out,daily:true,count:period==="1d"?250:period==="1wk"?260:180,
    note:`日K本地存 ${bars.length} 根（${bars[0].date}～${bars[bars.length-1].date}，量為張）${result.stale?"，本次來源失敗顯示本地":result.fromCache?"，30 分鐘內已更新直接用本地":"，已增量補抓存本地"}；週/月K由本地日K彙總。`}}
+ /* 第二來源 Yahoo 日K最大區間；再失敗第三來源鉅亨日/週/月K */
+ try{const sym=code+(uniMap.get(code)?.type==="tpex"?".TWO":".TW");
+   const rr=await yahooChart(sym,"5y","1d");
+   const yb=parseYahooBars(rr,1000).map(b=>({...b,date:tpDate(b.t)}));
+   if(yb.length){const out=period==="1d"?yb:aggregateDaily(yb,period);
+     return{bars:out,daily:true,count:period==="1d"?250:period==="1wk"?260:180,
+       note:`FinMind 日K失敗且本地無歷史，自動切 Yahoo 日K備援（量為張，未存本地）｜${barsRangeText(out)}`}}}catch(e){}
  const fb=await barsForSymbol(`TWS:${code}:STOCK`,period);
- return{...fb,count:180,note:"FinMind 日K抓取失敗且本地尚無歷史，改鉅亨"+(period==="1d"?"日":period==="1wk"?"週":"月")+"K（未存本地）。"}}
+ return{...fb,count:180,note:"FinMind/Yahoo 日K皆失敗且本地尚無歷史，改鉅亨"+(period==="1d"?"日":period==="1wk"?"週":"月")+"K（第三來源，未存本地）。"}}
 function chartBlock(id){return`<section class="funcblock chartblock" aria-label="圖表"><div class="periods" id="${id}Periods">${PERIODS.map(([p,l],i)=>`<button data-period="${p}" class="${i===0?"on":""}">${l}</button>`).join("")}</div>
   <div id="${id}Legend" class="chartlegend"></div>
   <div class="chartwrap"><canvas class="chart" id="${id}Canvas"></canvas></div>
@@ -5280,18 +5451,27 @@ async function renderIndexDetail(opts){const id=opts?.id||indexDetail.id,
    :`<button class="btn" id="backBtn">← 返回總覽</button><h2>${esc(label)}</h2><div id="idxHead" class="card">載入中…</div>${chartBlock("idx")}`;
   if(!opts?.inTech)$("#backBtn").onclick=()=>goBack(()=>{indexDetail=null;route={cat:"market",sub:"overview"};render()});
   let ref=null;
-  if(id.startsWith("tx")){const tx=await cnyesTx();ref=tx?.ref;
-    const txq=tx?{price:tx.price,change:tx.change,changePct:tx.changePct,epoch:tx.epoch}
-      :bestQuote(label,null).price!=null?bestQuote(label,null):{...INDEX_SNAPSHOT["台指期"],source:"最後收盤快照（2026-12-16 抓取）"};
-    $("#idxHead").innerHTML=`${mktBadge(label,txq.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(txq.price,0)}</span>
-      <span class="num ${cls(txq.change)}">${arrow(txq.change)} ${signed(txq.change,0)} (${signed(txq.changePct)}%)</span>
-      <div class="small dim">${tx?`鉅亨即時（近月 TXF）｜參考價 ${fmt(tx.ref,0)}｜開 ${fmt(tx.open,0)} 高 ${fmt(tx.high,0)} 低 ${fmt(tx.low,0)}｜量 ${fmtInt(tx.volume)} 口｜${esc(idxDataLabel(label,txq))}`:`即時來源無回應，顯示${esc(idxDataLabel(label,txq))}｜${esc(txq.source||"最後收盤快照")}`}｜台北 ${taipeiNow().time}</div>`;
+  if(id.startsWith("tx")){const isNight=label.includes("夜盤");
+    /* 詳情與首頁列共用 txQuoteFor（同源同值）；手動↻ force 重抓繞快取，
+       休市明示該時段最後收盤與時間，另一時段最新價一併標示不混淆。 */
+    const drawTxHead=async()=>{const tx=await cnyesTx(forceQuoteRefresh);
+      const head=$("#idxHead");if(!head)return;
+      ref=tx?.ref;
+      const q=txQuoteFor(label,tx,forceQuoteRefresh);
+      const st=marketStatus(label,q.epoch);
+      const when=q.epoch?(st.open?idxDataLabel(label,q)
+        :`休市・最後收盤 ${tpTime(q.epoch)}（台北）`):"尚無資料";
+      const sess=tx?txSessionOf(tx.epoch):null;
+      const other=tx&&tx.price!=null&&sess&&
+        ((isNight&&sess.kind==="day")||(!isNight&&sess.kind==="night"))
+        ?`｜${isNight?"日盤":"夜盤"}最新 ${fmt(tx.price,0)}（${tpTime(tx.epoch)}）`:"";
+      const ohlc=tx&&sess?`｜參考價 ${fmt(tx.ref,0)}｜${sess.kind==="night"?"夜盤":"日盤"}開 ${fmt(tx.open,0)} 高 ${fmt(tx.high,0)} 低 ${fmt(tx.low,0)}｜量 ${fmtInt(tx.volume)} 口`:"";
+      head.innerHTML=`${mktBadge(label,q.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(q.price,0)}</span>
+      <span class="num ${cls(q.change)}">${q.change!=null?`${arrow(q.change)} ${signed(q.change,0)} (${signed(q.changePct)}%)`:esc(q.chgText||"收盤價")}</span>
+      <div class="small dim">${esc(q.source||"")}｜${esc(when)}${other}${ohlc}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`};
+    await drawTxHead();
     wireChart("idx",p=>barsForSymbol("TWF:TXF:FUTURES",p),{key:"TXF",label:"台指期",refLine:()=>ref,sourceNote:"來源：鉅亨台指期；分鐘K無免費長歷史來源，每次開啟存本地逐日累積（15/30/60分與4時K由累積5分K合成）；日/週/月K為近月連續。"});
-    setAutoRefresh(async()=>{const t2=await cnyesTx();const head=$("#idxHead");if(!t2||!head)return;ref=t2.ref;
-      head.innerHTML=`<span class="num" style="font-size:1.5rem;font-weight:800">${fmt(t2.price,0)}</span>
-      <span class="num ${cls(t2.change)}">${arrow(t2.change)} ${signed(t2.change,0)} (${signed(t2.changePct)}%)</span>
-      <div class="small dim">鉅亨即時（近月 TXF）｜${esc(staleLabel(t2.epoch))}｜參考價 ${fmt(t2.ref,0)}｜開 ${fmt(t2.open,0)} 高 ${fmt(t2.high,0)} 低 ${fmt(t2.low,0)}｜量 ${fmtInt(t2.volume)} 口｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`;
-      });
+    setAutoRefresh(drawTxHead);
   }else if(id==="taiex"||id==="tpex"){const code=id==="taiex"?"TAIEX":"TPEx";
     const start=new Date(Date.now()-400*864e5).toISOString().slice(0,10);
     const rows=await finmind("TaiwanStockPrice",code,start).catch(()=>[]);
@@ -5365,7 +5545,15 @@ async function renderIndexDetail(opts){const id=opts?.id||indexDetail.id,
           if(res.bars.length){const lastD=tpDate(res.bars[res.bars.length-1].t);
             const bars=res.bars.filter(b=>tpDate(b.t)===lastD);
             if(bars.length)return{bars,line:true,note:`即時走勢（當日1分線）｜${barsRangeText(bars)}；大區間分析請切1分K（近7天）起的週期`}}}
-        return emBars(sec,p)},
+        try{const r=await emBars(sec,p);if(r.bars&&r.bars.length)return r;
+          throw new Error("東方財富無K線")}
+        catch(e){if(!sym)throw e;
+          const map={"1d":["5y","1d"],"1wk":["10y","1wk"],"1mo":["max","1mo"]};
+          const ri=map[p];if(!ri)throw e;
+          const rr=await yahooChart(sym,ri[0],ri[1]);
+          const bars=parseYahooBars(rr);
+          if(!bars.length)throw e;
+          return{bars,daily:true,note:`東方財富K線失敗，自動切 Yahoo ${p==="1d"?"日":p==="1wk"?"週":"月"}K（備援）｜${barsRangeText(bars)}`}}},
         {key:"idx:"+name,label:name,sourceNote:"來源：分鐘/4時K優先 Yahoo 最大區間（1分近7天、5/15/30分近60天、60分近730天）存本地累積，失敗退東方財富；日/週/月K東方財富。"})}
     else{const sym=(INTL.find(x=>x[0]===name)||[])[1];
       wireChart("idx",async p=>{if(!sym)throw new Error("無代號");
@@ -5404,8 +5592,8 @@ function openDetail(code,tab="quote"){
 let detailQuote=null,detailQuoteCode=null,detailBodySeq=0;
 function detailHeadHtml(q){return q?`<span class="num ${cls(q.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q.price)}</span>
     <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-    <div class="small dim">鉅亨即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`
-    :`鉅亨報價抓取失敗，顯示 --；請看連線診斷。`}
+    <div class="small dim">${esc(q.source||"鉅亨")}即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`
+    :`報價抓取失敗（鉅亨／MIS／Yahoo 三源皆無回應），顯示 --；請看連線診斷。`}
 function paintDetailHead(code,q){const head=$("#detailHead");
   if(!head||head.dataset.code!==code)return;
   const html=detailHeadHtml(q);
@@ -5431,7 +5619,7 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
   $("#view").innerHTML=`<button class="btn" id="backBtn">← 返回</button>
    <section class="funcblock stockhead"><div class="hrow">${nameBtn(code,u.name)}
      <span class="badge">${isEtf?"ETF":"個股"}</span><span class="dim small">${esc(u.industry||"")} ${u.type==="tpex"?"上櫃":"上市"}</span>
-     ${trackBtn(code,u.name)}<button class="btn sm" id="addHoldBtn">加入庫存</button></div>
+     ${trackBtn(code,u.name)}${overseasSupported(code)?overseasBtnHtml(code):""}<button class="btn sm" id="addHoldBtn">加入庫存</button></div>
    <div id="detailHead" data-code="${esc(code)}" class="card" style="margin:.5rem 0 0">報價載入中…</div></section>
    <div class="periods tabbar" aria-label="詳情分頁">${[["quote","報價"],["tech","技術"],["holdings","成分股"],["dividend","配息紀錄"],["chips","籌碼"]].map(([t,l])=>
      `<button data-dtab="${t}" class="${detailTab===t?"on":""}">${l}</button>`).join("")}</div>
@@ -5484,9 +5672,13 @@ async function renderDetailBody(code,u,q){const seq=++detailBodySeq;const body=$
       finmindHist("TaiwanStockShareholding",code,CHIP_CAL_DAYS)]);
     if(!body.isConnected||detailCode!==code||seq!==detailBodySeq)return;
     const names={Foreign_Investor:"外資",Investment_Trust:"投信",Dealer_self:"自營商(自行)",Dealer_Hedging:"自營商(避險)",Foreign_Dealer_Self:"外資自營"};
+    let instRows=instR.rows,instSrc="";
+    if(!instRows.length){instRows=await twseChipLatest(code).catch(()=>[]);
+      if(instRows.length)instSrc="FinMind 無回應，自動切證交所 T86 日報備援（僅最新一日，上市）";
+      if(!body.isConnected||detailCode!==code||seq!==detailBodySeq)return}
     const draw=()=>{body.innerHTML=`<section class="funcblock"><h3>三大法人買賣超（張）</h3>${chipRangeHtml()}
-      <p class="small dim">${esc(histNote([instR,marginR,shareR],instR.rows))}</p>
-      ${instChipHtml(instR.rows,names,1000,0,"張")}</section>
+      <p class="small dim">${esc(instSrc||histNote([instR,marginR,shareR],instR.rows))}</p>
+      ${instChipHtml(instRows,names,1000,0,"張")}</section>
       <section class="funcblock"><h3>融資融券／外資持股</h3>${marginShareHtml(marginR.rows,shareR.rows)}</section>
       ${introHtml("籌碼來源說明","來源：FinMind 盤後，首次抓近一年（約 260 交易日）存本裝置，之後只增量補抓；預設顯示近 30 交易日，可改 60/120/250 日並記住選擇，累計與融資變化依所選天數。主力／分點無免費公開來源，不推估。")}`;
       wireChipRange(body,draw)};
@@ -5496,16 +5688,35 @@ async function renderEtfHoldings(body,code,u,q,seq){
   const snap=HOLDINGS_SNAP[code],meta=etfMeta(code);
   body.innerHTML=`<div class="card">成分股載入中…</div>`;
   let rows=null,date="",source="",total=0;
-  if(snap&&snap.rows&&snap.rows.length){
+  /* 成分股雙來源：主源 MoneyDJ 全部持股即時抓取（直連→CORS relay，4 秒未回先用快照
+     不卡頁面）；失敗/較舊自動切內嵌快照並標日期與來源，不冒充即時。 */
+  const liveP=(async()=>{const url=`https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=${code}.TW`;
+    let html=null;
+    try{const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),6000);
+      try{const r=await fetch(url,{signal:ctl.signal});if(r.ok)html=await r.text()}
+      finally{clearTimeout(to)}}catch(e){}
+    if(!html||!html.includes("持股明細"))html=await fetchHtmlViaRelay(url,9000).catch(()=>null);
+    if(!html)return null;const parsed=parseMoneyDj(html);
+    return parsed.rows.length?parsed:null})().catch(()=>null);
+  const yahooHoldP=(async()=>{try{
+      const d=await fetchViaRelay(`https://query2.finance.yahoo.com/v10/finance/quoteSummary/${encodeURIComponent(code+".TW")}?modules=topHoldings`,9000);
+      const hs=d?.quoteSummary?.result?.[0]?.topHoldings?.holdings||[];
+      const rows=hs.map(h=>({code:String(h.symbol||"").split(".")[0],
+        name:h.holdingName||h.symbol||"",
+        market:/\.TW$/.test(h.symbol||"")?"TW":"US",
+        weight:(num(h.holdingPercent?.raw)||0)*100,shares:null}))
+        .filter(r=>r.weight>0);
+      return rows.length?{rows,date:"",yahoo:true}:null}catch(e){return null}})();
+  const live=await Promise.race([Promise.any([liveP.then(v=>v||Promise.reject(new Error("no"))),yahooHoldP.then(v=>v||Promise.reject(new Error("no")))]).catch(()=>null),
+    new Promise(res=>setTimeout(()=>res(null),4000))]);
+  if(live&&(!snap?.rows?.length||!live.date||live.date>=(snap.date||""))){
+    rows=live.rows.map(r=>({code:r.code,name:r.name||uniMap.get(r.code)?.name||r.code,
+      market:r.market,weight:r.weight,shares:r.shares}));
+    date=live.date;total=rows.length;source=live.yahoo?"Yahoo topHoldings 前十大持股備援（MoneyDJ 未回）":"MoneyDJ 全部持股（即時抓取）"}
+  else if(snap&&snap.rows&&snap.rows.length){
     rows=snap.rows.map(r=>({code:r[0],name:r[1]||uniMap.get(r[0])?.name||r[0],market:r[2],weight:r[3],shares:r[4]}));
     date=snap.date;total=snap.total||rows.length;
-    source="內嵌快照（MoneyDJ 整理之投信揭露，2026-12-16 抓取）"}
-  else{
-    try{const r=await fetch(`https://www.moneydj.com/ETF/X/Basic/Basic0007B.xdjhtm?etfid=${code}.TW`);
-      if(!r.ok)throw new Error("HTTP "+r.status);const html=await r.text();
-      const parsed=parseMoneyDj(html);if(parsed.rows.length){rows=parsed.rows;date=parsed.date;
-        total=rows.length;source="MoneyDJ 全部持股（即時抓取）"}}
-    catch(e){}}
+    source="內嵌快照（MoneyDJ 整理之投信揭露，2026-12-16 抓取；即時抓取未回/被擋，自動切換快照）"}
   if(seq!==undefined&&seq!==detailBodySeq)return; /* 已切到其他子頁，不蓋掉目前內容 */
   const issuer=(u.name.replace(/^主動/,"").match(/^(元大|國泰|富邦|群益|復華|兆豐|永豐|統一|野村|中信|凱基|台新|新光|第一金|玉山|街口|聯邦|安聯|貝萊德|摩根|合庫|施羅德|聯博|野村|第一金)/)||[])[1]||"";
   const countries=meta.countries.length?meta.countries:(()=>{
@@ -5627,7 +5838,7 @@ async function viewTech(){
     const head=$("#techHead");if(!head)return;
     const cb=document.querySelector(".chartblock");if(cb)cb.style.display="";
     head.innerHTML=`<b>${esc(c)} ${esc(u?.name||"")}</b> <span class="num ${cls(q?.change)}">${fmt(q?.price)} ${signed(q?.change)} (${signed(q?.changePct)}%)</span>
-      <span class="small dim">鉅亨即時 ${esc(q?.time||"")}｜<span class="refreshmodenote">${refreshModeNote()}</span></span> <button class="btn sm" data-detail="${esc(c)}">詳情頁</button>`;
+      <span class="small dim">${esc(q?.source||"鉅亨")}即時 ${esc(q?.time||"")}｜<span class="refreshmodenote">${refreshModeNote()}</span></span> <button class="btn sm" data-detail="${esc(c)}">詳情頁</button>`;
     wireChart("tech",p=>barsForStock(c,p),{key:c,label:`${c} ${u?.name||""}`.trim(),refLine:()=>q?.prevClose,sourceNote:"即時鉅亨；1分K近7天、5/15/30分K近60天、60分K近730天（Yahoo 最大區間，存本地累積合併），4時K由60分K合成；日/週/月K FinMind 本地歷史（近三年）。MA5/10/20/60、MACD；輕點固定十字線、拖曳移動K線看數值，捏合縮放。"})};
   let curCode=code;
   const goTech=hit=>{if(!hit){toast("找不到此代號／名稱，請在最上方查詢欄輸入");$("#search").focus();return}
@@ -5645,22 +5856,26 @@ async function viewTech(){
   setAutoRefresh(async()=>{const q=(await cnyesQuotes([curCode])).get(curCode);const head=$("#techHead");
     if(!q||!head)return;const u=uniMap.get(curCode);
     head.innerHTML=`<b>${esc(curCode)} ${esc(u?.name||"")}</b> <span class="num ${cls(q.change)}">${fmt(q.price)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-      <span class="small dim">鉅亨即時 ${esc(q.time||"")}｜<span class="refreshmodenote">${refreshModeNote()}</span></span> <button class="btn sm" data-detail="${esc(curCode)}">詳情頁</button>`})}
+      <span class="small dim">${esc(q.source||"鉅亨")}即時 ${esc(q.time||"")}｜<span class="refreshmodenote">${refreshModeNote()}</span></span> <button class="btn sm" data-detail="${esc(curCode)}">詳情頁</button>`})}
 /* ---------- 籌碼 ---------- */
 async function viewChipsMarket(){$("#view").innerHTML=`<h2>大盤籌碼</h2>${introHtml("大盤籌碼說明","三大法人買賣超與加權指數，來源 FinMind 盤後；首次抓近一年（約 260 交易日）存本裝置，之後只增量補抓，預設顯示近 30 交易日，可改 60/120/250 日並記住選擇，看表與累計依所選天數。")}<div class="card">載入中（首次抓近一年並存本地，之後增量補抓）…</div>`;
   const[taiexR,instR]=await Promise.all([finmindHist("TaiwanStockPrice","TAIEX",CHIP_CAL_DAYS),
     finmindHist("TaiwanStockTotalInstitutionalInvestors","",CHIP_CAL_DAYS)]);
   if(route.cat!=="chips"||route.sub!=="market")return;
   const taiex=taiexR.rows,last=taiex[taiex.length-1];
+  let instRows=instR.rows,instSrc="";
+  if(!instRows.length){instRows=await twseMarketInstLatest().catch(()=>[]);
+    if(instRows.length)instSrc="FinMind 無回應，自動切證交所 BFI82U 日報備援（僅最新一日）";
+    if(route.cat!=="chips"||route.sub!=="market")return}
   const names={Foreign_Investor:"外資",Investment_Trust:"投信",Dealer_self:"自營商(自行)",Dealer_Hedging:"自營商(避險)"};
   const draw=()=>{$("#view").innerHTML=`<h2>大盤籌碼</h2>
    ${last?`<section class="funcblock"><h3>大盤摘要</h3><div class="kv"><div class="card">加權指數<b class="num">${fmt(last.close)}</b><span class="tiny dim">${esc(last.date)} 收盤</span></div>
    <div class="card">成交金額<b class="num">${fmt((last.Trading_money||0)/1e8,0)} 億</b></div>
    <div class="card">漲跌<b class="num ${cls(last.spread)}">${signed(last.spread)}</b></div></div></section>`:""}
    <section class="funcblock"><h3>三大法人買賣超（億元）</h3>${chipRangeHtml()}
-   <p class="small dim">${esc(histNote([taiexR,instR],instR.rows))}</p>
-   ${instR.rows.length?instChipHtml(instR.rows,names,1e8,1,"億")
-     :`<div class="card">FinMind 全市場法人資料抓取失敗且本地尚無歷史；個股籌碼頁可查單檔法人。主力／分點無免費來源，不推估。</div>`}</section>
+   <p class="small dim">${esc(instSrc||histNote([taiexR,instR],instR.rows))}</p>
+   ${instRows.length?instChipHtml(instRows,names,1e8,1,"億")
+     :`<div class="card">FinMind 與證交所 BFI82U 備援皆無回應且本地尚無歷史；個股籌碼頁可查單檔法人。主力／分點無免費來源，不推估。</div>`}</section>
    ${introHtml("大盤籌碼說明","來源：FinMind 盤後，近一年存本裝置、增量補抓，來源失敗顯示本地最後資料。期貨大額交易人、集保大戶比例 HTML版未提供（來源跨域擋下），私人完整版可看。")}`;
    wireChipRange($("#view"),draw)};
   draw()}
@@ -5689,12 +5904,15 @@ async function viewChipsStock(){
       finmindHist("TaiwanStockMarginPurchaseShortSale",c,CHIP_CAL_DAYS),
       finmindHist("TaiwanStockShareholding",c,CHIP_CAL_DAYS)]);
     const names={Foreign_Investor:"外資",Investment_Trust:"投信",Dealer_self:"自營商(自行)",Dealer_Hedging:"自營商(避險)",Foreign_Dealer_Self:"外資自營"};
+    let instRows=instR.rows,instSrc="";
+    if(!instRows.length){instRows=await twseChipLatest(c).catch(()=>[]);
+      if(instRows.length)instSrc="FinMind 無回應，自動切證交所 T86 日報備援（僅最新一日，上市）"}
     if(seq!==chipLoadSeq)return; /* 已選下一檔或離開本頁，舊結果不覆蓋 */
     const chipBody=$("#chipBody");if(!chipBody)return;
     const draw=()=>{chipBody.innerHTML=`<div class="funcblock stockhead"><div class="hrow">${nameBtn(c,u?.name||c)}${trackBtn(c,u?.name||c)}<button class="btn sm" data-detail="${esc(c)}">詳情</button></div></div>
      <section class="funcblock"><h3>法人買賣超（張）</h3>${chipRangeHtml()}
-     <p class="small dim">${esc(histNote([instR,marginR,shareR],instR.rows))}</p>
-     ${instChipHtml(instR.rows,names,1000,0,"張")}</section>
+     <p class="small dim">${esc(instSrc||histNote([instR,marginR,shareR],instR.rows))}</p>
+     ${instChipHtml(instRows,names,1000,0,"張")}</section>
      <section class="funcblock"><h3>融資融券／外資持股</h3>${marginShareHtml(marginR.rows,shareR.rows)}</section>
      ${introHtml("籌碼來源說明","來源：FinMind 盤後，首次抓近一年存本裝置、之後增量補抓，來源失敗顯示本地最後資料；累計與融資變化依所選天數。主力／分點無免費公開來源，不推估。")}`;
      wireChipRange(chipBody,draw)};
@@ -6007,10 +6225,95 @@ function revYearRows(rows){
     r.cumYoy=prevSame.length===r.count&&prevSame.length
       ?pctChg(r.rev,prevSame.reduce((s,x)=>s+x.revenue,0)):null}
   return out}
+/* 基本面/籌碼第二來源（2026-12-25）：FinMind 為主（長歷史）；失敗/無資料時自動切
+   證交所 OpenAPI（上市最新一期：月營收 t187ap05_L、綜合損益 t187ap06_L_ci、
+   本益比 BWIBBU_ALL）與證交所日報（法人 T86、大盤法人 BFI82U 最新一日）。
+   OpenAPI 無 CORS 標頭：直連失敗改經 relay；全公司清單快取共用。上櫃無對應
+   已驗證端點、歷史序列免費來源僅 FinMind，畫面與盤點表誠實標示。 */
+const twseOpenCache=new Map();
+function twseOpen(path){if(!twseOpenCache.has(path))
+  twseOpenCache.set(path,(async()=>{const url="https://openapi.twse.com.tw/v1/"+path;
+    try{return await fetchJson(url,15000)}catch(e){return fetchViaRelay(url,20000)}})()
+    .catch(e=>{twseOpenCache.delete(path);throw e}));
+  return twseOpenCache.get(path)}
+const rocDate=s=>{s=String(s||"");return s.length===7?
+  `${Number(s.slice(0,3))+1911}-${s.slice(3,5)}-${s.slice(5,7)}`:""};
+async function twseFundFallback(kind,code){
+  if(uniMap.get(code)?.type==="tpex")return[];
+  if(kind==="revenue"){const all=await twseOpen("opendata/t187ap05_L");
+    const r=(all||[]).find(x=>x["公司代號"]===code);if(!r)return[];
+    const ym=String(r["資料年月"]||"");
+    return[{revenue_year:Number(ym.slice(0,3))+1911,revenue_month:Number(ym.slice(3,5)),
+      revenue:(num(r["營業收入-當月營收"])||0)*1000,
+      _mom:num(r["上月比較增減(%)"]),_yoy:num(r["去年同月增減(%)"]),
+      _cum:(num(r["累計營業收入-當月累計營收"])||0)*1000,
+      _cumYoy:num(r["前期比較增減(%)"])}]}
+  if(kind==="eps"){const all=await twseOpen("opendata/t187ap06_L_ci");
+    const r=(all||[]).find(x=>x["公司代號"]===code);if(!r)return[];
+    const y=Number(r["年度"])+1911,q=Number(r["季別"])||1;
+    const epsKey=Object.keys(r).find(k=>k.includes("每股盈餘"));
+    const d=new Date(Date.UTC(y,q*3,0)).toISOString().slice(0,10);
+    return[{date:d,_q:y+"Q"+q,EPS:epsKey?num(r[epsKey]):null,
+      Revenue:(num(r["營業收入"])||0)*1000,GrossProfit:((num(r["營業毛利（毛損）淨額"])??num(r["營業毛利（毛損）"]))||0)*1000,
+      OperatingIncome:(num(r["營業利益（損失）"])||0)*1000,
+      IncomeAfterTaxes:(num(r["本期淨利（淨損）"])||0)*1000,
+      _revQoQ:null,_revYoY:null,_epsYoY:null,_epsTtm:null,_roe:null,
+      _gm:null,_om:null,_nm:null,
+      _cum:{Revenue:(num(r["營業收入"])||0)*1000,GrossProfit:0,OperatingIncome:0,
+        IncomeAfterTaxes:(num(r["本期淨利（淨損）"])||0)*1000,EPS:epsKey?num(r[epsKey]):null}}]}
+  const all=await twseOpen("exchangeReport/BWIBBU_ALL");
+  const r=(all||[]).find(x=>x.Code===code);if(!r)return[];
+  return[{date:rocDate(r.Date),PER:num(r.PEratio),dividend_yield:num(r.DividendYield),
+    PBR:num(r.PBratio)}]}
+async function yahooFundFallback(kind,code){
+  const sym=code+(uniMap.get(code)?.type==="tpex"?".TWO":".TW");
+  const d=await yahooTimeseries(sym);
+  if(kind==="eps")return (d.quarters||[]).map(x=>({date:x.date,
+    _q:x.date.slice(0,4)+"Q"+Math.ceil(Number(x.date.slice(5,7))/3),
+    EPS:x.eps??null,Revenue:x.rev,GrossProfit:x.gp,OperatingIncome:x.op,
+    IncomeAfterTaxes:x.ni,_revQoQ:x.revQoQ,_revYoY:x.revYoY,_epsYoY:x.epsYoY,
+    _epsTtm:x.epsTtm,_roe:x.roe,_gm:x.gm,_om:x.om,_nm:x.nm,
+    _cum:{Revenue:x.rev,GrossProfit:x.gp,OperatingIncome:x.op,
+      IncomeAfterTaxes:x.ni,EPS:x.eps??null}}));
+  if(kind==="valuation"&&(d.pe||d.pb))return[{date:(d.pe||d.pb).date,
+    PER:d.pe?d.pe.val:null,dividend_yield:null,PBR:d.pb?d.pb.val:null}];
+  return[]}
+async function twseJsonRelay(url){try{return await fetchJson(url,8000)}
+  catch(e){return fetchViaRelay(url,15000)}}
+const twseNum=v=>num(String(v??"").replace(/,/g,""));
+async function twseChipLatest(code){
+  if(uniMap.get(code)?.type==="tpex")return[];
+  for(let back=0;back<6;back++){const d=new Date(Date.now()-back*864e5);
+    const ymd=d.toISOString().slice(0,10).replace(/-/g,"");
+    try{const j=await twseJsonRelay(`https://www.twse.com.tw/rwd/zh/fund/T86?date=${ymd}&selectType=ALLBUT0999&response=json`);
+      const row=(j.data||[]).find(r=>String(r[0]).trim()===code);
+      if(!row)continue;
+      const date=`${ymd.slice(0,4)}-${ymd.slice(4,6)}-${ymd.slice(6,8)}`;
+      return[{date,name:"Foreign_Investor",buy:twseNum(row[2]),sell:twseNum(row[3])},
+        {date,name:"Foreign_Dealer_Self",buy:twseNum(row[5]),sell:twseNum(row[6])},
+        {date,name:"Investment_Trust",buy:twseNum(row[8]),sell:twseNum(row[9])},
+        {date,name:"Dealer_self",buy:twseNum(row[12]),sell:twseNum(row[13])},
+        {date,name:"Dealer_Hedging",buy:twseNum(row[15]),sell:twseNum(row[16])}]}
+    catch(e){}}
+  return[]}
+async function twseMarketInstLatest(){
+  const map={"外資及陸資(不含外資自營商)":"Foreign_Investor","投信":"Investment_Trust",
+    "自營商(自行買賣)":"Dealer_self","自營商(避險)":"Dealer_Hedging"};
+  for(let back=0;back<6;back++){const d=new Date(Date.now()-back*864e5);
+    const ymd=d.toISOString().slice(0,10).replace(/-/g,"");
+    try{const j=await twseJsonRelay(`https://www.twse.com.tw/rwd/zh/fund/BFI82U?dayDate=${ymd}&type=day&response=json`);
+      if(!(j.data||[]).length)continue;
+      const date=`${ymd.slice(0,4)}-${ymd.slice(4,6)}-${ymd.slice(6,8)}`;
+      return j.data.filter(r=>map[r[0]]).map(r=>({date,name:map[r[0]],
+        buy:twseNum(r[1]),sell:twseNum(r[2])}))}
+    catch(e){}}
+  return[]}
 function fundDetailData(kind,code){const key=kind+":"+code;
   if(fundDetailCache.has(key))return fundDetailCache.get(key);
   const p=(async()=>{
-    if(kind==="revenue"){const r=await finmind("TaiwanStockMonthRevenue",code,"2015-01-01");
+    if(kind==="revenue"){let r=[];try{r=await finmind("TaiwanStockMonthRevenue",code,"2015-01-01")}catch(e){}
+      if(!r.length){const fb=await twseFundFallback(kind,code).catch(()=>[]);
+        if(fb.length)return{rows:fb,srcLabel:"證交所 OpenAPI 備援（FinMind 無回應，僅最新一個月）"}}
       const rows=r.filter(x=>x.revenue!=null).sort((a,b)=>a.revenue_year-b.revenue_year||a.revenue_month-b.revenue_month);
       const byKey=new Map(rows.map(x=>[x.revenue_year+"-"+x.revenue_month,x]));
       rows.forEach((x,i)=>{const prev=rows[i-1],prevY=byKey.get((x.revenue_year-1)+"-"+x.revenue_month);
@@ -6021,10 +6324,14 @@ function fundDetailData(kind,code){const key=kind+":"+code;
         const cumPrev=rows.filter(y=>y.revenue_year===x.revenue_year-1&&y.revenue_month<=x.revenue_month)
           .reduce((s,y)=>s+y.revenue,0);
         x._cum=cum;x._cumYoy=cumPrev?pctChg(cum,cumPrev):null});
-      return{rows}}
+      return{rows,srcLabel:"FinMind"}}
     if(kind==="eps"){const[fs,bs]=await Promise.all([
-        finmind("TaiwanStockFinancialStatements",code,"2015-01-01"),
+        finmind("TaiwanStockFinancialStatements",code,"2015-01-01").catch(()=>[]),
         finmind("TaiwanStockBalanceSheet",code,"2015-01-01").catch(()=>[])]);
+      if(!fs.length){const fb=await twseFundFallback(kind,code).catch(()=>[]);
+        if(fb.length)return{rows:fb,capital:null,srcLabel:"證交所 OpenAPI 備援（FinMind 無回應，僅最新一季）"};
+        const yb=await yahooFundFallback(kind,code).catch(()=>[]);
+        if(yb.length)return{rows:yb,capital:null,srcLabel:"Yahoo 財報備援（FinMind/證交所皆無回應，EPS 為淨利÷股數估）"}}
       const byDate=new Map();
       for(const x of fs){if(!byDate.has(x.date))byDate.set(x.date,{date:x.date});byDate.get(x.date)[x.type]=x.value}
       const equity=new Map(),capital=new Map();
@@ -6054,10 +6361,14 @@ function fundDetailData(kind,code){const key=kind+":"+code;
         x._cumRevQoQ=prevCum?pctChg(x._cum.Revenue,prevCum.Revenue):null;
         x._cumRevYoY=prevYCum?pctChg(x._cum.Revenue,prevYCum.Revenue):null;
         x._cumEpsYoY=prevYCum&&prevYCum.EPS>0?pctChg(x._cum.EPS,prevYCum.EPS):null});
-      return{rows,capital:[...capital.entries()].sort().pop()?.[1]??null}}
-    const r=await finmind("TaiwanStockPER",code,"2015-01-01");
+      return{rows,capital:[...capital.entries()].sort().pop()?.[1]??null,srcLabel:"FinMind"}}
+    let r=[];try{r=await finmind("TaiwanStockPER",code,"2015-01-01")}catch(e){}
+    if(!r.length){const fb=await twseFundFallback(kind,code).catch(()=>[]);
+      if(fb.length)return{rows:fb,srcLabel:"證交所 OpenAPI 備援（FinMind 無回應，僅最新一日）"};
+      const yb=await yahooFundFallback(kind,code).catch(()=>[]);
+      if(yb.length)return{rows:yb,srcLabel:"Yahoo 本益比/淨值比備援（FinMind/證交所皆無回應，無殖利率）"}}
     const rows=r.filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date));
-    return{rows}})();
+    return{rows,srcLabel:"FinMind"}})();
   fundDetailCache.set(key,p);return p}
 async function fundPeers(code){if(fundPeerCache.has(code))return fundPeerCache.get(code);
   const p=(async()=>{const u=uniMap.get(code);const ind=u?.industry||"";
@@ -6119,13 +6430,13 @@ async function drawFundDetail(kind,code){
   const u=uniMap.get(code)||{name:code,industry:""};
   const titles={revenue:"營收明細",eps:"財報明細（逐季）",valuation:"本益比／殖利率明細與同業比較"};
   box.innerHTML=`<section class="funcblock"><h3>${esc(code)} ${esc(u.name)}・${titles[kind]}</h3>
-   <div class="card">載入中（FinMind，抓長歷史比照配息紀錄）…</div></section>`;
+   <div class="card">載入中（FinMind 長歷史，失敗自動切證交所 OpenAPI 最新一期）…</div></section>`;
   let data;try{data=await fundDetailData(kind,code)}catch(e){data=null}
   if(fundDetailCode!==code||fundDetailKind!==kind||!$("#fundDetail"))return;
-  const head=`<div class="hrow" style="justify-content:space-between"><h3>${esc(code)} ${esc(u.name)}・${titles[kind]}</h3>
+  const head=`<div class="hrow" style="justify-content:space-between"><h3>${esc(code)} ${esc(u.name)}・${titles[kind]}${data?.srcLabel?` <span class="small dim">來源：${esc(data.srcLabel)}</span>`:""}</h3>
     <span><button class="btn sm" data-detail="${esc(code)}">詳情</button></span></div>`;
   if(!data||!data.rows.length){$("#fundDetail").innerHTML=`<section class="funcblock">${head}
-    <div class="card">查無資料（FinMind 抓取失敗或此檔無此項資料，如 ETF 無月營收／財報）。不編造數字，可稍後按工具列右側「刷新」重試。</div></section>`;return}
+    <div class="card">查無資料（FinMind 與證交所 OpenAPI 備援皆無回應，或此檔無此項資料，如 ETF 無月營收／財報、上櫃備援未涵蓋）。不編造數字，可稍後按工具列右側「刷新」重試。</div></section>`;return}
   const rows=data.rows;
   if(kind==="revenue"){
     const mode=["month","quarter","year"].includes(store.settings.fundRevMode)?store.settings.fundRevMode:"month";
@@ -6566,6 +6877,7 @@ async function viewEtfList(){
    ${etfStrip()}
    <div class="etfbar" id="etfBar">
      <div class="sum" id="etfSummary">載入中…</div>
+     <button class="btn etfjump primary" data-overseas="${esc(currentStock&&overseasSupported(currentStock.code)?currentStock.code:"00875")}" title="一鍵開海外成分即時估算（目前個股是可估算 ETF 時開該檔，否則先開 00875）">海外即時</button>
      <button class="btn etfjump" id="etfGoFilter" data-etf-goto="filter" title="到篩選排序分頁改條件">篩選排序</button>
      <button class="btn etfjump" data-etf-goto="reverse" title="到成分股反查分頁">成分股反查</button>
    </div>
@@ -6700,7 +7012,7 @@ async function viewEtfList(){
        `<div class="ctrybar" role="img" aria-label="國家組成：${esc(m.countries.map(c=>c[0]+" "+fmt(c[1],1)+"%").join("、"))}">${m.countries.map(([c,p])=>`<i style="width:${ctrySum?p/ctrySum*100:0}%;background:${ctryColor(c)}" title="${esc(c)} ${fmt(p,2)}%"></i>`).join("")}</div>
         <div class="etfctrylabels">${selBadges}${top.map(([c,p])=>`<span><i class="dotc" style="background:${ctryColor(c)}"></i>${esc(c)} ${fmt(p,p<10?1:0)}%</span>`).join("")}${rest.length?`<span>其他 ${rest.length} 國 ${fmt(restPct,1)}%</span>`:""}${m.cdate?`<span>（${esc(m.cdate)}）</span>`:""}</div>`
        :`<div class="etfctrylabels"><span>國家組成無資料${m.region?"（投資區域："+esc(m.region)+"）":""}</span></div>`}</div>
-     <div class="etfact">${OVERSEAS_ETFS[e.code]?`<button class="btn sm ovstag" data-etf-goto="overseas" title="到海外成分即時專區看美股成分漲跌">海外即時</button>`:""}<button class="btn sm etfexpandbtn" data-etf-expand="${esc(e.code)}" aria-expanded="${expanded}">${expanded?"收起成分股 ▴":"成分股 ▾"}</button>
+     <div class="etfact">${overseasSupported(e.code)?overseasBtnHtml(e.code):""}<button class="btn sm etfexpandbtn" data-etf-expand="${esc(e.code)}" aria-expanded="${expanded}">${expanded?"收起成分股 ▴":"成分股 ▾"}</button>
       <button class="btn sm" data-detail="${esc(e.code)}">詳情</button>${trackBtn(e.code,e.name)}</div>
      ${expanded?expandHtml(e):""}
     </article>`};
@@ -6771,7 +7083,7 @@ async function viewEtfList(){
         <div class="rsub"><span class="bar rbar"><i style="width:${Math.min(100,r.weight*1.6)}%"></i></span>
          <span>快照 ${esc(r.date)}</span>
          <span class="num ${cls(q?.change)}">${q?fmt(q.price)+"（"+signed(q.changePct)+"%）":"現價 --"}</span>
-         <span class="ract"><button class="btn sm" data-rev-detail="${esc(r.etf)}">詳情</button>
+         <span class="ract">${overseasSupported(r.etf)?overseasBtnHtml(r.etf):""}<button class="btn sm" data-rev-detail="${esc(r.etf)}">詳情</button>
          <button class="btn sm" data-rev-holdings="${esc(r.etf)}">成分股</button>${trackBtn(r.etf,u?.name||r.etf)}</span></div></article>`}).join("")}</div>
      ${introHtml("說明",`依內嵌成分股快照反查：涵蓋 ${idx.etfN} 檔 ETF（快照日期 ${idx.dates.join("／")}），其中 ${idx.truncN} 檔快照只含前 60 大成分股，佔比小的 ETF 可能未列入；無成分股快照的 ETF 不在反查範圍。佔比以投信公告為準。`)}`;
     box.querySelectorAll("[data-rev-detail]").forEach(b=>b.onclick=()=>openDetail(b.dataset.revDetail));
@@ -6896,16 +7208,43 @@ async function viewEtfList(){
    只在成分列小字標示。匯率貢獻（USD/TWD）分開一行，未併入主估算。
    非美股成分（日/韓/英法等）與期貨不計入、漲跌顯示 --；報價取不到
    一律 --，不編造。估算為非官方、非即時淨值，僅供參考。 */
-const OVERSEAS_ETFS={"00875":true};
 const OVERSEAS_US_ALIAS={"Blackberry Rg":"BB","Open Text Rg":"OTEX"};
-let overseasLastFetch=0,overseasSeq=0,overseasCache=null; /* 上次成功報價，抓取全失敗時保留顯示並標時間 */
+/* 一鍵直達（2026-12-25 使用者要求）：不再先選定明細再切子頁籤。
+   ETF清單卡／詳情頁首／成分股反查列／目前個股條／查詢建議列，
+   凡美股成分權重達門檻的 ETF 都直接放金色「海外即時」鈕，
+   點了即設為目前個股並開該檔估算；ETF 頁查詢欄輸入代號按
+   Enter（如 00875）也直接進估算。子頁籤保留：進專區顯示目前
+   個股（可估算時），否則先顯示 00875 並明示。門檻 20%：低於
+   此美股袖套估算代表性不足，不放鈕、不假裝可估。 */
+const OVERSEAS_MIN_US_W=20;
+const overseasInfoCache=new Map();
+function overseasInfo(code){code=String(code||"");
+  if(overseasInfoCache.has(code))return overseasInfoCache.get(code);
+  const snap=HOLDINGS_SNAP[code];let info=null;
+  if(snap&&snap.rows&&snap.rows.length){
+    let usW=0,totalW=0;const syms=new Set();
+    for(const r of snap.rows){totalW+=r[3]||0;
+      const sym=r[2]==="US"&&r[0]?r[0]:(!r[0]?OVERSEAS_US_ALIAS[r[1]]||"":"");
+      if(sym){usW+=r[3]||0;syms.add(sym)}}
+    info={snap,usW,totalW,syms:[...syms],
+      supported:syms.size>0&&usW>=OVERSEAS_MIN_US_W}}
+  overseasInfoCache.set(code,info);return info}
+function overseasSupported(code){const i=overseasInfo(code);return!!(i&&i.supported)}
+function overseasBtnHtml(code){const i=overseasInfo(code);
+  return`<button class="btn sm primary ovstag" data-overseas="${esc(code)}" title="一鍵開 ${esc(code)} 海外成分即時估算（美股成分權重約 ${i?fmt(i.usW,0):"--"}%，不用先進詳情再切頁籤）">海外即時</button>`}
+function openOverseas(code){code=String(code||"00875").trim().toUpperCase();
+  if(!overseasSupported(code))code="00875";
+  recordFundHistory({code,name:uniMap.get(code)?.name||code});
+  const si=$("#search");if(si){si.value="";si.blur()}
+  hideSearchSuggest();gotoPage("etf","overseas")}
+let overseasLastFetch=0,overseasSeq=0;const overseasCacheByCode={}; /* 逐檔上次成功報價，抓取全失敗時保留顯示並標時間 */
 async function overseasEastmoney(symbols){
   /* 主源：東方財富 ulist（與總覽國際指數同一支 emQuotes、多主機競速）。
      每檔同時帶 105（那斯達克）＋106（紐約）代碼，有效的那個才回傳，
      不必維護逐檔交易所對照表；一支請求抓齊全部成分。 */
   const m=await emQuotes(symbols.flatMap(s=>["105."+s,"106."+s]));
   const out=new Map();
-  for(const[sec,q]of m){const sym=sec.split(".")[1];
+  for(const[sec,q]of m){const sym=sec.slice(sec.indexOf(".")+1);
     if(!sym||q.price==null||out.has(sym))continue;
     out.set(sym,{price:q.price,changePct:q.changePct,epoch:q.epoch||0,
       extPct:null,period:null,source:"東方財富"})}
@@ -6944,6 +7283,21 @@ async function overseasSpark(symbols){
       period:meta.currentTradingPeriod||null,source:"Yahoo Finance"})}}
   if(!out.size)throw new Error("Yahoo 無資料（直連跨域被擋、relay 不通）");
   return out}
+async function cnbcBatch(symbols){
+  const out=new Map(),chunks=[];
+  for(let i=0;i<symbols.length;i+=25)chunks.push(symbols.slice(i,i+25));
+  for(const chunk of chunks){
+    const d=await fetchJson("https://quote.cnbc.com/quote-html-webservice/restQuote/symbolType/symbol?symbols="
+      +chunk.map(encodeURIComponent).join(",")
+      +"&requestMethod=itv&noform=1&partnerId=2&fund=1&exthrs=1&output=json&_="+Date.now(),8000);
+    for(const it of(((d.FormattedQuoteResult||{}).FormattedQuote)||[])){
+      const price=num(it.last);if(!it.symbol||price==null||!(price>0))continue;
+      const prev=num(it.previous_day_closing),ch=num(it.change)??(prev!=null?price-prev:null);
+      out.set(it.symbol,{price,changePct:prev&&ch!=null?ch/prev*100:num(it.change_pct),
+        epoch:String(it.last_time||"").includes("T")?Math.floor(Date.parse(it.last_time)/1000)||0:0,
+        extPct:null,period:null,source:"CNBC"})}}
+  if(!out.size)throw new Error("CNBC 無資料");
+  return out}
 async function overseasFetch(symbols){
   const errors=[],sources=[];let quotes=new Map(),fx=null;
   const fxP=overseasFx().then(v=>{fx=v}).catch(e=>errors.push("匯率："+e.message));
@@ -6956,12 +7310,19 @@ async function overseasFetch(symbols){
   await fxP;
   const missing=symbols.filter(s=>!quotes.has(s));
   if(missing.length||!fx){
-    try{const all=await overseasSpark([...missing,...(!fx?["TWD=X"]:[])]);
+    try{const all=await overseasSpark([...missing.map(s=>s.replace(".","-")),...(!fx?["TWD=X"]:[])]);
       let filled=0;
-      for(const s of missing)if(all.has(s)){quotes.set(s,all.get(s));filled++}
+      for(const s of missing){const q=all.get(s)||all.get(s.replace(".","-"));
+        if(q){quotes.set(s,q);filled++}}
       if(!fx&&all.has("TWD=X"))fx=all.get("TWD=X");
       if(filled)sources.push(`Yahoo 補齊 ${filled} 檔`)}
     catch(e){errors.push(e.message)}}
+  /* 第三來源 CNBC 批次：東方財富＋Yahoo 仍缺檔時自動切換補齊 */
+  const stillMissing=symbols.filter(s=>!quotes.has(s));
+  if(stillMissing.length){try{const m=await cnbcBatch(stillMissing);
+      let filled=0;for(const[s,q]of m)if(!quotes.has(s)){quotes.set(s,q);filled++}
+      if(filled)sources.push(`CNBC 補齊 ${filled} 檔`)}
+    catch(e){errors.push("CNBC："+e.message)}}
   return{quotes,fx,sources,errors}}
 function overseasSession(quotes){
   if(!quotes.size)return{key:"unknown",label:"市場狀態待確認（尚無報價）"};
@@ -6990,13 +7351,19 @@ function overseasSession(quotes){
     return{key:"closed",label:"美股休市（顯示最後正常盤）"}}catch(e){}
   return{key:"unknown",label:"市場狀態待確認"}}
 async function viewEtfOverseas(){
-  const code="00875",name=uniMap.get(code)?.name||"國泰網路資安";
+  const curCode=currentStock&&currentStock.code?currentStock.code:"";
+  const code=overseasSupported(curCode)?curCode:"00875";
+  const name=uniMap.get(code)?.name||code;
   const snap=HOLDINGS_SNAP[code];
-  if(!snap?.rows?.length){ /* 00875 快照必須內含；缺失時明說，不空白 */
-    $("#view").innerHTML=`<h2>海外成分即時・${esc(code)} ${esc(name)}</h2>
+  const switcher=`<div class="ovswitch"><label for="ovPick"><b>換一檔估算</b></label>
+   <select id="ovPick" aria-label="選擇要看海外成分即時估算的 ETF">${Object.keys(HOLDINGS_SNAP).filter(c=>overseasSupported(c)).sort(compareEtfCode).map(c=>`<option value="${esc(c)}" ${c===code?"selected":""}>${esc(c)} ${esc(uniMap.get(c)?.name||"")}（美股約 ${fmt(overseasInfo(c).usW,0)}%）</option>`).join("")}</select></div>`;
+  const wireSwitcher=()=>{const sel=$("#ovPick");
+    if(sel)sel.onchange=()=>openOverseas(sel.value)};
+  if(!snap?.rows?.length){ /* 快照缺失時明說，不空白 */
+    $("#view").innerHTML=`<h2>海外成分即時・${esc(code)} ${esc(name)}</h2>${switcher}
      <div class="card overr"><span>⚠ ${esc(code)} 成分股快照未涵蓋，海外即時暫無法顯示（此為版本資料缺漏，非網路問題）。</span>
      <button class="btn sm" data-etf-goto="list">回 ETF清單</button></div>`;
-    syncHdrH();return}
+    wireSwitcher();syncHdrH();return}
   const rows=snap.rows.map(r=>{
     const alias=!r[0]?OVERSEAS_US_ALIAS[r[1]]||"":"";
     const sym=r[2]==="US"&&r[0]?r[0]:alias;
@@ -7005,20 +7372,23 @@ async function viewEtfOverseas(){
   const totalW=rows.reduce((s,r)=>s+r.weight,0);
   const usRows=rows.filter(r=>r.sym);
   const head=`<h2>海外成分即時・${esc(code)} ${esc(name)}</h2>
-   ${introHtml("海外即時說明",`美股開盤（台股已收盤）時看 ${esc(code)} 成分股即時漲跌，預判隔天開盤方向。成分權重為成分股快照（${esc(snap?.date||"--")}，非投信即時 PCF）；美股報價東方財富即時（與總覽國際指數同源）、匯率鉅亨，缺檔以 Yahoo 補齊，約 45 秒更新一次（本頁預設自動，工具列「自動▾」可改手動）；抓取失敗會顯示原因與「重新抓取」鈕，並保留上次成功報價標時間。加權估算＝Σ（權重×正常盤漲跌幅）÷覆蓋權重；盤前／盤後變動不混入主估算，只在成分列小字標示；匯率貢獻分開一行、未併入主估算。非美股成分與期貨不計入（漲跌 --），報價取不到顯示 --。本估算為非官方、非即時淨值，僅供參考，實際淨值以投信公告為準。`)}
+   ${introHtml("海外即時說明",`美股開盤（台股已收盤）時看 ${esc(code)} 成分股即時漲跌，預判隔天開盤方向。換檔不用先進詳情：ETF清單卡、詳情頁首、成分股反查列、目前個股條與查詢建議列的金色「海外即時」鈕點了直接開該檔；在 ETF 頁查詢欄輸入代號按 Enter（如 00875）也直接進，或用下方選單切換。美股成分權重達 ${OVERSEAS_MIN_US_W}% 的 ETF 才提供估算。成分權重為成分股快照（${esc(snap?.date||"--")}，非投信即時 PCF）；美股報價東方財富即時（與總覽國際指數同源）、匯率鉅亨，缺檔以 Yahoo 補齊、再缺以 CNBC 第三來源補齊，約 45 秒更新一次（本頁預設自動，工具列「自動▾」可改手動）；抓取失敗會顯示原因與「重新抓取」鈕，並保留上次成功報價標時間。加權估算＝Σ（權重×正常盤漲跌幅）÷覆蓋權重（美股袖套漲跌），另標覆蓋成分對淨值的貢獻估算（Σ÷100）；盤前／盤後變動不混入主估算，只在成分列小字標示；匯率貢獻分開一行、未併入主估算。非美股成分與期貨不計入（漲跌 --），報價取不到顯示 --。本估算為非官方、非即時淨值，僅供參考，實際淨值以投信公告為準。`)}
+   ${curCode&&curCode!==code?`<div class="card overr"><span>目前個股 ${esc(curCode)} ${esc(currentStock.name||"")} 美股成分權重不足 ${OVERSEAS_MIN_US_W}%（或無成分快照），暫不提供海外估算，先顯示 ${esc(code)} ${esc(name)}；可用下方選單換一檔。</span></div>`:""}
+   ${switcher}
    ${curStripHtml(currentStock&&currentStock.code===code?"（海外即時專區）":"")}`;
   const draw=async(force)=>{
     const seq=++overseasSeq;
     let quotes=new Map(),fx=null,err="",srcTxt="",retained=false;
-    try{const res=await overseasFetch(usRows.map(r=>r.sym));
+    try{const res=await overseasFetch([...new Set(usRows.map(r=>r.sym))]);
       quotes=res.quotes;fx=res.fx;srcTxt=res.sources.join("＋");
       const why=res.errors.length?res.errors.join("；"):"來源未回傳";
-      if(quotes.size){overseasCache={quotes,fx,at:Date.now()};
+      if(quotes.size){overseasCacheByCode[code]={quotes,fx,at:Date.now()};
         if(quotes.size<usRows.length)
           err=`尚有 ${usRows.length-quotes.size} 檔報價取不到（${why}），該列顯示 --，可按「重新抓取」重試。`}
-      else if(overseasCache){quotes=overseasCache.quotes;fx=fx||overseasCache.fx;
+      else if(overseasCacheByCode[code]){const oc=overseasCacheByCode[code];
+        quotes=oc.quotes;fx=fx||oc.fx;
         retained=true;srcTxt="上次成功報價";
-        err=`即時報價抓取失敗（${why}），下方為上次成功報價（台北 ${tpTime(Math.floor(overseasCache.at/1000))} 抓取），非即時；可按「重新抓取」重試。`}
+        err=`即時報價抓取失敗（${why}），下方為上次成功報價（台北 ${tpTime(Math.floor(oc.at/1000))} 抓取），非即時；可按「重新抓取」重試。`}
       else err=`報價抓取失敗：${why}。成分權重照常顯示、漲跌 --；請確認網路後按「重新抓取」。`}
     catch(e){err="報價抓取失敗："+e.message+"。請確認網路後按「重新抓取」。"}
     if(seq!==overseasSeq||route.cat!=="etf"||route.sub!=="overseas"||detailCode)return;
@@ -7071,7 +7441,8 @@ async function viewEtfOverseas(){
        <span class="ovmkt ${sess.key==="regular"?"open":sess.key==="pre"||sess.key==="post"?"ext":""}">${esc(sess.label)}</span></div>
       <div class="ovmeta">
        <span>覆蓋權重 <b class="num">${fmt(coveredW,1)}%</b>／快照總權重 ${fmt(totalW,1)}%（覆蓋率 <b class="num">${fmt(coverage,0)}%</b>）${coverage<80?` <span class="lowcov">低可信（覆蓋率 &lt;80%）</span>`:""}</span>
-       <span>成分快照 ${esc(snap?.date||"--")}・快照 ${rows.length} 列（美股 ${usRows.length} 檔計入）</span>
+       <span>成分快照 ${esc(snap?.date||"--")}・快照 ${rows.length} 列（美股 ${usRows.length} 檔計入，美股權重約 ${fmt(overseasInfo(code)?.usW,1)}%）</span>
+        <span>覆蓋成分對淨值貢獻估算 <b class="num ${cls(coveredW>0?sumWP/100:null)}">${coveredW>0?signed(sumWP/100)+" pp":"--"}</b></span>
        <span>${lastEpoch?`報價時間 台北 ${tpTime(lastEpoch)}・${retained?"上次成功報價":delayTxt}`:"尚無報價時間"}・來源 ${esc(srcTxt||"—")}</span>
        <span>非官方、非即時淨值</span>
        <button class="btn sm" data-ov-retry>↻ 重新抓取報價</button></div>
@@ -7091,12 +7462,13 @@ async function viewEtfOverseas(){
      <p style="margin:.55rem 0 0"><button class="btn sm" data-holdings="${esc(code)}">看 ${esc(code)} 全部成分股</button>
       <button class="btn sm" data-detail="${esc(code)}">${esc(code)} 詳情</button>
       <button class="btn sm" data-etf-goto="list">回 ETF清單</button></p>`;
+    wireSwitcher();
     $$("#view [data-ov-retry]").forEach(b=>b.onclick=()=>{
       $$("#view [data-ov-retry]").forEach(x=>{x.disabled=true;x.textContent="抓取中…"});
       overseasLastFetch=0;draw(true)});
     syncHdrH()};
   $("#view").innerHTML=`${head}<div class="card dim">抓取美股成分報價中（東方財富即時＋鉅亨匯率）…</div>`;
-  syncHdrH();
+  wireSwitcher();syncHdrH();
   setAutoRefresh(async()=>{
     if(route.cat!=="etf"||route.sub!=="overseas"||detailCode)return;
     if(!immediateRefresh&&Date.now()-overseasLastFetch<45000)return;
@@ -7110,8 +7482,13 @@ async function viewEtfCalendar(){const codes=[...new Set([...store.tracking.flat
   const start=new Date(Date.now()-400*864e5).toISOString().slice(0,10);
   const all=[];
   await Promise.all(codes.map(async code=>{const rows=await finmind("TaiwanStockDividend",code,start).catch(()=>[]);
+    let got=0;
     for(const r of rows){const cash=num(r.CashEarningsDistribution)||0;const date=r.CashExDividendTradingDate||r.date;
-      if(cash>0&&date)all.push({code,name:uniMap.get(code)?.name||code,date,cash,pay:r.CashDividendPaymentDate||""})}}));
+      if(cash>0&&date){got++;all.push({code,name:uniMap.get(code)?.name||code,date,cash,pay:r.CashDividendPaymentDate||""})}}
+    if(!got){/* FinMind 無回應自動切 Yahoo 現金配息事件備援（無發放日） */
+      const yh=await yahooDividends(code).catch(()=>[]);
+      for(const r of yh)if(r.date>=isoDaysAgo(400))
+        all.push({code,name:uniMap.get(code)?.name||code,date:r.date,cash:r.cash,pay:""})}}));
   all.sort((a,b)=>b.date.localeCompare(a.date));
   const today=taipeiNow().date;
   $("#view").innerHTML=`<h2>配息行事曆</h2>${introHtml("配息行事曆說明","追蹤／庫存 ETF＋常用高股息 ETF 的除息紀錄（來源 FinMind）；目前個股是 ETF 時自動列入並以金框標示，不需重複輸入。未來除息以投信公告為準。")}
@@ -7291,7 +7668,36 @@ async function swQuotes(codes,onProg){const out=new Map();
     try{await fetchChunk(chunk)}catch(e2){}}
    done++;if(onProg)onProg(done,chunks.length)}};
  await Promise.all(Array.from({length:Math.min(4,chunks.length||1)},worker));
+ /* 鉅亨缺檔自動切證交所 MIS relay 批次補齊（雙來源），補齊檔數標在結果說明 */
+ const missing=uniq.filter(c=>uniMap.has(c)&&!(out.get(c)?.price!=null));
+ let filled=0;
+ if(missing.length){const mchunks=[];
+   for(let i=0;i<missing.length;i+=30)mchunks.push(missing.slice(i,i+30));
+   let mi=0;const mworker=async()=>{while(mi<mchunks.length){
+     const m=await misQuotesRelay(mchunks[mi++]).catch(()=>new Map());
+     for(const[c,q]of m)if(q&&q.price!=null&&!out.has(c)){out.set(c,q);filled++}}};
+   await Promise.all(Array.from({length:Math.min(4,mchunks.length)},mworker))}
+ const still=uniq.filter(c=>uniMap.has(c)&&!(out.get(c)?.price!=null));
+ if(still.length){try{const symOf=c=>c+(uniMap.get(c)?.type==="tpex"?".TWO":".TW");
+   const m=await overseasSpark(still.map(symOf));
+   for(const c of still){const q=m.get(symOf(c));if(!q||q.price==null)continue;
+     const prev=q.changePct!=null?q.price/(1+q.changePct/100):null;
+     out.set(c,{code:c,name:uniMap.get(c)?.name||c,price:q.price,
+       change:prev!=null?q.price-prev:null,changePct:q.changePct,volume:null,
+       epoch:q.epoch||0,source:"Yahoo（relay 補價）"});filled++}}catch(e){}}
+ out.backupFilled=filled;
  return out}
+async function swDailyBars(code){
+  /* 篩選日K雙來源：主源鉅亨；失敗/不足自動切 FinMind 盤後日K（量換算張） */
+  try{const bars=await cnyesHistory(`TWS:${code}:STOCK`,"D");
+    if(bars.length>=65)return bars}catch(e){}
+  try{const rows=await finmind("TaiwanStockPrice",code,isoDaysAgo(220));
+    const bars=rows.map(x=>({t:Date.parse(x.date+"T12:00:00+08:00")/1000,o:num(x.open),
+      h:num(x.max),l:num(x.min),c:num(x.close),v:(num(x.Trading_Volume)||0)/1000}))
+      .filter(b=>b.c!=null&&b.o!=null&&b.h!=null&&b.l!=null);
+    if(bars.length>=65)return bars}catch(e){}
+  const sym=code+(uniMap.get(code)?.type==="tpex"?".TWO":".TW");
+  return parseYahooBars(await yahooChart(sym,"1y","1d"),1000)}
 async function swScan(side,body,seq){const scope=swState.scope,s=side==="strong";
  const common=["2330","2317","2454","2308","2382","2881","2882","0050",
   "0056","00878","00919","00929","2603","2615","3037","3231"];
@@ -7331,7 +7737,7 @@ async function swScan(side,body,seq){const scope=swState.scope,s=side==="strong"
  await new Promise(r=>setTimeout(r,800)); /* 報價階段後稍停，避免鉅亨限流累積 */
  const rows=[];let idx=0,done=0,failed=0;const retryQ=[];
  const worker=async()=>{while(idx<pool.length){const q=pool[idx++];
-   try{const bars=await cnyesHistory(`TWS:${q.code}:STOCK`,"D");
+   try{const bars=await swDailyBars(q.code);
     const m=swMetrics(q,bars);if(m)rows.push(m);else retryQ.push(q)}
    catch(e){retryQ.push(q)}
    done++;if(done%10===0||done===pool.length)
@@ -7343,13 +7749,14 @@ async function swScan(side,body,seq){const scope=swState.scope,s=side==="strong"
   let ri=0;
   const rworker=async()=>{while(ri<retryQ.length){const q=retryQ[ri++];
     await new Promise(r=>setTimeout(r,250));
-    try{const bars=await cnyesHistory(`TWS:${q.code}:STOCK`,"D");
+    try{const bars=await swDailyBars(q.code);
      const m=swMetrics(q,bars);if(m)rows.push(m);else failed++}
     catch(e){failed++}}};
   await Promise.all(Array.from({length:Math.min(3,retryQ.length)},rworker))}
  if(seq!==swSeq)return null;
  return{at:Date.now(),side,scope,scopeLabel,universe:universeCodes.length,
-  quoted:valid.length,pool:pool.length,failed,rows,poolNote}}
+  quoted:valid.length,pool:pool.length,failed,rows,
+  poolNote:poolNote+(quotes.backupFilled?`；鉅亨缺檔由證交所 MIS／Yahoo 備援補齊 ${quotes.backupFilled} 檔`:"")}}
 function swRenderResults(side,data){const body=$("#swBody");
  if(!body||!data)return;
  const s=side==="strong",period=swState.period,checked=swState.conds[side];
@@ -7718,7 +8125,7 @@ function initSearch(){const input=$("#search"),box=$("#suggest");
         ?`<button type="button" class="suggestrowpick" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}" aria-label="${esc(pq.pickLabel||"查詢")}：${esc(h.code)} ${esc(h.name)}">${label}</button>`
         :`<span class="grow">${label}</span>${pq?`<button class="btn sm primary" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}">${esc(pq.pickLabel||"查詢")}</button>`:""}`}
       ${foreign?`<button class="btn sm" data-foreign-fund="${esc(h.code)}" data-foreign-name="${esc(h.name)}">基本面</button>${pq?.pickLabel==="加入追蹤"?"":trackBtn(h.code,h.name)}`
-        :`${pq?.pickLabel==="加入追蹤"?"":trackBtn(h.code,h.name)}<button class="btn sm" data-detail="${esc(h.code)}">詳情</button>`}</div>`}).join("");
+        :`${pq?.pickLabel==="加入追蹤"?"":trackBtn(h.code,h.name)}${overseasSupported(h.code)?overseasBtnHtml(h.code):""}<button class="btn sm" data-detail="${esc(h.code)}">詳情</button>`}</div>`}).join("");
     showSearchSuggest();
     box.querySelectorAll("[data-page-pick]").forEach(b=>b.addEventListener("click",()=>{
       hideSearchSuggest();if(pageQuery?.onPick)pageQuery.onPick({code:b.dataset.pagePick,name:b.dataset.pagePickName})}));
@@ -7728,6 +8135,8 @@ function initSearch(){const input=$("#search"),box=$("#suggest");
     if(!detailCode&&!indexDetail&&pageQuery?.onEnter){
       e.preventDefault();hideSearchSuggest();pageQuery.onEnter();return}
     const hit=searchUniverse(input.value)[0];
+    if(hit&&route.cat==="etf"&&input.value.trim().toUpperCase()===hit.code.toUpperCase()
+      &&overseasSupported(hit.code)){openOverseas(hit.code);return}
     if(hit){hideSearchSuggest();openDetail(hit.code)}});
   $("#voiceBtn").onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
     if(!SR){toast("此瀏覽器不支援語音辨識，請打字搜尋");return}
@@ -7789,7 +8198,7 @@ function buildSpecMd(){
 "- 成分股反查：輸入股票代號或名稱（台股與國外成分皆可，輸入部分代號（如 233）或中文名稱即跳建議選單，中文輸入法組字完成即比對；建議選單標出幾檔 ETF 持有，下方空間不足（欄位在畫面底部／鍵盤上方）時改往上開，Enter 唯一符合直接查，建議選單開著時上一步先關選單），列出持有該成分股的 ETF 並依成分佔比排序（可切大→小／小→大），每列標佔比、快照日期、現價漲跌，可進詳情／成分股／加入追蹤，國外成分可按「看基本面」查季營收/財報/估值/配息或「加入追蹤」；依內嵌成分股快照反查並標明涵蓋檔數、快照日期與只含前 60 大成分股的檔數，佔比小的可能未列入，不假裝完整。反查選擇記住，清除篩選一併清除。",
 "- ETF 詳情成分股頁可依佔比／漲跌幅／貢獻度（佔比×漲跌幅，pp）／代號排序，漲跌幅格下標貢獻度；國外成分無即時報價排最後，但每列可按「基本面」查該國外股季營收/財報/估值/配息，或「加入追蹤」加入追蹤清單（ETF 清單展開成分股同樣有基本面鈕）。",
 "- ETF 分頁拆分（2026-12-24 使用者要求清單內容太長）：ETF分析拆為 ETF清單（主，首屏先行，只留條件/排序摘要固定列＋清單，固定列有「篩選排序」（篩選中標●）與「成分股反查」捷徑鈕）／篩選排序（搜尋、類型、配息頻率、國家多選與佔比門檻、清除篩選、排序欄位與方向；上方固定結果列顯示符合檔數與條件，按「看清單結果（N 檔）」回清單）／成分股反查（輸入、佔比排序、清除反查、結果列）／配息行事曆四子頁，功能不刪；篩選、排序、反查狀態三頁共用同一份並記住，清單卡四格指標標籤仍可直接點按排序比較；目前個股非 ETF 時自動反查、清單/篩選頁目前個股條給「看反查」鈕；各分頁刷新模式各自記住（新分頁先沿用 ETF清單模式），網址 hash 為 #/etf/list、#/etf/filter、#/etf/reverse、#/etf/overseas、#/etf/calendar。",
-"- 海外成分即時專區（2026-12-24 定案，第一版只做 00875 國泰網路資安）：ETF 子頁籤「海外即時」，清單 00875 卡片加「海外即時」標籤直達；美股開盤（台股已收盤）時看成分股即時漲跌預判隔天開盤。成分權重用成分股快照並標快照日期（投信官方即時持股/PCF 取不到不假裝即時）；美股報價主源東方財富即時（2026-12-25 修復手機整頁 --：Yahoo 無 CORS 標頭直連被擋、relay 不通，改與總覽國際指數同源的東方財富，105 那斯達克＋106 紐約雙市場代碼一支請求抓齊全部成分）、匯率鉅亨 FX:USDTWD，缺檔才用 Yahoo spark 經 relay 補齊；主源失敗自動重試一次，全失敗保留上次成功報價標時間並顯示原因與「重新抓取」鈕，約 45 秒更新（本頁預設自動、可改手動）。成分列權重＋美股現價/正常盤漲跌幅＋貢獻 pp＋市場狀態/報價時間/延遲標示；加權估算＝Σ（權重×漲跌幅）÷覆蓋權重置頂大字，覆蓋率＝有報價權重÷快照總權重，<80% 標低可信；盤前/盤後變動不混入主估算、成分列小字標示；匯率貢獻（USD/TWD 現價/漲跌/估算 pp）分開一行未併入主估算，另給成分＋匯率合計參考；前五大貢獻/拖累置頂；非美股成分與期貨不計入顯示 --，報價取不到 -- 不編造；標示非官方、非即時淨值。快照未標上市地但美股上市者以代號對照計入（如 BlackBerry→BB、Open Text→OTEX）並標示。說明縮排預設收起。",
+"- 海外成分即時專區（2026-12-24 定案、2026-12-25 一鍵直達並擴及美股成分權重達 20% 的 ETF）：ETF 子頁籤「海外即時」保留，另在 ETF清單卡／清單固定列／詳情頁首／成分股反查列／目前個股條／查詢建議列放金色「海外即時」鈕，點了直接開該 ETF 估算，不用先選定明細再切子頁籤；ETF 頁查詢欄輸入代號按 Enter（如 00875）也直接進估算，專區內另有選單換檔；目前個股不可估算時先顯示 00875 並明示原因。美股開盤（台股已收盤）時看成分股即時漲跌預判隔天開盤。成分權重用成分股快照並標快照日期（投信官方即時持股/PCF 取不到不假裝即時）；美股報價主源東方財富即時（2026-12-25 修復手機整頁 --：Yahoo 無 CORS 標頭直連被擋、relay 不通，改與總覽國際指數同源的東方財富，105 那斯達克＋106 紐約雙市場代碼一支請求抓齊全部成分）、匯率鉅亨 FX:USDTWD，缺檔才用 Yahoo spark 經 relay 補齊；主源失敗自動重試一次，全失敗保留上次成功報價標時間並顯示原因與「重新抓取」鈕，約 45 秒更新（本頁預設自動、可改手動）。成分列權重＋美股現價/正常盤漲跌幅＋貢獻 pp＋市場狀態/報價時間/延遲標示；加權估算＝Σ（權重×漲跌幅）÷覆蓋權重置頂大字，覆蓋率＝有報價權重÷快照總權重，<80% 標低可信；盤前/盤後變動不混入主估算、成分列小字標示；匯率貢獻（USD/TWD 現價/漲跌/估算 pp）分開一行未併入主估算，另給成分＋匯率合計參考；前五大貢獻/拖累置頂；非美股成分與期貨不計入顯示 --，報價取不到 -- 不編造；標示非官方、非即時淨值。快照未標上市地但美股上市者以代號對照計入（如 BlackBerry→BB、Open Text→OTEX）並標示。說明縮排預設收起。",
 "- 配息紀錄不顯示最後買進日。",
 "",
 "## 介面與操作規則",
@@ -7806,6 +8215,7 @@ function buildSpecMd(){
 "- 紅漲綠跌（台股慣例）。",
 "",
 "## 資料來源與限制（誠實標示）",
+"- 全站每項資料盡量三源以上、依序自動切換並標示實際來源（連線診斷頁附完整盤點表）：台股即時報價鉅亨→證交所 MIS relay→Yahoo relay（追蹤/庫存/詳情/成分股/監控/選股/篩選共用同一補價核心）；加權東方財富→MIS/Yahoo relay→FinMind 盤後；櫃買 MIS relay→FinMind（Yahoo/東方財富無此指數）；台指期鉅亨即時→期交所 OpenAPI 盤後→本機/快照（即時僅鉅亨單源，原因：期交所 MIS 需 POST 且跨域、東方財富/Yahoo 無 TXF 免費代號；首頁日/夜盤列與詳情共用同一時段報價解析同源同值，休市顯示該時段最後收盤與日期時間，手動↻強制重抓繞本機快取並覆寫舊值）；國際指數東方財富→CNBC（主要指數）→Yahoo（直連失敗改 relay），TOPIX 無免費即時來源顯示快照；分鐘K Yahoo 最大區間→鉅亨當日時段（台指期鉅亨＋本地累積）；日週月K FinMind→Yahoo→鉅亨，國際東方財富→Yahoo；ETF 成分股 MoneyDJ 即時（直連→relay）→Yahoo topHoldings→內嵌快照標日期，ETF 基本資料為 MoneyDJ 快照單源；海外成分美股東方財富→Yahoo spark→CNBC，匯率鉅亨→ExchangeRate-API→Yahoo；基本面 FinMind→證交所 OpenAPI 最新一期（上市）→Yahoo 財報/估值（含上櫃，月營收 Yahoo 無）；籌碼 FinMind→證交所 T86/BFI82U 最新一日（融資/持股歷史僅 FinMind＋本地）；配息 FinMind→Yahoo 現金配息；國外基本面 Yahoo→SEC/Nasdaq（美股）→Stooq，非美財報僅 Yahoo；五檔僅證交所 MIS 單源（鉅亨公開報價無五檔欄位），被擋明示不冒充。",
 "- 即時報價主要接鉅亨；加權指數接東方財富即時並以 MIS／Yahoo relay 平行備援，櫃買指數接 MIS relay 備援；自選 ETF 鉅亨無價時以 MIS／Yahoo relay 平行補價；美股與多數國際指數接東方財富，少數接 Yahoo 備援；盤後資料接 FinMind。",
 "- 證交所 MIS 瀏覽器直連被跨域（CORS）擋下或盤中逾時／502 時，改經 CORS relay 競速備援（節流＋失敗冷卻）；五檔等無備援來源誠實顯示無資料，不以估算冒充。",
 "- 籌碼（近一年）與日K（近三年）歷史存使用者裝置瀏覽器資料庫（IndexedDB），之後只增量補抓；不跨裝置同步、匯出 HTML 不帶走、清除瀏覽器資料會消失，來源失敗時顯示本地最後資料並標示。",
