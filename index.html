@@ -4830,42 +4830,73 @@ function openDetail(code,tab="quote"){
   /* 任一頁點進詳情都算一次查詢，寫入全站共用查詢歷史（去重、最新在前、留 30 檔） */
   recordFundHistory({code,name:uniMap.get(code)?.name||code});
   openDetailLayer(()=>{detailCode=code;indexDetail=null;detailTab=tab})}
-async function renderDetail(){setAutoRefresh(null);const code=detailCode;const u=uniMap.get(code)||{code,name:code,industry:""};
+/* 詳情頁上方價格欄與下方子頁分開渲染（2026-12-24 使用者要求）：
+   切換報價／技術／成分股／配息紀錄／籌碼只換下方 #detailBody 與
+   頁籤選取狀態，上方名稱／代碼／價格欄不重畫、不清空、不跳
+   「報價載入中」、不因切換重新抓報價；價格只在自動／手動刷新
+   抓到新資料時原地更新數字，內容相同不重寫，高度不跳動。 */
+let detailQuote=null,detailQuoteCode=null,detailBodySeq=0;
+function detailHeadHtml(q){return q?`<span class="num ${cls(q.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q.price)}</span>
+    <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
+    <div class="small dim">鉅亨即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`
+    :`鉅亨報價抓取失敗，顯示 --；請看連線診斷。`}
+function paintDetailHead(code,q){const head=$("#detailHead");
+  if(!head||head.dataset.code!==code)return;
+  const html=detailHeadHtml(q);
+  if(head.dataset.html!==html){head.innerHTML=html;head.dataset.html=html}}
+async function refreshDetailQuote(code){const q=(await cnyesQuotes([code])).get(code);
+  if(detailCode!==code)return null;
+  if(q){detailQuote=q;detailQuoteCode=code;paintDetailHead(code,q)}
+  return q}
+function armDetailRefresh(code){setAutoRefresh(()=>refreshDetailQuote(code))}
+async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{code,name:code,industry:""};
+  const headEl=$("#detailHead"),bodyEl=$("#detailBody");
+  if(headEl&&bodyEl&&headEl.dataset.code===code){
+    /* 同一檔詳情已在畫面上（切子頁／修改後原地刷新）：上方價格欄
+       原封不動，只同步頁籤狀態並重繪下方子頁，不重新抓報價 */
+    $$("[data-dtab]").forEach(b=>b.classList.toggle("on",b.dataset.dtab===detailTab));
+    refreshTrackButtons(); /* 已在追蹤狀態原地同步，不重畫上方欄 */
+    armDetailRefresh(code);
+    await renderDetailBody(code,u,detailQuoteCode===code?detailQuote:null);
+    return}
+  setAutoRefresh(null);
   const isEtf=code.startsWith("00");
+  detailQuote=null;detailQuoteCode=null;
   $("#view").innerHTML=`<button class="btn" id="backBtn">← 返回</button>
    <section class="funcblock stockhead"><div class="hrow">${nameBtn(code,u.name)}
      <span class="badge">${isEtf?"ETF":"個股"}</span><span class="dim small">${esc(u.industry||"")} ${u.type==="tpex"?"上櫃":"上市"}</span>
      ${trackBtn(code,u.name)}<button class="btn sm" id="addHoldBtn">加入庫存</button></div>
-   <div id="detailHead" class="card" style="margin:.5rem 0 0">報價載入中…</div></section>
+   <div id="detailHead" data-code="${esc(code)}" class="card" style="margin:.5rem 0 0">報價載入中…</div></section>
    <div class="periods tabbar" aria-label="詳情分頁">${[["quote","報價"],["tech","技術"],["holdings","成分股"],["dividend","配息紀錄"],["chips","籌碼"]].map(([t,l])=>
      `<button data-dtab="${t}" class="${detailTab===t?"on":""}">${l}</button>`).join("")}</div>
    <div id="detailBody"></div>`;
   $("#backBtn").onclick=()=>goBack(()=>{detailCode=null;render()});
-  $$("[data-dtab]").forEach(b=>b.onclick=()=>{detailTab=b.dataset.dtab;renderDetail()}); /* 詳情內頁籤切換不寫歷史 */
+  $$("[data-dtab]").forEach(b=>b.onclick=()=>switchDetailTab(b.dataset.dtab)); /* 詳情內頁籤切換不寫歷史、只換下方子頁 */
   $("#addHoldBtn").onclick=async()=>{const shares=await modalPrompt(`加入庫存 ${code} ${u.name}：股數`,"1000");if(!shares)return;
     const cost=await modalPrompt("每股成本（元）","");if(cost==null)return;
     const nth=store.holdings.filter(h=>h.code===code).length+1;
     store.holdings.push({code,name:u.name,shares:num(shares)||0,cost:num(cost)||0});save();
     toast(nth>1?`已加入 ${code} 第 ${nth} 批，庫存頁會歸組並更新小計`:"已加入庫存（存本機）")};
-  const q=(await cnyesQuotes([code])).get(code);
-  const head=$("#detailHead");if(!head)return;
-  head.innerHTML=q?`<span class="num ${cls(q.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q.price)}</span>
-    <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-    <div class="small dim">鉅亨即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`
-    :`鉅亨報價抓取失敗，顯示 --；請看連線診斷。`;
-  setAutoRefresh(async()=>{if(detailCode!==code)return;
-    const q2=(await cnyesQuotes([code])).get(code);const h2=$("#detailHead");if(!q2||!h2)return;
-    h2.innerHTML=`<span class="num ${cls(q2.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q2.price)}</span>
-    <span class="num ${cls(q2.change)}">${arrow(q2.change)} ${signed(q2.change)} (${signed(q2.changePct)}%)</span>
-    <div class="small dim">鉅亨即時｜開 ${fmt(q2.open)} 高 ${fmt(q2.high)} 低 ${fmt(q2.low)} 昨收 ${fmt(q2.prevClose)}｜量 ${fmtInt(q2.volume)} 張｜${esc(q2.date)} ${esc(q2.time)}｜台北 ${taipeiNow().time} <span class="refreshmodenote">${refreshModeNote()}</span></div>`;
-    });
-  const body=$("#detailBody");
+  const seqAtStart=detailBodySeq;
+  const q=await refreshDetailQuote(code);
+  if(detailCode!==code||!$("#detailHead"))return;
+  if(!q)paintDetailHead(code,null);
+  armDetailRefresh(code);
+  if(detailBodySeq!==seqAtStart)return; /* 報價回來前已切子頁，下方已由切換處理，不重繪 */
+  await renderDetailBody(code,u,q)}
+function switchDetailTab(tab){if(detailTab===tab)return; /* 點目前子頁不重繪 */
+  detailTab=tab;const code=detailCode;if(!code)return;
+  $$("[data-dtab]").forEach(b=>b.classList.toggle("on",b.dataset.dtab===tab));
+  const u=uniMap.get(code)||{code,name:code,industry:""};
+  renderDetailBody(code,u,detailQuoteCode===code?detailQuote:null)}
+async function renderDetailBody(code,u,q){const seq=++detailBodySeq;const body=$("#detailBody");
+  if(!body)return;
   if(detailTab==="quote"){body.innerHTML=`<section class="funcblock"><h3>五檔委買／委賣</h3>${introHtml("五檔說明","證交所 MIS 五檔在 HTML 版被瀏覽器跨域（CORS）擋下，無法直接取得，誠實顯示無資料，不以估算冒充五檔。私人完整版由伺服器抓取可看五檔。下方為鉅亨即時 OHLC 與走勢。")}${chartBlock("dq")}</section>`;
     wireChart("dq",p=>barsForSymbol(`TWS:${code}:STOCK`,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"來源：即時鉅亨；分鐘/4時K Yahoo 最大區間（1分近7天、5/15/30分近60天、60分近730天）存本地累積；日/週/月K鉅亨。"})}
   else if(detailTab==="tech"){body.innerHTML=`<section class="funcblock"><h3>技術圖表</h3>${chartBlock("dt")}<div id="techStats"></div></section>`;
     wireChart("dt",p=>barsForStock(code,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"即時鉅亨；1分K近7天、5/15/30分K近60天、60分K近730天（Yahoo 最大區間，存本地累積合併），4時K由60分K合成；日/週/月K FinMind 本地歷史（近三年）。"});
     const bars=(await stockDailyBars(code).catch(()=>({bars:[]}))).bars;
-    if(bars.length&&$("#techStats")){const closes=bars.map(b=>b.c);
+    if(seq===detailBodySeq&&detailCode===code&&bars.length&&$("#techStats")){const closes=bars.map(b=>b.c);
       const rsi=closes.length>14?(()=>{let g=0,l=0;for(let i=closes.length-14;i<closes.length;i++){const d=closes[i]-closes[i-1];if(d>0)g+=d;else l-=d}return l===0?100:100-100/(1+g/l)})():null;
       const ma20=maArr(bars,20).at(-1),ma60=maArr(bars,60).at(-1),ma120=maArr(bars,120).at(-1);
       $("#techStats").innerHTML=`<div class="subblock"><h3>技術指標</h3><div class="kv">
@@ -4874,10 +4905,10 @@ async function renderDetail(){setAutoRefresh(null);const code=detailCode;const u
         <div class="card">MA120<b class="num">${fmt(ma120)}</b></div>
         <div class="card">近一年高／低<b class="num">${fmt(Math.max(...bars.slice(-242).map(b=>b.h)))} / ${fmt(Math.min(...bars.slice(-242).map(b=>b.l)))}</b></div>
         <div class="card">本地日K<b class="num">${bars.length} 根</b><span class="tiny dim">${esc(bars[0].date)}～${esc(bars[bars.length-1].date)}</span></div></div></div>`}}
-  else if(detailTab==="holdings"){await renderEtfHoldings(body,code,u,q)}
+  else if(detailTab==="holdings"){await renderEtfHoldings(body,code,u,q,seq)}
   else if(detailTab==="dividend"){body.innerHTML=`<div class="card">配息紀錄載入中（抓至少近 10 年並存本地）…</div>`;
     const res=await dividendHistory(code);
-    if(!body.isConnected||detailCode!==code)return;
+    if(!body.isConnected||detailCode!==code||seq!==detailBodySeq)return;
     const drawDiv=()=>{body.innerHTML=`<h3>配息紀錄（至少近 10 年）</h3>${dividendHtml(code,u,res)}`;wireDivRange(body,drawDiv)};
     drawDiv()}
   else if(detailTab==="chips"){body.innerHTML=`<div class="card">籌碼資料載入中（首次抓近一年並存本地，之後增量補抓）…</div>`;
@@ -4885,7 +4916,7 @@ async function renderDetail(){setAutoRefresh(null);const code=detailCode;const u
       finmindHist("TaiwanStockInstitutionalInvestorsBuySell",code,CHIP_CAL_DAYS),
       finmindHist("TaiwanStockMarginPurchaseShortSale",code,CHIP_CAL_DAYS),
       finmindHist("TaiwanStockShareholding",code,CHIP_CAL_DAYS)]);
-    if(!body.isConnected||detailCode!==code)return;
+    if(!body.isConnected||detailCode!==code||seq!==detailBodySeq)return;
     const names={Foreign_Investor:"外資",Investment_Trust:"投信",Dealer_self:"自營商(自行)",Dealer_Hedging:"自營商(避險)",Foreign_Dealer_Self:"外資自營"};
     const draw=()=>{body.innerHTML=`<section class="funcblock"><h3>三大法人買賣超（張）</h3>${chipRangeHtml()}
       <p class="small dim">${esc(histNote([instR,marginR,shareR],instR.rows))}</p>
@@ -4894,7 +4925,7 @@ async function renderDetail(){setAutoRefresh(null);const code=detailCode;const u
       ${introHtml("籌碼來源說明","來源：FinMind 盤後，首次抓近一年（約 260 交易日）存本裝置，之後只增量補抓；預設顯示近 30 交易日，可改 60/120/250 日並記住選擇，累計與融資變化依所選天數。主力／分點無免費公開來源，不推估。")}`;
       wireChipRange(body,draw)};
     draw()}}
-async function renderEtfHoldings(body,code,u,q){
+async function renderEtfHoldings(body,code,u,q,seq){
   if(!code.startsWith("00")){body.innerHTML=`<div class="card">${esc(code)} ${esc(u.name)} 不是 ETF，沒有成分股頁。ETF 請搜尋 00 開頭代號（如 0050、00878、00757）。</div>`;return}
   const snap=HOLDINGS_SNAP[code],meta=etfMeta(code);
   body.innerHTML=`<div class="card">成分股載入中…</div>`;
@@ -4909,6 +4940,7 @@ async function renderEtfHoldings(body,code,u,q){
       const parsed=parseMoneyDj(html);if(parsed.rows.length){rows=parsed.rows;date=parsed.date;
         total=rows.length;source="MoneyDJ 全部持股（即時抓取）"}}
     catch(e){}}
+  if(seq!==undefined&&seq!==detailBodySeq)return; /* 已切到其他子頁，不蓋掉目前內容 */
   const issuer=(u.name.replace(/^主動/,"").match(/^(元大|國泰|富邦|群益|復華|兆豐|永豐|統一|野村|中信|凱基|台新|新光|第一金|玉山|街口|聯邦|安聯|貝萊德|摩根|合庫|施羅德|聯博|野村|第一金)/)||[])[1]||"";
   const countries=meta.countries.length?meta.countries:(()=>{
     const by=new Map();for(const r of(rows||[])){const c=holdingCountry(r);
@@ -6656,6 +6688,7 @@ function buildSpecMd(){
 "- 台股交易時段加權／櫃買平行抓今日報價（東方財富＋證交所 MIS／Yahoo 經 CORS relay 備援競速，節流與失敗冷卻），新舊守門：資料時間較舊的來源與前一日快照不得覆蓋較新今日報價（指數與 ETF 皆然）；來源失敗時保留每檔最後今日報價並標延遲時間，只有前一日資料時標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價、不空白。Yahoo 台股指數昨收不可信，漲跌以 MIS／鉅亨／東方財富／已知最後收盤為準重算，無法確認時不顯示漲跌。自選 ETF 鉅亨無價/失敗時平行競速 MIS relay（最後成交）與 Yahoo relay 補價（節流冷卻），全失敗保留最後今日補價標時間；買賣五檔不得冒充成交價。指數請求與 ETF／個股批次分開，單批逾時不拖垮指數。",
 "- 可自選加入國際／金融指數（日經225、TOPIX、KOSPI、KOSDAQ、美股、歐洲、亞洲大盤與銀行金融指數分組）：展開總覽「指數刪除清單」縮排，在「可新增／移除的指數」選單選完，按選單右邊固定同一列的主色「＋ 新增」加入上方指數清單（與台股相關同一清單、依狀態分群）（選到已加入的按鈕顯示「已加入 ✓」）；已加入清單在下一列，點 ✕ 移除，移除後可再從選單加回。舊資料升級時日經225／TOPIX／KOSPI／KOSDAQ 一次性自動補入自選清單，之後刪除不自動加回。",
 "- 點任一指數或個股進詳情：報價／技術／成分股（ETF）／配息紀錄（至少近 10 年）／籌碼。",
+"- 個股／ETF 詳情頁上方價格欄（名稱／代碼／產業／加入追蹤・加入庫存／現價漲跌／開高低昨收量／時間）與下方子頁（報價／技術／成分股／配息紀錄／籌碼）分開渲染：切換子頁只換下方內容與頁籤選取狀態，上方價格欄不重畫、不清空、不跳「報價載入中」、不因切換重新抓報價，版面高度不跳動；價格只在自動／手動刷新抓到新資料時原地更新數字（內容相同不重寫，刷新失敗保留最後價格）。點目前子頁不重繪；快速連續切換時舊子頁的非同步資料不得蓋掉目前子頁。",
 "",
 "## ETF 清單規則",
 "- 依成分股所含國家篩選（可多選、須同時含有、可設佔比門檻），每張卡標出所選國家權重與國家組成條；成分股逐檔標示國家。",
