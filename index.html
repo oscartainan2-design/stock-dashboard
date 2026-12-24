@@ -1036,6 +1036,58 @@ header #voiceBtn{position:absolute;right:.3rem;top:50%;transform:translateY(-50%
 .overr .btn{flex:none}
 .ovswitch{display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;margin:.35rem 0 .55rem}
 .ovswitch select{flex:1 1 14rem;min-height:2.6rem;min-width:0}
+
+/* ---------- 文字重疊／截斷／溢出修復（2026-12-25 使用者回報：公開版回測
+   日期與交易明細重疊，其它頁面一併查）----------
+   根因：①回測明細五欄（買進日期/買價/賣出日期/賣價/報酬）全 nowrap，
+   手機寬放不下、表格橫捲時黏住的首欄（日期）蓋住捲動中的明細；
+   ②全站表格 border-collapse:collapse＋黏住首欄在部分手機 WebView
+   會讓捲動文字透出/疊在首欄上，且目前列底色半透明、首欄底色與表頭
+   不一致，看起來像文字重疊；③多處 nowrap+ellipsis 把名稱/數字/空狀態
+   截斷。修法：回測明細改三欄（買進=日期上、買價下；賣出同；報酬），
+   手機一屏放得下、不橫捲、首欄不黏；全站表格改 separate 邊框、黏住
+   首欄實底＋右側分隔陰影、目前列改實底；截斷處一律改換行顯示全文。 */
+body{overflow-x:clip}
+img,canvas,svg{max-width:100%}
+.card,.funcblock,.kv .card{min-width:0;overflow-wrap:anywhere}
+.kv .card b{overflow-wrap:anywhere}
+input,select,textarea{min-width:0;max-width:100%}
+.formrow>*{min-width:0}
+.btn{white-space:normal;line-height:1.3;overflow-wrap:anywhere;text-align:center}
+.tblwrap{max-width:100%}
+.tblwrap table{border-collapse:separate;border-spacing:0}
+.tblwrap td:first-child,.tblwrap th:first-child{box-shadow:1px 0 0 var(--line),7px 0 9px -7px rgba(0,0,0,.35)}
+.tblwrap th:first-child{background:var(--panel2)}
+tr.is-current td{background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.tblwrap.bttbl{overflow-x:visible}
+.bttbl table{table-layout:fixed}
+.bttbl th,.bttbl td{white-space:normal;vertical-align:top;overflow-wrap:anywhere}
+.bttbl td:first-child,.bttbl th:first-child{position:static;box-shadow:none}
+.bttbl th{text-align:left}
+.bttbl th.btret,.bttbl td.btret{text-align:right;vertical-align:middle}
+.btdate{display:block;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.btpx{display:block;color:var(--dim);font-size:.88em;font-variant-numeric:tabular-nums;margin-top:.1rem}
+.bttbl td.btret{font-weight:800;font-size:1.02rem}
+details.intro .introtitle{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.emptystate{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.5}
+.curstock{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;text-align:left;overflow-wrap:anywhere}
+.favcard .qzone .qmeta{white-space:normal;overflow:visible;text-overflow:clip;max-width:9.5em;line-height:1.25;overflow-wrap:anywhere}
+.idxrow .nmt{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.25;overflow-wrap:anywhere}
+.etfname .etfnm{-webkit-line-clamp:2;overflow-wrap:anywhere}
+.etfm .v,.etfm .s{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;overflow-wrap:anywhere}
+.holdsub .hs .lbl,.holdsub .hs b,.hbatch .hb .lbl,.hbatch .hb b,.hbatch .hb .sub{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.3}
+.holdmini .hmnm,.ovcrow .nm,.ovrow .nm{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.3;overflow-wrap:anywhere}
+.fundsummary .fsitem b{white-space:normal;overflow-wrap:anywhere}
+.revlegend .rlitem{white-space:normal;overflow-wrap:anywhere}
+.seg{max-width:100%;flex-wrap:wrap;border-radius:14px}
+.seg button{white-space:normal;line-height:1.25}
+nav.subs button{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2;overflow-wrap:anywhere}
+.trackpos,.syncpill{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:640px){
+ .utilbar .brand{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.2}
+ .bttbl th,.bttbl td{padding:.42rem .4rem}
+ .btdate{font-size:.92rem}
+}
 </style>
 </head>
 <body>
@@ -1107,7 +1159,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.25.4";
+const APP_VERSION="2026.12.25.7";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -1775,37 +1827,101 @@ async function cnyesQuotesPrimary(codes){const out=new Map();const uniq=[...new 
         out.set(code,{code,name:r["200009"]||uniMap.get(code)?.name||"",price:num(r["6"]),change:num(r["11"]),changePct:num(r["56"]),open:num(r["19"]),high:num(r["12"]),low:num(r["13"]),prevClose:num(r["21"]),prevCloseTrusted:true,volume:num(r["200013"]),epoch:num(r["200007"])||0,time:r["200007"]?tpTime(r["200007"]):"",date:r["200007"]?tpDate(r["200007"]):"",source:"鉅亨"})}
     }catch(e){}}
   return out}
-/* 台股即時報價雙來源（2026-12-25 全站盤點）：主源鉅亨批次；缺檔/無價自動切換
-   備援1 證交所 MIS（relay 批次，成交價 z/trade.z，五檔不冒充）→ 備援2 Yahoo
-   spark（.TW/.TWO，直連失敗改 relay）。補到的報價 source 欄標實際來源，
-   詳情/技術頁首顯示；備援節流 20 秒重用，避免自動刷新狂打 relay。
-   追蹤/庫存/成分股/監控/選股/ETF清單/詳情全走此函式，一處補齊全站受益。 */
+/* 台股即時報價多源（2026-12-25 擴充渠道）：主源鉅亨批次；缺檔/無價以
+   證交所 MIS（relay 批次，成交價 z/trade.z，五檔不冒充）＋CNBC 台股
+   （國外源看台股、直連）平行投票補齊，不一致以 Yahoo spark（relay）
+   裁決，仍無任兩源一致標待確認不顯示錯值。單檔/手動刷新另以 CNBC
+   比對主源。補價 source 欄標實際來源；備援節流 20 秒、CNBC 比對
+   節流 30 秒，避免自動刷新狂打來源。全站共用此函式。 */
 let twQuoteBackupAt=0;const twQuoteBackupCache=new Map();
+let cnbcCheckAt=0,cnbcCheckCache=new Map();
 async function cnyesQuotes(codes){
   const out=await cnyesQuotesPrimary(codes);
-  const missing=[...new Set(codes)].filter(c=>c&&uniMap.has(c)&&!(out.get(c)?.price!=null));
-  if(!missing.length)return out;
+  const uniq=[...new Set(codes)].filter(c=>c&&uniMap.has(c));
+  let missing=uniq.filter(c=>!(out.get(c)?.price!=null));
+  /* 交叉比對主源（寧缺勿錯）：單檔查詢（詳情頁）或手動強制刷新時，
+     以 CNBC 台股（國外源）平行比對鉅亨主源，CNBC 結果節流 30 秒；
+     價格差 >1.5% 再以 Yahoo 投票裁決，仍無任兩源一致標待確認、
+     不顯示錯值。批次自動刷新不逐檔比對，避免狂打來源。 */
+  const checkCodes=(forceQuoteRefresh||uniq.length===1)
+    ?uniq.filter(c=>out.get(c)?.price!=null):[];
   const now=Date.now();
-  if(now-twQuoteBackupAt<20000){
+  if(missing.length&&now-twQuoteBackupAt<20000){
     for(const c of missing){const q=twQuoteBackupCache.get(c);if(q)out.set(c,q)}
-    return out}
-  twQuoteBackupAt=now;
-  try{const chunks=[];for(let i=0;i<missing.length;i+=30)chunks.push(missing.slice(i,i+30));
-    const parts=await Promise.all(chunks.map(ch=>misQuotesRelay(ch).catch(()=>new Map())));
-    for(const m of parts)for(const[c,q]of m)
-      if(q&&q.price!=null){out.set(c,q);twQuoteBackupCache.set(c,q)}}catch(e){}
-  const still=missing.filter(c=>!(out.get(c)?.price!=null));
-  if(still.length){try{
+    missing=missing.filter(c=>!(out.get(c)?.price!=null))}
+  const fillCodes=missing.length&&now-twQuoteBackupAt>=20000?missing:[];
+  if(!fillCodes.length&&!checkCodes.length)return out;
+  if(fillCodes.length)twQuoteBackupAt=now;
+  const needCnbc=[...new Set([...fillCodes,...checkCodes])];
+  const misP=fillCodes.length?(async()=>{
+      const chunks=[];for(let i=0;i<fillCodes.length;i+=30)
+        chunks.push(fillCodes.slice(i,i+30));
+      const parts=await Promise.all(chunks.map(ch=>
+        misQuotesRelay(ch).catch(()=>new Map())));
+      const m=new Map();
+      for(const part of parts)for(const[c,q]of part)m.set(c,q);
+      return m})():Promise.resolve(new Map());
+  const cnbcP=(async()=>{
+    /* CNBC 比對快取逐檔 30 秒：同檔不重打，不同檔照常抓並合併 */
+    const stale=needCnbc.filter(c=>{
+      const e=cnbcCheckCache.get(c);return !e||now-e.at>=30000});
+    if(stale.length){cnbcCheckAt=now;
+      try{const m=await cnbcTwQuotes(stale);
+        for(const[c,q]of m)cnbcCheckCache.set(c,{q,at:now})}catch(e){}}
+    const outMap=new Map();
+    for(const c of needCnbc){const e=cnbcCheckCache.get(c);
+      if(e)outMap.set(c,e.q)}
+    return outMap})();
+  const[misMap,cnbcMap]=await Promise.all([misP,cnbcP]);
+  const candMap=new Map();
+  const addCand=(c,q)=>{if(!q||q.price==null)return;
+    if(!candMap.has(c))candMap.set(c,[]);candMap.get(c).push(q)};
+  for(const c of fillCodes){addCand(c,misMap.get(c));addCand(c,cnbcMap.get(c))}
+  for(const c of checkCodes)addCand(c,cnbcMap.get(c));
+  const yahooFill=async(list)=>{
+    if(!list.length)return;
     const symOf=c=>c+(uniMap.get(c)?.type==="tpex"?".TWO":".TW");
-    const m=await overseasSpark(still.map(symOf));
-    for(const c of still){const q=m.get(symOf(c));if(!q||q.price==null)continue;
-      const prev=q.changePct!=null?q.price/(1+q.changePct/100):null;
-      const qq={code:c,name:uniMap.get(c)?.name||c,price:q.price,
-        change:prev!=null?q.price-prev:null,changePct:q.changePct,
-        open:null,high:null,low:null,prevClose:prev,prevCloseTrusted:false,volume:null,
-        epoch:q.epoch||0,time:q.epoch?tpTime(q.epoch):"",date:q.epoch?tpDate(q.epoch):"",
-        source:"Yahoo（relay 補價）"};
-      out.set(c,qq);twQuoteBackupCache.set(c,qq)}}catch(e){}}
+    try{const m=await overseasSpark(list.map(symOf));
+      for(const c of list){const q=m.get(symOf(c));
+        if(!q||q.price==null)continue;
+        const prev=q.changePct!=null?q.price/(1+q.changePct/100):null;
+        addCand(c,{code:c,name:uniMap.get(c)?.name||c,price:q.price,
+          change:prev!=null?q.price-prev:null,changePct:q.changePct,
+          open:null,high:null,low:null,prevClose:prev,
+          prevCloseTrusted:false,volume:null,epoch:q.epoch||0,
+          time:q.epoch?tpTime(q.epoch):"",date:q.epoch?tpDate(q.epoch):"",
+          source:"Yahoo（relay 補價）"})}}catch(e){}};
+  /* 缺檔：MIS＋CNBC 投票，缺/不一致以 Yahoo 裁決，仍不一致標待確認 */
+  const needYahoo=[];
+  for(const c of fillCodes){
+    const v=voteQuotes(candMap.get(c)||[]);
+    if(v&&!v.conflict){out.set(c,v);twQuoteBackupCache.set(c,v)}
+    else needYahoo.push(c)}
+  await yahooFill(needYahoo);
+  for(const c of needYahoo){
+    const v=voteQuotes(candMap.get(c)||[]);
+    if(v&&!v.conflict){out.set(c,v);twQuoteBackupCache.set(c,v)}
+    else if(v&&v.conflict)out.set(c,{code:c,
+      name:uniMap.get(c)?.name||c,price:null,change:null,changePct:null,
+      open:null,high:null,low:null,prevClose:null,volume:null,epoch:0,
+      time:"",date:"",source:"多源不一致，待確認（不顯示錯值）"})}
+  /* 主源比對：鉅亨 vs CNBC，不一致以 Yahoo 裁決 */
+  const checkConflict=[];
+  for(const c of checkCodes){
+    const cn=cnbcMap.get(c);if(!cn)continue;
+    const v=voteQuotes([out.get(c),cn]);
+    if(v&&v.conflict)checkConflict.push(c);
+    else if(v&&v._pctConflict){const q=out.get(c);
+      out.set(c,{...q,change:null,changePct:null,
+        source:(q.source||"鉅亨")+"（漲跌多源不一致，待確認）"})}}
+  if(checkConflict.length){
+    await yahooFill(checkConflict);
+    for(const c of checkConflict){
+      const primary=out.get(c);
+      const v=voteQuotes([primary,...(candMap.get(c)||[])]);
+      if(v&&v.conflict)out.set(c,{...primary,price:null,change:null,
+        changePct:null,source:"多源不一致，待確認（鉅亨／CNBC／Yahoo 不顯示錯值）"});
+      else if(v&&v.source&&v.source!==primary.source)out.set(c,v)}}
   return out}
 async function cnyesTx(force){
   try{const d=await fetchJson("https://ws.api.cnyes.com/ws/api/v1/quote/quotes/TWF:TXF:FUTURES"+(force?`?_=${Date.now()}`:""),8000);
@@ -2045,6 +2161,7 @@ async function fetchTextViaRelay(url,ms=9000){
       let t;try{const resp=await fetch(r.wrap(url),{cache:"no-store",signal:ctl.signal});
         if(!resp.ok)throw new Error("HTTP "+resp.status);t=await resp.text()}
       finally{clearTimeout(to)}
+      if(r.unwrap)t=r.unwrap(t);
       if(!t||/^\s*</.test(t))throw new Error("非 CSV 內容");
       relayState.set(r.name,{fails:0,coolUntil:0});return t}
     catch(e){const fails=((relayState.get(r.name)||{}).fails||0)+1;
@@ -2059,6 +2176,7 @@ async function fetchHtmlViaRelay(url,ms=9000){
       let t;try{const resp=await fetch(r.wrap(url),{cache:"no-store",signal:ctl.signal});
         if(!resp.ok)throw new Error("HTTP "+resp.status);t=await resp.text()}
       finally{clearTimeout(to)}
+      if(r.unwrap)t=r.unwrap(t);
       if(!t||t.length<200)throw new Error("內容過短");
       relayState.set(r.name,{fails:0,coolUntil:0});return t}
     catch(e){const fails=((relayState.get(r.name)||{}).fails||0)+1;
@@ -2315,20 +2433,67 @@ async function foreignQuote(code){
   const hit=foreignQuoteCache.get(info.code);
   if(hit&&Date.now()-hit.at<60000)return hit.q;
   let q=null;
-  try{const url=`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(info.yahoo)}?range=5d&interval=1d`;
+  /* 新增渠道交叉比對：鉅亨美股/港股（台灣源）＋騰訊（美/港/日/韓）
+     平行投票，取資料時間最新；不一致不顯示錯值，改由 Yahoo 裁決 */
+  const base=info.code.split(".")[0],suf=info.code.split(".")[1]||"";
+  const txMap={US:["us"+info.code,"America/New_York"],
+    HK:["hk"+base,"Asia/Hong_Kong"],T:["jp"+base,"Asia/Tokyo"],
+    KS:["kr"+base,"Asia/Seoul"],KQ:["kr"+base,"Asia/Seoul"]};
+  const curMap={US:"USD",HK:"HKD",T:"JPY",KS:"KRW",KQ:"KRW"};
+  const jobs=[];
+  if(info.country==="美國")
+    jobs.push(cnyesForeignBatch([info.code],"USS").then(m=>m.get(info.code)));
+  if(suf==="HK")
+    jobs.push(cnyesForeignBatch([base],"HKS").then(m=>m.get(base)));
+  const txSpec=info.country==="美國"?txMap.US:txMap[suf];
+  if(txSpec)jobs.push(tencentBatch([{key:info.code,sym:txSpec[0],tz:txSpec[1]}])
+    .then(m=>m.get(info.code)));
+  const cands=(await Promise.allSettled(jobs))
+    .map(r=>r.value).filter(Boolean);
+  if(cands.length){const v=voteQuotes(cands);
+    if(v&&!v.conflict)q={price:v.price,change:v.change,
+      changePct:v.changePct,
+      currency:curMap[info.country==="美國"?"US":suf]||"",
+      time:v.epoch?tpTime(v.epoch):"",
+      source:v._srcs.join("＋")+(v._agree>1?"交叉比對一致":"")};
+    else if(v&&v.conflict)q={conflict:true,cands}}
+  if(!q||q.conflict)try{const url=`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(info.yahoo)}?range=5d&interval=1d`;
     const d=await fetchViaRelay(url,10000);
     const r=d?.chart?.result?.[0],meta=r?.meta||{};
     const closes=(r?.indicators?.quote?.[0]?.close||[]).filter(v=>v!=null);
     const price=num(meta.regularMarketPrice)??closes.at(-1)??null;
     const prev=closes.length>1?closes[closes.length-2]:num(meta.chartPreviousClose);
-    if(price!=null)q={price,change:prev!=null?price-prev:null,
-      changePct:prev?fpct(price,prev):null,currency:meta.currency||"",
-      time:meta.regularMarketTime?tpTime(meta.regularMarketTime):"",source:"Yahoo（relay）"}}
+    if(price!=null){const yq={price,change:prev!=null?price-prev:null,
+        changePct:prev?fpct(price,prev):null,currency:meta.currency||"",
+        epoch:num(meta.regularMarketTime)||0,
+        time:meta.regularMarketTime?tpTime(meta.regularMarketTime):"",source:"Yahoo（relay）"};
+      if(q&&q.conflict){const v=voteQuotes([...q.cands,yq]);
+        q=v&&!v.conflict?{price:v.price,change:v.change,
+          changePct:v.changePct,currency:yq.currency,
+          time:v.epoch?tpTime(v.epoch):yq.time,
+          source:v._srcs.join("＋")+"交叉比對一致"}:null}
+      else q=yq}}
   catch(e){}
+  const conflictCands=q&&q.conflict?q.cands:null;
+  if(q&&q.conflict)q=null; /* 多源不一致：後續來源只能加入投票裁決 */
   if(!q&&info.country==="美國"){try{const nq=await nasdaqForeign(info.yahoo,false);
-    q={price:nq.price,change:null,changePct:nq.changePct,currency:"USD",time:nq.time,source:"Nasdaq API 備援"}}catch(e){}}
+    const cand={price:nq.price,change:null,changePct:nq.changePct,
+      currency:"USD",time:nq.time,epoch:0,source:"Nasdaq API 備援"};
+    if(conflictCands){const v=voteQuotes([...conflictCands,cand]);
+      if(v&&!v.conflict)q={price:v.price,change:v.change,
+        changePct:v.changePct,currency:"USD",
+        time:v.epoch?tpTime(v.epoch):nq.time,
+        source:v._srcs.join("＋")+"交叉比對一致"}}
+    else q=cand}catch(e){}}
   if(!q){try{const st=await stooqForeign(info);
-    q={price:st.price,change:null,changePct:st.changePct,currency:"",time:st.date,source:"Stooq 備援"}}catch(e){}}
+    const cand={price:st.price,change:null,changePct:st.changePct,
+      currency:"",time:st.date,epoch:0,source:"Stooq 備援"};
+    if(conflictCands){const v=voteQuotes([...conflictCands,cand]);
+      if(v&&!v.conflict)q={price:v.price,change:v.change,
+        changePct:v.changePct,currency:"",
+        time:v.epoch?tpTime(v.epoch):st.date,
+        source:v._srcs.join("＋")+"交叉比對一致"}}
+    else q=cand}catch(e){}}
   foreignQuoteCache.set(info.code,{at:Date.now(),q});
   return q}
 function fillForeignQuotes(){
@@ -2660,9 +2825,17 @@ async function yahooQuoteCached(name,sym){const hit=yahooCache.get(sym);
 const tpHMS=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}:${g("second")}`};
 function twSessionOpen(){const t=taipeiNow();return t.weekday>=1&&t.weekday<=5&&t.minutes>=540&&t.minutes<810}
+/* CORS relay 池（2026-12-25 實測擴充）：公共 relay 常被限流/改收費
+   （corsproxy.io、cors.lol 已改需 API key，不接），四條競速＋失敗冷卻，
+   任一條通即可；allorigins /get 回 {contents} 包裝，需 unwrap。
+   直連源（東方財富/鉅亨/騰訊/CNBC，皆 CORS 開放）不經 relay。 */
 const CORS_RELAYS=[
  {name:"workers",wrap:u=>"https://test.cors.workers.dev/?"+u},
  {name:"allorigins",wrap:u=>"https://api.allorigins.win/raw?url="+encodeURIComponent(u)},
+ {name:"allorigins-get",wrap:u=>"https://api.allorigins.win/get?url="+encodeURIComponent(u),
+  unwrap:d=>{const o=typeof d==="string"?JSON.parse(d):d;
+   if(!o||typeof o.contents!=="string")throw new Error("allorigins-get 無 contents");
+   return o.contents}},
  {name:"codetabs",wrap:u=>"https://api.codetabs.com/v1/proxy?quest="+encodeURIComponent(u)}];
 const relayState=new Map();
 async function fetchViaRelay(url,ms=6500){
@@ -2670,7 +2843,8 @@ async function fetchViaRelay(url,ms=6500){
   const avail=CORS_RELAYS.filter(r=>(relayState.get(r.name)?.coolUntil||0)<=now);
   if(!avail.length)throw new Error("relay 冷卻中");
   return Promise.any(avail.map(async r=>{
-    try{const d=await fetchJson(r.wrap(url),ms);
+    try{let d=await fetchJson(r.wrap(url),ms);
+      if(r.unwrap){d=r.unwrap(d);if(typeof d==="string")d=JSON.parse(d)}
       relayState.set(r.name,{fails:0,coolUntil:0});return d}
     catch(e){const fails=((relayState.get(r.name)||{}).fails||0)+1;
       relayState.set(r.name,{fails,coolUntil:Date.now()+Math.min(300000,60000*Math.pow(2,fails-1))});
@@ -2837,6 +3011,7 @@ async function guardedEtfQuotes(items){
   const codes=items.map(i=>i.code),today=taipeiNow().date;
   const primary=await cnyesQuotes(codes);
   const need=items.filter(i=>{const q=primary.get(i.code);
+    if(q&&q.source&&q.source.includes("待確認"))return false;
     return !q||q.price==null||!q.epoch||tpDate(q.epoch)<today||
       (twSessionOpen()&&Date.now()/1000-q.epoch>240)});
   let backup=new Map();
@@ -2845,6 +3020,7 @@ async function guardedEtfQuotes(items){
   const out=new Map();let dirty=false;
   for(const i of items){const cands=[];
     const p=primary.get(i.code);
+    if(p&&p.source&&p.source.includes("待確認")){out.set(i.code,p);continue}
     if(p&&p.price!=null)cands.push({...p,_rank:3});
     const b=backup.get(i.code);
     if(b&&b.price!=null)cands.push(b);
@@ -3111,6 +3287,8 @@ async function intlQuote(name){const sec=EM_SEC[name];
     if(q&&q.price!=null)return bestQuote(name,{name,...q,source:"東方財富"})}
   if(CNBC_SEC[name]){const cq=await cnbcQuote(name);
     if(cq&&cq.price!=null)return bestQuote(name,cq)}
+  const tq=await tencentIndexQuote(name);
+  if(tq&&tq.price!=null)return bestQuote(name,tq);
   const sym=(INTL.find(x=>x[0]===name)||[])[1];
   const yq=await yahooQuoteCached(name,sym);
   return bestQuote(name,yq&&yq.price!=null?yq:null)}
@@ -3179,7 +3357,7 @@ function computeViewport(){
   de.style.setProperty("--favcols",favCols);
   const footEl=$("#foot"),footOpen=!!footEl.querySelector("details.intro")?.open;
   footEl.innerHTML=`股市看盤 HTML版｜版號 ${APP_VERSION}｜自動偵測：${label} ${w}×${h}｜${cols} 欄｜字體 ${fontPx.toFixed(1)}px${store.settings.big?"（大字版）":""}`+
-   introHtml("說明","資料存本機瀏覽器，帳號同步僅 HTML/App 版、不與私人完整版伺服器自動同步。行情來源：東方財富指數、鉅亨即時、MIS／Yahoo relay 備援、FinMind 盤後；盤中較舊來源不覆蓋較新今日報價、來源失敗保留今日報價標延遲、只有前一日資料標快照·非即時；ETF 鉅亨無價自動 MIS／Yahoo 補價；刷新模式每頁各自記住（預設總覽自動、其他手動，工具列右側「自動5秒▾」選單與↻刷新並列、不另佔一列，自動依選定3/5秒），刷新原地更新保留捲動位置與展開狀態、不跳回最上方；國外個股基本面 Yahoo 經 relay，失效切 SEC／Nasdaq／Stooq 備援並標示來源。");
+   introHtml("說明","資料存本機瀏覽器，帳號同步僅 HTML/App 版、不與私人完整版伺服器自動同步。行情來源：東方財富指數、鉅亨即時（含美股/港股）、騰訊、CNBC（含台股）多源交叉比對（不一致標待確認）、MIS／Yahoo relay 備援、FinMind 盤後；盤中較舊來源不覆蓋較新今日報價、來源失敗保留今日報價標延遲、只有前一日資料標快照·非即時；ETF 鉅亨無價自動 MIS／Yahoo 補價；刷新模式每頁各自記住（預設總覽自動、其他手動，工具列右側「自動5秒▾」選單與↻刷新並列、不另佔一列，自動依選定3/5秒），刷新原地更新保留捲動位置與展開狀態、不跳回最上方；國外個股基本面 Yahoo 經 relay，失效切 SEC／Nasdaq／Stooq 備援並標示來源。");
   if(footOpen){const fd=footEl.querySelector("details.intro");if(fd)fd.open=true}
   if(changed){
     requestAnimationFrame(()=>{chartRegistry.forEach((a,c)=>{if(c.isConnected)drawChart(c,a.bars,a.opts);else chartRegistry.delete(c)})});
@@ -3956,9 +4134,12 @@ async function loadOverview(){
   const intlRs=await Promise.all(store.intl.map(async n=>{
     if(EM_SEC[n]){const sec=EM_SEC[n],q=em.get(sec);
       if(q&&q.price!=null)return bestQuote(n,{name:n,...q,source:"東方財富"});
-      /* 東方財富失敗/無價依序自動切 CNBC → Yahoo 備援，不直接退快照 */
+      /* 東方財富失敗/無價依序自動切 CNBC → 騰訊（道瓊/S&P/那指/恆生）
+         → Yahoo 備援，不直接退快照 */
       if(CNBC_SEC[n]){const cq=await cnbcQuote(n);
         if(cq&&cq.price!=null)return bestQuote(n,cq)}
+      const tq=await tencentIndexQuote(n);
+      if(tq&&tq.price!=null)return bestQuote(n,tq);
       const sym=(INTL.find(x=>x[0]===n)||[])[1];
       if(sym){const yq=await yahooQuoteCached(n,sym);
         if(yq&&yq.price!=null)return bestQuote(n,yq)}
@@ -4441,7 +4622,7 @@ async function runDiagnostics(){const today=taipeiNow().date;const start=new Dat
      "總覽加權改東方財富即時＋MIS／Yahoo 經 CORS relay 平行備援，櫃買改 MIS relay 備援；較舊回應不覆蓋較新今日報價，全失敗時保留最後今日報價標延遲時間，或標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價；Yahoo 台股指數昨收不可信，漲跌以 MIS／東方財富／已知最後收盤重算、無法確認不顯示。自選 ETF 鉅亨無價時以 MIS（最後成交）／Yahoo relay 平行補價，全失敗保留最後今日補價。五檔無備援，顯示無資料，五檔不冒充成交價。"),
    diagItem("cnyes","鉅亨即時報價",async()=>{const q=(await cnyesQuotes(["2330"])).get("2330");
      if(!q||q.price==null)throw new Error("鉅亨無回應");return{value:`台積電 ${fmt(q.price)}（${q.time}）`,date:q.date}},
-     "鉅亨不通時自動切證交所 MIS relay→Yahoo relay 補價並標來源；全失敗才顯示 --。"),
+     "鉅亨不通時缺檔以證交所 MIS relay＋CNBC 台股平行投票補價、Yahoo relay 裁決並標來源；多源不一致標待確認不顯示錯值，全失敗才顯示 --。"),
    diagItem("tx","鉅亨台指期",async()=>{const tx=await cnyesTx();if(!tx||tx.price==null)throw new Error("台指期無回應");
      return{value:`台指期近月 ${fmt(tx.price,0)}，參考價 ${fmt(tx.ref,0)}（${tx.time}）`,date:today}},
      "台指期即時僅鉅亨單源（期交所 MIS 需 POST 且跨域、東方財富/Yahoo 無 TXF 免費代號）：不通時自動切期交所 OpenAPI 盤後行情，再不行顯示本機最後報價/收盤快照並標日期，不冒充即時。"),
@@ -4450,7 +4631,7 @@ async function runDiagnostics(){const today=taipeiNow().date;const start=new Dat
      const dj=q.get(EM_SEC["美國道瓊工業指數"]);
      if(!dj||dj.price==null)throw new Error("東方財富無回應");
      return{value:`道瓊 ${fmt(dj.price)}（${staleLabel(dj.epoch)}），共回 ${q.size}/3 檔美股指數`,date:tpDate(dj.epoch)}},
-     "美股改試 Yahoo 備援；都擋下時顯示最後收盤指數並標收盤日期，不編造即時數字。"),
+     "美股/國際指數自動切 CNBC→騰訊→Yahoo 備援；海外成分另有鉅亨美股＋騰訊平行交叉比對；都擋下時顯示最後收盤指數並標收盤日期，不編造即時數字。"),
    diagItem("yahoo","Yahoo 備援（費半／羅素／KOSDAQ）",async()=>{const r=await yahooChart("^SOX");const q=yahooQuote("費城半導體",r);
      if(q.price==null){const err=new Error("Yahoo 被瀏覽器跨域擋下或限流");err.blocked=true;throw err}
      return{value:`費城半導體 ${fmt(q.price)}（${q.time}）`,date:q.epoch?tpDate(q.epoch):today}},
@@ -4465,11 +4646,44 @@ async function runDiagnostics(){const today=taipeiNow().date;const start=new Dat
      if(!r)throw new Error("OpenAPI 無台積電資料");
      return{value:`台積電本益比 ${r.PEratio}、殖利率 ${r.DividendYield}%（直連或 relay）`,date:rocDate(r.Date)}},
      "OpenAPI 也不通時基本面/籌碼顯示本地歷史；上櫃備援未涵蓋、歷史序列僅 FinMind。"),
-   diagItem("cnbc","CNBC 備援（VIX／海外成分第三來源）",async()=>{
+   diagItem("cnbc","CNBC 備援（VIX／海外成分裁決源）",async()=>{
      const m=await cnbcBatch(["AAPL"]);const q=m.get("AAPL");
      if(!q)throw new Error("CNBC 無回應");
      return{value:`AAPL ${fmt(q.price)}（${signed(q.changePct)}%）`,date:q.epoch?tpDate(q.epoch):today}},
-     "CNBC 被擋時海外成分仍有東方財富主源＋Yahoo 備援；VIX 改 Yahoo/快照。"),
+     "CNBC 被擋時海外成分仍有東方財富＋鉅亨美股＋騰訊三源交叉比對＋Yahoo 裁決；VIX 改 Yahoo/快照。"),
+   diagItem("cnyesforeign","鉅亨美股／港股（台灣源看國外）",async()=>{
+     const[us,hk]=await Promise.all([cnyesForeignBatch(["AAPL"],"USS"),
+       cnyesForeignBatch(["00700"],"HKS")]);
+     const a=us.get("AAPL"),h=hk.get("00700");
+     if(!a||!h)throw new Error("鉅亨國外報價無回應");
+     return{value:`AAPL ${fmt(a.price)}（${signed(a.changePct)}%）、騰訊控股 ${fmt(h.price)}（${signed(h.changePct)}%）`,
+       date:a.epoch?tpDate(a.epoch):today}},
+     "鉅亨美股不通時海外成分仍有東方財富＋騰訊交叉比對，Yahoo/CNBC 裁決補齊。"),
+   diagItem("tencent","騰訊美股／指數／匯率",async()=>{
+     const[m,fx]=await Promise.all([
+       tencentBatch([{key:"AAPL",sym:"usAAPL",tz:"America/New_York"},
+         {key:"DJI",sym:"usDJI",tz:"America/New_York"}]),tencentFx()]);
+     const a=m.get("AAPL");
+     if(!a)throw new Error("騰訊無回應");
+     return{value:`AAPL ${fmt(a.price)}（${signed(a.changePct)}%）、道瓊 ${fmt(m.get("DJI")?.price)}、USD/TWD ${fmt(fx.price,3)}`,
+       date:a.epoch?tpDate(a.epoch):today}},
+     "騰訊不通時海外成分仍有東方財富＋鉅亨美股交叉比對；匯率以鉅亨為準、指數切 CNBC/Yahoo。"),
+   diagItem("cnbctw","CNBC 台股（國外源看台股）",async()=>{
+     const m=await cnbcTwQuotes(["2330","0050"]);
+     const q=m.get("2330");
+     if(!q)throw new Error("CNBC 台股無回應");
+     return{value:`台積電 ${fmt(q.price)}（${signed(q.changePct)}%）、0050 ${fmt(m.get("0050")?.price)}`,
+       date:q.date||today}},
+     "CNBC 台股不通時台股缺檔改 MIS relay＋Yahoo relay 補價；主源鉅亨不受影響。"),
+   diagItem("relay","CORS relay 池（Yahoo／MIS 通道）",async()=>{
+     const d=await fetchViaRelay(
+       "https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=1d&interval=5m&_="+Date.now(),12000);
+     const meta=d?.chart?.result?.[0]?.meta;
+     if(!meta||num(meta.regularMarketPrice)==null)
+       throw new Error("relay 皆無回應（被限流或不通）");
+     return{value:`relay 至少一條通（workers／allorigins／allorigins-get／codetabs 競速），AAPL ${fmt(num(meta.regularMarketPrice))}`,
+       date:meta.regularMarketTime?tpDate(meta.regularMarketTime):today}},
+     "relay 全不通時 Yahoo/MIS 備援失效，但東方財富、鉅亨、騰訊、CNBC 皆直連不受影響；失敗 relay 自動冷卻切換。"),
    diagItem("storage","本機儲存",async()=>{const k="__diag_test__";localStorage.setItem(k,"1");localStorage.removeItem(k);
      let cap="";try{const est=await navigator.storage?.estimate();if(est?.quota)cap=`，可用約 ${Math.round(est.quota/1048576)} MB`}catch(e){}
      const hist=await histCount();
@@ -4484,7 +4698,7 @@ async function runDiagnostics(){const today=taipeiNow().date;const start=new Dat
      return{value:"支援複製（診斷不覆寫剪貼簿）",date:today}},
      "複製失敗時自動改用選取＋execCommand 備援，或手動長按複製。")]);
   return items}
-async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${introHtml("連線診斷說明","逐項實測裝置網路、證交所 MIS、鉅亨、東方財富美股、Yahoo 備援、FinMind、證交所 OpenAPI、CNBC、本機儲存、語音與剪貼簿；只讀不改資料，被擋來源自動備援並標示。下方附全站資料來源盤點表。")}<div class="card">自動實測中…（十二項平行檢測，只讀不改資料）</div>`;
+async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${introHtml("連線診斷說明","逐項實測裝置網路、證交所 MIS、鉅亨（含美股/港股）、東方財富美股、Yahoo 備援、FinMind、證交所 OpenAPI、CNBC（含台股）、騰訊、CORS relay 池、本機儲存、語音與剪貼簿；只讀不改資料，被擋來源自動備援並標示。下方附全站資料來源盤點表。")}<div class="card">自動實測中…（十二項平行檢測，只讀不改資料）</div>`;
   const draw=async()=>{const items=await runDiagnostics();if(route.sub!=="diagnostics")return;
     const ok=items.filter(i=>i.status==="ok").length,blocked=items.filter(i=>i.status==="blocked").length,down=items.filter(i=>i.status==="down").length;
     const slowest=[...items].sort((a,b)=>b.ms-a.ms)[0];
@@ -4492,7 +4706,7 @@ async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${in
     $("#view").innerHTML=`<div class="hrow" style="justify-content:space-between"><h2>連線診斷</h2>
       <button class="btn primary" id="diagCopy">複製診斷結果</button></div>
       ${introHtml(`診斷摘要：正常 ${ok} 項｜被擋 ${blocked} 項｜不通 ${down} 項｜最慢 ${esc(slowest.name)} ${fmtInt(slowest.ms)} 毫秒｜台北 ${taipeiNow().date} ${taipeiNow().time}`,
-        "刷新模式預設手動（頂部可切自動）；按固定列「↻ 刷新」重新診斷。診斷只讀不改資料，不影響追蹤與庫存；被擋或不通的來源會自動改用備援並標示，您不用處理。美股即時來源為東方財富，沒開盤指數標快照日期。")}
+        "刷新模式預設手動（頂部可切自動）；按固定列「↻ 刷新」重新診斷。診斷只讀不改資料，不影響追蹤與庫存；被擋或不通的來源會自動改用備援並標示，您不用處理。美股即時為東方財富＋鉅亨美股＋騰訊交叉比對（不一致標待確認、不顯示錯值），沒開盤指數標快照日期。")}
       <div class="grid cols">${items.map(i=>`<div class="card"><div class="hrow" style="justify-content:space-between"><b>${esc(i.name)}</b>${badge(i.status)}</div>
         <div class="small num">回應時間：${fmtInt(i.ms)} 毫秒</div>
         ${i.value?`<div class="small">實測值：${esc(i.value)}</div>`:""}
@@ -4501,23 +4715,24 @@ async function viewDiagnostics(){$("#view").innerHTML=`<h2>連線診斷</h2>${in
         ${i.status!=="ok"?`<div class="small">備援：${esc(i.fallback)}</div>`:""}</div>`).join("")}</div>
       <section class="funcblock"><h3>資料來源盤點（每項盡量三源以上、依序自動切換並標示實際來源）</h3>
       <div class="tblwrap"><table><tr><th>項目</th><th>主來源</th><th>備援（自動切換）</th><th>單源/限制說明</th></tr>
-      ${[["台股個股/ETF 即時報價（追蹤/庫存/詳情/成分股/監控/選股）","鉅亨批次","證交所 MIS relay 批次 → Yahoo spark relay，缺檔自動補、頁首標來源","—"],
+      ${[["台股個股/ETF 即時報價（追蹤/庫存/詳情/成分股/監控/選股）","鉅亨批次","缺檔：證交所 MIS relay＋CNBC 台股（國外源）平行投票 → Yahoo spark relay 裁決；單檔/手動刷新以 CNBC 比對主源","多源不一致標待確認、不顯示錯值（寧缺勿錯）"],
       ["加權指數","東方財富","MIS relay＋Yahoo relay 平行競速、FinMind 盤後收盤","取資料時間最新者，舊回應不覆蓋"],
       ["櫃買指數","證交所 MIS relay","FinMind 盤後收盤、本機快取/快照","Yahoo 無櫃買代號、東方財富無此指數"],
       ["台指期日/夜盤","鉅亨 TXF 即時","期交所 OpenAPI 盤後行情 → 本機最後報價/收盤快照（標日期）","即時僅鉅亨單源：期交所 MIS 需 POST 且跨域，東方財富/Yahoo 無 TXF 免費代號"],
-      ["國際指數","東方財富","CNBC（主要指數）→ Yahoo（直連失敗改 relay）；VIX 為 CNBC→Yahoo","TOPIX 無免費即時來源，顯示最後收盤快照標日期"],
+      ["國際指數","東方財富","CNBC（主要指數）→ 騰訊（道瓊/S&P/那指/恆生）→ Yahoo（直連失敗改 relay）；VIX 為 CNBC→Yahoo","TOPIX 無免費即時來源，顯示最後收盤快照標日期；騰訊 VIX 資料過期不接"],
       ["分鐘K/4時K","Yahoo 最大區間（存本地累積）","鉅亨當日時段；國際指數東方財富","台指期僅鉅亨時段＋本地逐日累積（無免費長歷史）"],
       ["日/週/月K（台股）","FinMind 盤後（存本地）","Yahoo 日K → 鉅亨日/週/月K","—"],
       ["日/週/月K（國際）","東方財富","Yahoo","—"],
       ["ETF 成分股權重","MoneyDJ 全部持股即時（直連→relay）","Yahoo topHoldings 前十大 → 內嵌快照（標資料日期）","投信官方 PCF 即時權重取不到，不冒充即時"],
       ["ETF 基本資料（規模/費用/折溢價）","內嵌快照（MoneyDJ 整理）","—","單源快照，隨版本更新；市價為即時報價雙來源"],
-      ["海外成分美股報價","東方財富","Yahoo spark → CNBC 批次，缺檔逐層補齊並標來源","非美股成分不計入估算"],
-      ["美元匯率","鉅亨 FX","ExchangeRate-API 日匯率 → Yahoo TWD=X","—"],
+      ["海外成分美股報價","東方財富＋鉅亨美股（台灣源）＋騰訊三源平行交叉比對，取資料時間最新","Yahoo spark → CNBC 加入投票裁決/補齊並標來源","無任兩源一致標待確認、不計入估算；非美股成分不計入"],
+      ["美元匯率","鉅亨 FX＋騰訊 whUSDTWD 交叉比對（差 ≤0.3% 取最新）","ExchangeRate-API 日匯率 → Yahoo TWD=X","即時兩源不一致標待確認、不顯示錯值"],
       ["基本面（月營收/財報/本益比）","FinMind 長歷史","證交所 OpenAPI 最新一期（上市）→ Yahoo 財報/本益比（財報與估值，含上櫃）","月營收 Yahoo 無此資料；歷史序列免費來源僅 FinMind"],
       ["籌碼（法人/融資/外資持股）","FinMind（存本地增量）","證交所 T86/BFI82U 日報最新一日（法人）","融資/持股歷史與上櫃法人僅 FinMind＋本地歷史"],
       ["配息紀錄/行事曆","FinMind","Yahoo 現金配息事件補齊（標 Yahoo補）","Yahoo 無股票股利/發放日"],
-      ["國外個股基本面","Yahoo（relay）","美股 SEC EDGAR 財報、Nasdaq 報價/配息、Stooq 報價","非美股財報僅 Yahoo 單源"],
-      ["智慧強弱篩選","鉅亨批次報價＋鉅亨日K","MIS relay → Yahoo spark 補缺檔；日K FinMind → Yahoo","補齊檔數標在結果說明"],
+      ["國外個股基本面/報價","財報 Yahoo（relay）；報價鉅亨美股/港股＋騰訊（美/港/日/韓）交叉比對","美股 SEC EDGAR 財報、Nasdaq 報價/配息、Stooq 報價（不一致時加入投票裁決）","非美股財報僅 Yahoo 單源；報價不一致待確認不顯示錯值"],
+      ["智慧強弱篩選","鉅亨批次報價＋鉅亨日K","MIS relay＋CNBC 台股投票 → Yahoo spark 裁決補缺檔；日K FinMind → Yahoo","補齊檔數標在結果說明"],
+      ["CORS relay 通道","workers／allorigins／allorigins-get／codetabs 四條競速＋失敗冷卻","直連源（東方財富/鉅亨/騰訊/CNBC）不經 relay","公共 relay 可能被限流，診斷頁逐項實測；自家 proxy 需伺服器端另建"],
       ["五檔委買/委賣","證交所 MIS","—","單源：鉅亨公開報價無五檔欄位；MIS 跨域被擋時明示，不以成交價冒充"],
       ["股票清單/指數快照","內嵌版本資料","即時來源成功後以即時值覆蓋","清單隨版本更新"]]
       .map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td>${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join("")}
@@ -5593,7 +5808,7 @@ let detailQuote=null,detailQuoteCode=null,detailBodySeq=0;
 function detailHeadHtml(q){return q?`<span class="num ${cls(q.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q.price)}</span>
     <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
     <div class="small dim">${esc(q.source||"鉅亨")}即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`
-    :`報價抓取失敗（鉅亨／MIS／Yahoo 三源皆無回應），顯示 --；請看連線診斷。`}
+    :`報價抓取失敗（鉅亨／MIS／CNBC／Yahoo 多源皆無回應或不一致待確認），顯示 --；請看連線診斷。`}
 function paintDetailHead(code,q){const head=$("#detailHead");
   if(!head||head.dataset.code!==code)return;
   const html=detailHeadHtml(q);
@@ -7238,6 +7453,114 @@ function openOverseas(code){code=String(code||"00875").trim().toUpperCase();
   const si=$("#search");if(si){si.value="";si.blur()}
   hideSearchSuggest();gotoPage("etf","overseas")}
 let overseasLastFetch=0,overseasSeq=0;const overseasCacheByCode={}; /* 逐檔上次成功報價，抓取全失敗時保留顯示並標時間 */
+/* ---------- 新增免費渠道（2026-12-25 實測才接） ----------
+   台灣源看國外：鉅亨美股 USS:代號:STOCK／港股 HKS:代號:STOCK（與台股
+   同一支 API、CORS 開放、批次；實測 AAPL 345.67 與東方財富/騰訊/CNBC
+   一致）。國外源看台股：CNBC 代號-TW 批次（CORS 開放；實測 2330/0050/
+   00875 與鉅亨一致）。騰訊 qt.gtimg.cn：美股 us／港 hk／日 jp／韓 kr
+   批次＋指數 usDJI/usINX/usIXIC/hkHSI＋匯率 whUSDTWD（CORS 開放；
+   usVIX 資料過期不接、台股無代號不接）。新浪需 Referer 被擋、TradingView
+   台股 403、wantgoo 驗證牆、Stooq/Nasdaq 本環境被擋——未實測通過不接。
+   多源交叉比對（寧缺勿錯）：價格差在容忍內才算一致，取資料時間最新者；
+   無任兩源一致＝待確認，不顯示錯值、不計入估算；過期來源（比最新源
+   舊 36 小時以上）不參與投票、不否決新報價；價格一致但漲跌幅差 >2pp
+   時漲跌標待確認（--），價格照顯示。 */
+function tzEpoch(str,tz){const m=String(str||"").match(/(\d{4})[-/](\d{2})[-/](\d{2})[ ](\d{2}):(\d{2})(?::(\d{2}))?/);
+  if(!m)return 0;
+  const guess=Date.UTC(+m[1],+m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0));
+  try{const parts=new Intl.DateTimeFormat("en-CA",{timeZone:tz,year:"numeric",month:"2-digit",
+    day:"2-digit",hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).formatToParts(new Date(guess));
+   const g=t=>+(parts.find(x=>x.type===t)?.value||0);
+   const asUTC=Date.UTC(g("year"),g("month")-1,g("day"),g("hour")%24,g("minute"),g("second"));
+   return Math.floor((guess-(asUTC-guess))/1000)}catch(e){return Math.floor(guess/1000)}}
+function voteQuotes(cands,tol){tol=tol||0.015;
+  let cs=(cands||[]).filter(q=>q&&q.price!=null&&q.price>0);
+  if(!cs.length)return null;
+  const maxEp=Math.max(...cs.map(q=>q.epoch||0));
+  if(maxEp>0){const fresh=cs.filter(q=>!q.epoch||q.epoch>=maxEp-36*3600);
+    if(fresh.length)cs=fresh}
+  if(cs.length===1)return{...cs[0],_agree:1,_srcs:[cs[0].source]};
+  const sorted=[...cs].sort((a,b)=>a.price-b.price);
+  let bestGroup=[sorted[0]];
+  for(let i=0;i<sorted.length;i++){const g=[];
+    for(let j=i;j<sorted.length&&sorted[j].price/sorted[i].price-1<=tol;j++)g.push(sorted[j]);
+    if(g.length>bestGroup.length)bestGroup=g}
+  if(bestGroup.length<2)return{conflict:true,cands:cs};
+  const newest=[...bestGroup].sort((a,b)=>(b.epoch||0)-(a.epoch||0))[0];
+  const out={...newest,_agree:bestGroup.length,_srcs:bestGroup.map(q=>q.source)};
+  const pcts=bestGroup.map(q=>q.changePct).filter(v=>v!=null);
+  if(pcts.length>1&&Math.max(...pcts)-Math.min(...pcts)>2){
+    out.changePct=null;out.change=null;out._pctConflict=true}
+  return out}
+async function tencentBatch(pairs){
+  const out=new Map();if(!pairs.length)return out;
+  for(let i=0;i<pairs.length;i+=40){const chunk=pairs.slice(i,i+40);
+    const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),8000);
+    let text;try{const r=await fetch("https://qt.gtimg.cn/q="+
+        chunk.map(x=>x.sym).join(",")+"&_="+Date.now(),
+        {cache:"no-store",signal:ctl.signal});
+      if(!r.ok)throw new Error("HTTP "+r.status);text=await r.text()}
+    finally{clearTimeout(to)}
+    for(const x of chunk){
+      const m=text.match(new RegExp("v_"+x.sym.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"=\"([^\"]*)\""));
+      if(!m)continue;const f=m[1].split("~");const price=num(f[3]);
+      if(price==null||!(price>0))continue;
+      out.set(x.key,{price,change:num(f[31]),changePct:num(f[32]),
+        prevClose:num(f[4]),open:num(f[5]),high:num(f[33]),low:num(f[34]),
+        epoch:tzEpoch(f[30],x.tz||"America/New_York"),
+        source:"騰訊",extPct:null,period:null})}}
+  if(!out.size)throw new Error("騰訊無資料");
+  return out}
+async function cnyesForeignBatch(symbols,market){
+  const out=new Map();
+  for(let i=0;i<symbols.length;i+=60){const chunk=symbols.slice(i,i+60);
+    const d=await fetchJson("https://ws.api.cnyes.com/ws/api/v1/quote/quotes/"+
+      chunk.map(x=>market+":"+x+":STOCK").join(","),8000);
+    for(const r of(d.data||[])){const code=String(r["200010"]||"");
+      const price=num(r["6"]);
+      if(!code||price==null||!(price>0))continue;
+      out.set(code,{price,change:num(r["11"]),changePct:num(r["56"]),
+        prevClose:num(r["21"]),open:num(r["19"]),high:num(r["12"]),
+        low:num(r["13"]),epoch:num(r["200007"])||0,
+        source:market==="USS"?"鉅亨美股":"鉅亨港股",extPct:null,period:null})}}
+  if(!out.size)throw new Error("鉅亨國外報價無資料");
+  return out}
+async function cnbcTwQuotes(codes){
+  const m=await cnbcBatch(codes.map(c=>c+"-TW"));const out=new Map();
+  for(const c of codes){const q=m.get(c+"-TW");
+    if(!q||q.price==null||!(q.price>0))continue;
+    const prev=q.changePct!=null?q.price/(1+q.changePct/100):null;
+    out.set(c,{code:c,name:uniMap.get(c)?.name||c,price:q.price,
+      change:prev!=null?q.price-prev:null,changePct:q.changePct,
+      open:null,high:null,low:null,prevClose:prev,prevCloseTrusted:false,
+      volume:null,epoch:q.epoch||0,
+      time:q.epoch?tpTime(q.epoch):"",date:q.epoch?tpDate(q.epoch):"",
+      source:"CNBC（國外源）"})}
+  if(!out.size)throw new Error("CNBC 台股無資料");
+  return out}
+async function tencentFx(){
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),8000);
+  let text;try{const r=await fetch("https://qt.gtimg.cn/q=whUSDTWD&_="+Date.now(),
+      {cache:"no-store",signal:ctl.signal});
+    if(!r.ok)throw new Error("HTTP "+r.status);text=await r.text()}
+  finally{clearTimeout(to)}
+  const m=text.match(/v_whUSDTWD="([^"]*)"/);
+  if(!m)throw new Error("騰訊匯率無資料");
+  const f=m[1].split("~"),price=num(f[3]);
+  if(price==null||!(price>0))throw new Error("騰訊匯率無資料");
+  const dt=String(f[5]||"");
+  const epoch=/^\d{14}$/.test(dt)?Date.parse(
+    `${dt.slice(0,4)}-${dt.slice(4,6)}-${dt.slice(6,8)}T${dt.slice(8,10)}:${dt.slice(10,12)}:${dt.slice(12,14)}+08:00`)/1000:0;
+  return{price,changePct:num(f[13]),epoch,source:"騰訊"}}
+const TENCENT_IDX={"美國道瓊工業指數":"usDJI","美國 S&P 500":"usINX",
+ "美國那斯達克綜合指數":"usIXIC","香港恆生指數":"hkHSI"};
+async function tencentIndexQuote(name){const sym=TENCENT_IDX[name];
+  if(!sym)return null;
+  try{const m=await tencentBatch([{key:name,sym,
+      tz:name==="香港恆生指數"?"Asia/Hong_Kong":"America/New_York"}]);
+    const q=m.get(name);
+    return q?{name,...q,prevCloseTrusted:true,source:"騰訊"}:null}
+  catch(e){return null}}
 async function overseasEastmoney(symbols){
   /* 主源：東方財富 ulist（與總覽國際指數同一支 emQuotes、多主機競速）。
      每檔同時帶 105（那斯達克）＋106（紐約）代碼，有效的那個才回傳，
@@ -7251,16 +7574,28 @@ async function overseasEastmoney(symbols){
   if(!out.size)throw new Error("無回應（多主機皆未回傳）");
   return out}
 async function overseasFx(){
-  /* 匯率主源鉅亨 FX:USDTWD（跨域可用、即時）；備援日匯率（只有匯價、無漲跌） */
-  try{const d=await fetchJson("https://ws.api.cnyes.com/ws/api/v1/quote/quotes/FX:USDTWD:FOREX",7000);
+  /* 匯率多源交叉比對：鉅亨 FX:USDTWD＋騰訊 whUSDTWD 平行抓、價格差
+     ≤0.3% 才算一致取資料時間最新者；不一致回 conflict（待確認，不顯示
+     錯值、不用單源硬湊）。即時源全失敗才退 ExchangeRate-API 日匯率。 */
+  const cnyesP=(async()=>{const d=await fetchJson(
+      "https://ws.api.cnyes.com/ws/api/v1/quote/quotes/FX:USDTWD:FOREX",7000);
     const r=(d.data||[])[0],price=num(r?.["6"]);
-    if(price!=null)return{price,changePct:num(r["56"]),
-      epoch:num(r["200007"])||0,source:"鉅亨"}}catch(e){}
-  const d=await fetchJson("https://open.er-api.com/v6/latest/USD",8000);
-  const price=num(d?.rates?.TWD);
-  if(price==null)throw new Error("匯率來源無資料");
-  return{price,changePct:null,epoch:num(d.time_last_update_unix)||0,
-    source:"ExchangeRate-API 日匯率",daily:true}}
+    if(price==null||!(price>0))throw new Error("鉅亨匯率無資料");
+    return{price,changePct:num(r["56"]),epoch:num(r["200007"])||0,source:"鉅亨"}})();
+  const erP=(async()=>{const d=await fetchJson("https://open.er-api.com/v6/latest/USD",8000);
+    const price=num(d?.rates?.TWD);
+    if(price==null||!(price>0))throw new Error("日匯率無資料");
+    return{price,changePct:null,epoch:num(d.time_last_update_unix)||0,
+      source:"ExchangeRate-API 日匯率",daily:true}})();
+  const[cy,tx,er]=await Promise.allSettled([cnyesP,tencentFx(),erP]);
+  const live=[cy.value,tx.value].filter(Boolean);
+  if(live.length){const v=voteQuotes(live,0.003);
+    if(v&&v.conflict)return{conflict:true,
+      note:"匯率多源不一致（鉅亨 vs 騰訊），待確認，不顯示錯值"};
+    if(v)return{price:v.price,changePct:v.changePct,epoch:v.epoch||0,
+      source:v._srcs.join("＋")+(v._agree>1?"交叉比對一致":"")}}
+  if(er.value)return er.value;
+  throw new Error("匯率來源無資料（鉅亨／騰訊／日匯率皆無回應）")}
 async function overseasSpark(symbols){
   /* 備援：Yahoo spark 一次上限 20 檔分批；直連多被 CORS 擋，失敗改經 relay */
   const chunks=[];for(let i=0;i<symbols.length;i+=20)chunks.push(symbols.slice(i,i+20));
@@ -7299,31 +7634,59 @@ async function cnbcBatch(symbols){
   if(!out.size)throw new Error("CNBC 無資料");
   return out}
 async function overseasFetch(symbols){
-  const errors=[],sources=[];let quotes=new Map(),fx=null;
-  const fxP=overseasFx().then(v=>{fx=v}).catch(e=>errors.push("匯率："+e.message));
-  try{quotes=await overseasEastmoney(symbols)}
-  catch(e){errors.push("東方財富："+e.message);
-    await new Promise(r=>setTimeout(r,1200)); /* 主源失敗自動重試一次 */
-    try{quotes=await overseasEastmoney(symbols)}
-    catch(e2){errors.push("東方財富重試："+e2.message)}}
-  if(quotes.size)sources.push(`東方財富 ${quotes.size}/${symbols.length} 檔`);
+  /* 五源交叉比對（2026-12-25 擴充渠道）：東方財富＋鉅亨美股（台灣源）＋
+     騰訊三源平行抓、逐檔投票（價格差 ≤1.5% 算一致，取資料時間最新）；
+     缺檔/不一致再以 Yahoo spark、CNBC 加入投票裁決。無任兩源一致＝
+     待確認，不顯示錯值、不計入估算（寧缺勿錯）。三源全無回應自動重試一次。 */
+  const errors=[],sources=[];const quotes=new Map(),conflicts=new Set();
+  let fx=null,fxConflict=false;
+  const fxP=overseasFx().then(v=>{
+    if(v&&v.conflict){fxConflict=true;errors.push(v.note)}else fx=v})
+    .catch(e=>errors.push("匯率："+e.message));
+  const candMap=new Map(symbols.map(sym=>[sym,[]]));
+  const trio=async()=>{
+    const[em,cy,tx]=await Promise.allSettled([
+      overseasEastmoney(symbols),
+      cnyesForeignBatch(symbols,"USS"),
+      tencentBatch(symbols.map(sym=>({key:sym,sym:"us"+sym,tz:"America/New_York"})))]);
+    return[["東方財富",em],["鉅亨美股",cy],["騰訊",tx]]};
+  let parts=await trio();
+  if(parts.every(([,r])=>r.status!=="fulfilled")){
+    await new Promise(r=>setTimeout(r,1200));
+    parts=await trio()}
+  for(const[label,r]of parts){
+    if(r.status==="fulfilled"){
+      sources.push(`${label} ${r.value.size}/${symbols.length} 檔`);
+      for(const[sym,q]of r.value)if(candMap.has(sym))candMap.get(sym).push(q)}
+    else errors.push(label+"："+(r.reason?.message||"無回應"))}
+  const settle=sym=>{const v=voteQuotes(candMap.get(sym));
+    if(v&&!v.conflict){quotes.set(sym,v);conflicts.delete(sym);return true}
+    if(v&&v.conflict)conflicts.add(sym);
+    return false};
+  let agree=0;
+  for(const sym of symbols)if(settle(sym)&&quotes.get(sym)._agree>1)agree++;
+  if(agree)sources.push(`交叉比對一致 ${agree} 檔（取資料時間最新）`);
   await fxP;
-  const missing=symbols.filter(s=>!quotes.has(s));
-  if(missing.length||!fx){
-    try{const all=await overseasSpark([...missing.map(s=>s.replace(".","-")),...(!fx?["TWD=X"]:[])]);
+  const missing=()=>symbols.filter(sym=>!quotes.has(sym));
+  if(missing().length||(!fx&&!fxConflict)){
+    try{const need=missing();
+      const all=await overseasSpark([...need.map(sym=>sym.replace(".","-")),
+        ...(!fx&&!fxConflict?["TWD=X"]:[])]);
       let filled=0;
-      for(const s of missing){const q=all.get(s)||all.get(s.replace(".","-"));
-        if(q){quotes.set(s,q);filled++}}
-      if(!fx&&all.has("TWD=X"))fx=all.get("TWD=X");
-      if(filled)sources.push(`Yahoo 補齊 ${filled} 檔`)}
+      for(const sym of need){const q=all.get(sym)||all.get(sym.replace(".","-"));
+        if(q){candMap.get(sym).push(q);if(settle(sym))filled++}}
+      if(!fx&&!fxConflict&&all.has("TWD=X"))fx=all.get("TWD=X");
+      if(filled)sources.push(`Yahoo 補齊/裁決 ${filled} 檔`)}
     catch(e){errors.push(e.message)}}
-  /* 第三來源 CNBC 批次：東方財富＋Yahoo 仍缺檔時自動切換補齊 */
-  const stillMissing=symbols.filter(s=>!quotes.has(s));
-  if(stillMissing.length){try{const m=await cnbcBatch(stillMissing);
-      let filled=0;for(const[s,q]of m)if(!quotes.has(s)){quotes.set(s,q);filled++}
-      if(filled)sources.push(`CNBC 補齊 ${filled} 檔`)}
+  if(missing().length){try{const m=await cnbcBatch(missing());
+      let filled=0;
+      for(const[sym,q]of m)if(candMap.has(sym)&&!quotes.has(sym)){
+        candMap.get(sym).push(q);if(settle(sym))filled++}
+      if(filled)sources.push(`CNBC 補齊/裁決 ${filled} 檔`)}
     catch(e){errors.push("CNBC："+e.message)}}
-  return{quotes,fx,sources,errors}}
+  if(conflicts.size)sources.push(
+    `多源不一致待確認 ${conflicts.size} 檔（不計入估算）`);
+  return{quotes,fx,sources,errors,conflicts}}
 function overseasSession(quotes){
   if(!quotes.size)return{key:"unknown",label:"市場狀態待確認（尚無報價）"};
   const now=Math.floor(Date.now()/1000);
@@ -7372,15 +7735,17 @@ async function viewEtfOverseas(){
   const totalW=rows.reduce((s,r)=>s+r.weight,0);
   const usRows=rows.filter(r=>r.sym);
   const head=`<h2>海外成分即時・${esc(code)} ${esc(name)}</h2>
-   ${introHtml("海外即時說明",`美股開盤（台股已收盤）時看 ${esc(code)} 成分股即時漲跌，預判隔天開盤方向。換檔不用先進詳情：ETF清單卡、詳情頁首、成分股反查列、目前個股條與查詢建議列的金色「海外即時」鈕點了直接開該檔；在 ETF 頁查詢欄輸入代號按 Enter（如 00875）也直接進，或用下方選單切換。美股成分權重達 ${OVERSEAS_MIN_US_W}% 的 ETF 才提供估算。成分權重為成分股快照（${esc(snap?.date||"--")}，非投信即時 PCF）；美股報價東方財富即時（與總覽國際指數同源）、匯率鉅亨，缺檔以 Yahoo 補齊、再缺以 CNBC 第三來源補齊，約 45 秒更新一次（本頁預設自動，工具列「自動▾」可改手動）；抓取失敗會顯示原因與「重新抓取」鈕，並保留上次成功報價標時間。加權估算＝Σ（權重×正常盤漲跌幅）÷覆蓋權重（美股袖套漲跌），另標覆蓋成分對淨值的貢獻估算（Σ÷100）；盤前／盤後變動不混入主估算，只在成分列小字標示；匯率貢獻分開一行、未併入主估算。非美股成分與期貨不計入（漲跌 --），報價取不到顯示 --。本估算為非官方、非即時淨值，僅供參考，實際淨值以投信公告為準。`)}
+   ${introHtml("海外即時說明",`美股開盤（台股已收盤）時看 ${esc(code)} 成分股即時漲跌，預判隔天開盤方向。換檔不用先進詳情：ETF清單卡、詳情頁首、成分股反查列、目前個股條與查詢建議列的金色「海外即時」鈕點了直接開該檔；在 ETF 頁查詢欄輸入代號按 Enter（如 00875）也直接進，或用下方選單切換。美股成分權重達 ${OVERSEAS_MIN_US_W}% 的 ETF 才提供估算。成分權重為成分股快照（${esc(snap?.date||"--")}，非投信即時 PCF）；美股報價東方財富＋鉅亨美股（台灣源）＋騰訊三源平行交叉比對、取資料時間最新者，缺檔或不一致以 Yahoo、CNBC 加入投票裁決，無任兩源一致標待確認不計入估算（寧缺勿錯）；匯率鉅亨＋騰訊交叉比對，約 45 秒更新一次（本頁預設自動，工具列「自動▾」可改手動）；抓取失敗會顯示原因與「重新抓取」鈕，並保留上次成功報價標時間。加權估算＝Σ（權重×正常盤漲跌幅）÷覆蓋權重（美股袖套漲跌），另標覆蓋成分對淨值的貢獻估算（Σ÷100）；盤前／盤後變動不混入主估算，只在成分列小字標示；匯率貢獻分開一行、未併入主估算。非美股成分與期貨不計入（漲跌 --），報價取不到顯示 --。本估算為非官方、非即時淨值，僅供參考，實際淨值以投信公告為準。`)}
    ${curCode&&curCode!==code?`<div class="card overr"><span>目前個股 ${esc(curCode)} ${esc(currentStock.name||"")} 美股成分權重不足 ${OVERSEAS_MIN_US_W}%（或無成分快照），暫不提供海外估算，先顯示 ${esc(code)} ${esc(name)}；可用下方選單換一檔。</span></div>`:""}
    ${switcher}
    ${curStripHtml(currentStock&&currentStock.code===code?"（海外即時專區）":"")}`;
   const draw=async(force)=>{
     const seq=++overseasSeq;
     let quotes=new Map(),fx=null,err="",srcTxt="",retained=false;
+    let conflictSet=new Set();
     try{const res=await overseasFetch([...new Set(usRows.map(r=>r.sym))]);
       quotes=res.quotes;fx=res.fx;srcTxt=res.sources.join("＋");
+      conflictSet=res.conflicts||new Set();
       const why=res.errors.length?res.errors.join("；"):"來源未回傳";
       if(quotes.size){overseasCacheByCode[code]={quotes,fx,at:Date.now()};
         if(quotes.size<usRows.length)
@@ -7391,6 +7756,8 @@ async function viewEtfOverseas(){
         err=`即時報價抓取失敗（${why}），下方為上次成功報價（台北 ${tpTime(Math.floor(oc.at/1000))} 抓取），非即時；可按「重新抓取」重試。`}
       else err=`報價抓取失敗：${why}。成分權重照常顯示、漲跌 --；請確認網路後按「重新抓取」。`}
     catch(e){err="報價抓取失敗："+e.message+"。請確認網路後按「重新抓取」。"}
+    if(conflictSet.size&&!err.includes("待確認"))
+      err=(err?err+" ":"")+`${conflictSet.size} 檔多源報價不一致，已標待確認且不計入估算（寧缺勿錯），可按「重新抓取」重試。`;
     if(seq!==overseasSeq||route.cat!=="etf"||route.sub!=="overseas"||detailCode)return;
     overseasLastFetch=Date.now();
     const sess=overseasSession(quotes);
@@ -7406,6 +7773,7 @@ async function viewEtfOverseas(){
     const fxContrib=fx&&fx.changePct!=null&&totalW>0?fx.changePct*coveredW/totalW:null;
     const epochs=[...quotes.values()].map(q=>q.epoch).filter(Boolean);
     const lastEpoch=epochs.length?Math.max(...epochs):0;
+    const firstEpoch=epochs.length?Math.min(...epochs):0;
     const ageMin=lastEpoch?(Date.now()/1000-lastEpoch)/60:null;
     const delayTxt=sess.key==="regular"
       ?(ageMin!=null&&ageMin>3?`報價約延遲 ${Math.round(ageMin)} 分鐘`:"即時報價")
@@ -7430,7 +7798,7 @@ async function viewEtfOverseas(){
        <span class="px num ${cls(r.chg)}">${r.q?`<b>${fmt(r.q.price)}</b> USD<span class="chg">${arrow(r.chg)} ${signed(r.chg)}%</span>`:`<b>--</b><span class="chg">--</span>`}</span>
        <span class="sub"><span class="ctrybadge">${esc(ctry||"未標示")}</span>
         ${r.contrib!=null?`<span>貢獻 <b class="num ${cls(r.contrib)}">${signed(r.contrib)} pp</b></span>`
-          :`<span>${r.sym?"報價取不到，未計入":"非美股成分，未計入估算"}</span>`}
+          :`<span>${r.sym&&conflictSet.has(r.sym)?"多源不一致，待確認，未計入":r.sym?"報價取不到，未計入":"非美股成分，未計入估算"}</span>`}
         ${ext}
         ${fh?`<button class="btn sm" data-foreign-fund="${esc(fh.code)}" data-foreign-name="${esc(fh.name)}">基本面</button>`:""}
        </span></div>`};
@@ -7443,7 +7811,7 @@ async function viewEtfOverseas(){
        <span>覆蓋權重 <b class="num">${fmt(coveredW,1)}%</b>／快照總權重 ${fmt(totalW,1)}%（覆蓋率 <b class="num">${fmt(coverage,0)}%</b>）${coverage<80?` <span class="lowcov">低可信（覆蓋率 &lt;80%）</span>`:""}</span>
        <span>成分快照 ${esc(snap?.date||"--")}・快照 ${rows.length} 列（美股 ${usRows.length} 檔計入，美股權重約 ${fmt(overseasInfo(code)?.usW,1)}%）</span>
         <span>覆蓋成分對淨值貢獻估算 <b class="num ${cls(coveredW>0?sumWP/100:null)}">${coveredW>0?signed(sumWP/100)+" pp":"--"}</b></span>
-       <span>${lastEpoch?`報價時間 台北 ${tpTime(lastEpoch)}・${retained?"上次成功報價":delayTxt}`:"尚無報價時間"}・來源 ${esc(srcTxt||"—")}</span>
+       <span>${lastEpoch?`報價時間 台北 ${firstEpoch&&lastEpoch-firstEpoch>1800?tpTime(firstEpoch)+"～":""}${tpTime(lastEpoch)}・${retained?"上次成功報價":delayTxt}`:"尚無報價時間"}・來源 ${esc(srcTxt||"—")}</span>
        <span>非官方、非即時淨值</span>
        <button class="btn sm" data-ov-retry>↻ 重新抓取報價</button></div>
       <div class="ovfx"><span><b>匯率貢獻（分開顯示）</b></span>
@@ -7467,7 +7835,7 @@ async function viewEtfOverseas(){
       $$("#view [data-ov-retry]").forEach(x=>{x.disabled=true;x.textContent="抓取中…"});
       overseasLastFetch=0;draw(true)});
     syncHdrH()};
-  $("#view").innerHTML=`${head}<div class="card dim">抓取美股成分報價中（東方財富即時＋鉅亨匯率）…</div>`;
+  $("#view").innerHTML=`${head}<div class="card dim">抓取美股成分報價中（東方財富＋鉅亨美股＋騰訊交叉比對）…</div>`;
   wireSwitcher();syncHdrH();
   setAutoRefresh(async()=>{
     if(route.cat!=="etf"||route.sub!=="overseas"||detailCode)return;
@@ -7842,45 +8210,67 @@ async function viewStrength(side){const s=side==="strong";
  else run()}
 async function viewBacktest(){
   /* 目前個股全站共用：進本頁直接回測目前個股（台股），搜尋欄保持清空；
-     國外股/指數明示未提供，不自動跳頁。換股用查詢欄選股即同步全站。 */
+     國外股/指數明示未提供，不自動跳頁。換股用查詢欄選股即同步全站，
+     選「回測這檔」/Enter 當下就自動以預設近一年（242 個交易日）重跑，
+     不需再按「重新回測」；該按鈕只供改短/長均線後重跑同一檔。
+     抓日K期間結果區立刻換成「回測中」並標明代號名稱，不留上一檔舊結果
+     讓人誤以為沒刷新；序號守門，慢到的舊請求不得覆蓋新選的股。 */
   const cur=currentHit();
   const btHit=cur&&!isForeignCode(cur.code)?cur:null;
-  $("#view").innerHTML=`<h2>策略回測（均線交叉）</h2>${introHtml("策略回測說明","進本頁直接回測全站目前個股（在任一頁點選/查詢的台股，如行情點 8086），不需重複輸入、查詢欄保持清空；要換股用最上方查詢欄選股（與全站共用同一欄），點建議「回測這檔」或按「回測近一年」，改查後全站同步更新。尚無目前個股時預設回測 0050。規則：短均上穿長均買進、下穿賣出，未計手續費與稅，僅供參考、非投資建議。")}${curStripHtml(btHit?"（已自動回測此檔）":currentStock?"（回測只支援台股）":"")}<section class="funcblock"><h3>回測設定</h3>
-  <div class="formrow"><span class="pagequeryhint" id="btHint">${btHit?`目前回測 <b>${esc(btHit.code)} ${esc(btHit.name)}</b>`:"尚未選股"}</span>
+  let btCurrent=btHit||(!currentStock?{code:"0050",name:uniMap.get("0050")?.name||"元大台灣50"}:null);
+  let btSeq=0;
+  $("#view").innerHTML=`<h2>策略回測（均線交叉）</h2>${introHtml("策略回測說明","預設回測期間就是近一年（最近 242 個交易日，之前的K棒只作均線暖身、不計交易）。進本頁直接回測全站目前個股（在任一頁點選/查詢的台股，如行情點 8086），不需重複輸入、查詢欄保持清空；要換股用最上方查詢欄選股（與全站共用同一欄），點建議「回測這檔」或按 Enter 即自動以近一年重跑新股、結果區先顯示「回測中」再換新結果，不必再按按鈕；「重新回測（近一年）」只供改短/長均線後重跑目前這檔，改查後全站同步更新。尚無目前個股時預設回測 0050。規則：短均上穿長均買進、下穿賣出，未計手續費與稅，僅供參考、非投資建議。")}${curStripHtml(btHit?"（已自動回測此檔）":currentStock?"（回測只支援台股）":"")}<section class="funcblock"><h3>回測設定（預設近一年）</h3>
+  <div class="formrow"><span class="pagequeryhint" id="btHint">${btCurrent?`目前回測 <b>${esc(btCurrent.code)} ${esc(btCurrent.name)}</b>（近一年）`:"尚未選股"}</span>
   <label class="f">短均線<input type="number" id="btShort" value="5" style="width:6em"></label>
   <label class="f">長均線<input type="number" id="btLong" value="20" style="width:6em"></label>
-  <button class="btn primary" id="btRun">回測近一年</button></div></section><div id="btBody"></div>`;
+  <button class="btn primary" id="btRun">重新回測（近一年）</button></div></section><div id="btBody"></div>`;
   const runBt=async(hit,record=true)=>{if(!hit){toast("找不到，請在最上方查詢欄輸入代號或名稱");$("#search").focus();return}
     if(isForeignCode(hit.code)){toast("國外個股回測未提供（台股日K來源），可看基本面");openForeignFund(hit.code,hit.name);return}
+    const seq=++btSeq;btCurrent={code:hit.code,name:hit.name};
     if(record)recordFundHistory(hit); /* 同步目前個股，全站共享 */
     $("#search").value="";hideSearchSuggest();
     const bh2=$("#btHint");
-    if(bh2)bh2.innerHTML=`目前回測 <b>${esc(hit.code)} ${esc(hit.name)}</b>`;
-    let bars=(await stockDailyBars(hit.code).catch(()=>({bars:[]}))).bars;
-    if(!bars.length)bars=await cnyesHistory(`TWS:${hit.code}:STOCK`,"D").catch(()=>[]);
-    bars=bars.slice(-300); /* 近一年回測＋均線暖身，歷史存本地增量補抓 */
-    const s=+$("#btShort").value||5,l=+$("#btLong").value||20;
+    if(bh2)bh2.innerHTML=`目前回測 <b>${esc(hit.code)} ${esc(hit.name)}</b>（近一年）`;
+    if($("#curStrip"))refreshCurStrip("（已自動回測此檔）");
+    else{const sec=$("#btHint")?.closest("section");
+      if(sec)sec.insertAdjacentHTML("beforebegin",curStripHtml("（已自動回測此檔）"))}
+    const btBody0=$("#btBody");
+    if(btBody0)btBody0.innerHTML=`<section class="funcblock"><h3>回測結果</h3><div class="card">回測中：${esc(hit.code)} ${esc(hit.name)}（近一年）…抓日K計算中，上一檔結果已清除。</div></section>`;
+    const s=+($("#btShort")?.value)||5,l=+($("#btLong")?.value)||20;
+    /* 日K三來源：FinMind（本地存）→ Yahoo → 鉅亨，與技術圖表同一條備援鏈 */
+    let bars=[],srcNote="";
+    try{const r=await barsForStock(hit.code,"1d");bars=r.bars||[];srcNote=r.note||""}
+    catch(e){bars=[]}
+    if(seq!==btSeq)return; /* 已選更新的股，舊結果不覆蓋 */
+    const btBody=$("#btBody");if(!btBody)return;
+    if(bars.length<Math.max(s,l)+2){
+      btBody.innerHTML=`<section class="funcblock"><h3>回測結果</h3><div class="card">${esc(hit.code)} ${esc(hit.name)} 日K資料不足（取得 ${bars.length} 根），無法回測近一年；請檢查網路後按「重新回測（近一年）」再試，不顯示舊結果冒充。</div></section>`;
+      return}
+    const WIN=242; /* 近一年＝最近 242 個交易日 */
+    const winStart=Math.max(0,bars.length-WIN);
     const maS=maArr(bars,s),maL=maArr(bars,l);let pos=null,trades=[];
-    for(let i=1;i<bars.length;i++){if(maS[i]==null||maL[i]==null||maS[i-1]==null||maL[i-1]==null)continue;
+    for(let i=Math.max(1,winStart);i<bars.length;i++){if(maS[i]==null||maL[i]==null||maS[i-1]==null||maL[i-1]==null)continue;
       if(!pos&&maS[i-1]<=maL[i-1]&&maS[i]>maL[i])pos={date:tpDate(bars[i].t),price:bars[i].c};
       else if(pos&&maS[i-1]>=maL[i-1]&&maS[i]<maL[i]){trades.push({...pos,sellDate:tpDate(bars[i].t),sell:bars[i].c,
         ret:(bars[i].c/pos.price-1)*100});pos=null}}
     const total=trades.reduce((acc,t)=>acc*(1+t.ret/100),1);
-    const bh=bars.length?(bars.at(-1).c/bars[Math.max(0,bars.length-242)].c-1)*100:null;
-    const btBody=$("#btBody");if(!btBody)return;
-    btBody.innerHTML=`<section class="funcblock"><h3>回測結果</h3><div class="kv"><div class="card">${esc(hit.code)} ${esc(hit.name)} 交易次數<b>${trades.length}</b></div>
+    const bh=(bars.at(-1).c/bars[winStart].c-1)*100;
+    const range=`${tpDate(bars[winStart].t)}～${tpDate(bars.at(-1).t)}（${bars.length-winStart} 個交易日）`;
+    btBody.innerHTML=`<section class="funcblock"><h3>回測結果：${esc(hit.code)} ${esc(hit.name)}（近一年，MA${s}/MA${l}）</h3>
+      <div class="small dim" style="margin:.2rem 0 .5rem">回測區間 ${range}；區間前K棒只作均線暖身。${esc(srcNote)}</div>
+      <div class="kv"><div class="card">${esc(hit.code)} ${esc(hit.name)} 交易次數<b>${trades.length}</b></div>
       <div class="card">策略累計報酬<b class="num ${cls(total-1)}">${signed((total-1)*100,1)}%</b></div>
-      <div class="card">買進持有(約一年)<b class="num ${cls(bh)}">${signed(bh,1)}%</b></div>
-      <div class="card">目前部位<b>${pos?`持有中（${pos.date} @ ${fmt(pos.price)}）`:"空手"}</b></div></div>
-      ${trades.length?`<div class="tblwrap" style="margin-top:.5rem"><table><tr><th>買進</th><th>買價</th><th>賣出</th><th>賣價</th><th>報酬</th></tr>
-        ${trades.slice(-20).reverse().map(t=>`<tr><td>${t.date}</td><td class="num">${fmt(t.price)}</td><td>${t.sellDate}</td>
-          <td class="num">${fmt(t.sell)}</td><td class="num ${cls(t.ret)}">${signed(t.ret,1)}%</td></tr>`).join("")}</table></div>`:""}</section>`};
+      <div class="card">買進持有(近一年)<b class="num ${cls(bh)}">${signed(bh,1)}%</b></div>
+      <div class="card">目前部位<b>${pos?`持有中<br><span class="btdate">${pos.date}</span><span class="btpx num">@ ${fmt(pos.price)}</span>`:"空手"}</b></div></div>
+      ${trades.length?`<div class="tblwrap bttbl" style="margin-top:.5rem"><table><colgroup><col style="width:38%"><col style="width:38%"><col style="width:24%"></colgroup><tr><th>買進（日期／買價）</th><th>賣出（日期／賣價）</th><th class="btret">報酬</th></tr>
+        ${trades.slice(-20).reverse().map(t=>`<tr><td><span class="btdate">${t.date}</span><span class="btpx num">${fmt(t.price)}</span></td><td><span class="btdate">${t.sellDate}</span><span class="btpx num">${fmt(t.sell)}</span></td><td class="num btret ${cls(t.ret)}">${signed(t.ret,1)}%</td></tr>`).join("")}</table></div>`:`<div class="card" style="margin-top:.5rem">近一年內無完整買賣交叉交易（${pos?"目前持有中、尚未賣出":"空手"}）。</div>`}</section>`};
   $("#btRun").onclick=()=>{const q=$("#search").value.trim();
-    runBt(q?parseSharedQuery(q):btHit||{code:"0050",name:uniMap.get("0050")?.name||"元大台灣50"})};
+    /* 重跑目前這檔（含剛選的新股），不用進頁時的舊股 */
+    const cur2=currentHit();
+    runBt(q?parseSharedQuery(q):btCurrent||(cur2&&!isForeignCode(cur2.code)?cur2:null)||{code:"0050",name:uniMap.get("0050")?.name||"元大台灣50"})};
   setPageQuery({placeholder:"回測選股：0050、台積電",pickLabel:"回測這檔",
     onEnter:()=>runBt(parseSharedQuery($("#search").value)),onPick:runBt});
-  if(btHit)runBt(btHit,false); /* 進頁直接顯示目前個股回測，不重寫歷史 */
-  else if(!currentStock)runBt({code:"0050",name:uniMap.get("0050")?.name||"元大台灣50"},false)}
+  if(btCurrent)runBt(btCurrent,false); /* 進頁直接顯示目前個股（或預設0050）近一年回測，不重寫歷史 */}
 async function viewAi(){const curAi=currentHit()&&!isForeignCode(currentHit().code)
     ?currentHit().code:null;
   const codes=[...new Set([curAi,...store.tracking.flatMap(l=>l.items.map(i=>i.code))
@@ -8215,7 +8605,7 @@ function buildSpecMd(){
 "- 紅漲綠跌（台股慣例）。",
 "",
 "## 資料來源與限制（誠實標示）",
-"- 全站每項資料盡量三源以上、依序自動切換並標示實際來源（連線診斷頁附完整盤點表）：台股即時報價鉅亨→證交所 MIS relay→Yahoo relay（追蹤/庫存/詳情/成分股/監控/選股/篩選共用同一補價核心）；加權東方財富→MIS/Yahoo relay→FinMind 盤後；櫃買 MIS relay→FinMind（Yahoo/東方財富無此指數）；台指期鉅亨即時→期交所 OpenAPI 盤後→本機/快照（即時僅鉅亨單源，原因：期交所 MIS 需 POST 且跨域、東方財富/Yahoo 無 TXF 免費代號；首頁日/夜盤列與詳情共用同一時段報價解析同源同值，休市顯示該時段最後收盤與日期時間，手動↻強制重抓繞本機快取並覆寫舊值）；國際指數東方財富→CNBC（主要指數）→Yahoo（直連失敗改 relay），TOPIX 無免費即時來源顯示快照；分鐘K Yahoo 最大區間→鉅亨當日時段（台指期鉅亨＋本地累積）；日週月K FinMind→Yahoo→鉅亨，國際東方財富→Yahoo；ETF 成分股 MoneyDJ 即時（直連→relay）→Yahoo topHoldings→內嵌快照標日期，ETF 基本資料為 MoneyDJ 快照單源；海外成分美股東方財富→Yahoo spark→CNBC，匯率鉅亨→ExchangeRate-API→Yahoo；基本面 FinMind→證交所 OpenAPI 最新一期（上市）→Yahoo 財報/估值（含上櫃，月營收 Yahoo 無）；籌碼 FinMind→證交所 T86/BFI82U 最新一日（融資/持股歷史僅 FinMind＋本地）；配息 FinMind→Yahoo 現金配息；國外基本面 Yahoo→SEC/Nasdaq（美股）→Stooq，非美財報僅 Yahoo；五檔僅證交所 MIS 單源（鉅亨公開報價無五檔欄位），被擋明示不冒充。",
+"- 全站每項資料盡量三源以上、依序自動切換並標示實際來源（連線診斷頁附完整盤點表）：台股即時報價鉅亨主源，缺檔以證交所 MIS relay＋CNBC 台股（國外源）平行投票、Yahoo relay 裁決，單檔/手動刷新以 CNBC 比對主源，多源不一致標待確認不顯示錯值（追蹤/庫存/詳情/成分股/監控/選股/篩選共用同一補價核心）；海外成分美股東方財富＋鉅亨美股（台灣源）＋騰訊三源交叉比對取資料時間最新，Yahoo/CNBC 裁決補齊；匯率鉅亨＋騰訊交叉比對；國際指數東方財富→CNBC→騰訊→Yahoo；CORS relay 四條競速（workers/allorigins/allorigins-get/codetabs）；加權東方財富→MIS/Yahoo relay→FinMind 盤後；櫃買 MIS relay→FinMind（Yahoo/東方財富無此指數）；台指期鉅亨即時→期交所 OpenAPI 盤後→本機/快照（即時僅鉅亨單源，原因：期交所 MIS 需 POST 且跨域、東方財富/Yahoo 無 TXF 免費代號；首頁日/夜盤列與詳情共用同一時段報價解析同源同值，休市顯示該時段最後收盤與日期時間，手動↻強制重抓繞本機快取並覆寫舊值）；國際指數東方財富→CNBC（主要指數）→Yahoo（直連失敗改 relay），TOPIX 無免費即時來源顯示快照；分鐘K Yahoo 最大區間→鉅亨當日時段（台指期鉅亨＋本地累積）；日週月K FinMind→Yahoo→鉅亨，國際東方財富→Yahoo；ETF 成分股 MoneyDJ 即時（直連→relay）→Yahoo topHoldings→內嵌快照標日期，ETF 基本資料為 MoneyDJ 快照單源；海外成分美股東方財富→Yahoo spark→CNBC，匯率鉅亨→ExchangeRate-API→Yahoo；基本面 FinMind→證交所 OpenAPI 最新一期（上市）→Yahoo 財報/估值（含上櫃，月營收 Yahoo 無）；籌碼 FinMind→證交所 T86/BFI82U 最新一日（融資/持股歷史僅 FinMind＋本地）；配息 FinMind→Yahoo 現金配息；國外基本面 Yahoo→SEC/Nasdaq（美股）→Stooq，非美財報僅 Yahoo；五檔僅證交所 MIS 單源（鉅亨公開報價無五檔欄位），被擋明示不冒充。",
 "- 即時報價主要接鉅亨；加權指數接東方財富即時並以 MIS／Yahoo relay 平行備援，櫃買指數接 MIS relay 備援；自選 ETF 鉅亨無價時以 MIS／Yahoo relay 平行補價；美股與多數國際指數接東方財富，少數接 Yahoo 備援；盤後資料接 FinMind。",
 "- 證交所 MIS 瀏覽器直連被跨域（CORS）擋下或盤中逾時／502 時，改經 CORS relay 競速備援（節流＋失敗冷卻）；五檔等無備援來源誠實顯示無資料，不以估算冒充。",
 "- 籌碼（近一年）與日K（近三年）歷史存使用者裝置瀏覽器資料庫（IndexedDB），之後只增量補抓；不跨裝置同步、匯出 HTML 不帶走、清除瀏覽器資料會消失，來源失敗時顯示本地最後資料並標示。",
@@ -8239,6 +8629,7 @@ function buildSpecMd(){
 "- 工具列手機一列：品牌＋「⋯」選單（大字版、深／淺、規格包／寄好友、匯出HTML檔收進選單，Esc/點外面/上一步關閉）＋「自動5秒▾」＋「↻ 刷新」；桌面照常全部顯示、刷新控制在工具列右側。大字版開啟時按鈕亮金底黑字（大字版：開），不會整顆變黑。",
 "- 庫存未實現總損益放大置頂（金額＋報酬率），新增庫存批次收合（無庫存自動展開），買入日期預設今天、格式 yyyy-mm-dd，批次日期同格式顯示。",
 "- 版號顯示在頁尾（與規格包、匯出 HTML 頁尾一致）；刪除個股/清單/指數/自選 ETF/警示/庫存批次/查詢歷史/基本面清單/畫線後，提示列 6 秒內可按「復原」還原；空狀態一行顯示；總覽市場狀態與即時性分開標示（市場狀態：交易中幾檔／休市；即時性：即時更新／部分快照／收盤快照），更新日期放大。",
+"- 文字不重疊/不截斷/不溢出（2026-12-25 使用者回報回測日期與明細重疊後全站檢查）：策略回測交易明細改三欄（買進=日期上買價下、賣出=日期上賣價下、報酬），手機一屏放得下、不橫捲、首欄不黏，日期與價格分行不疊；全站表格黏住首欄用實底＋右側分隔陰影、目前列實底、邊框 separate 模式，橫捲時捲動文字不透出首欄；名稱/數字/說明標題/空狀態/目前個股標籤/庫存與 ETF 指標等原 ellipsis 截斷處一律改換行顯示全文，頁面不橫向溢出。",
 "- 保留：每頁刷新模式各自記住、跨頁目前個股、說明縮排預設收起、刷新原地更新保留捲動位置與展開狀態。",
 "",
 "## 第一批補充（2026-12-24 chen2007 完整報告）",
@@ -8253,6 +8644,7 @@ function buildSpecMd(){
 "- 選股合併：智慧監控原條件選股／強／弱／多因子評分四頁合併為「選股」一頁，頁首模式列四模式切換，各模式原條件、結果與說明縮排保留，功能不刪減。",
 "- 基本面合併：原營收／EPS財報／殖利率本益比／配息紀錄四子頁合併一頁，頁首分段切換，各段原清單、明細、圖表與同業比較保留。",
 "- 當沖／回測併入：當沖試算併入庫存頁（庫存／當沖試算切換），策略回測併入技術分析頁（技術圖表／策略回測切換），當沖頂層分類移除，分類由八個減為七個。",
+"- 策略回測預設期間就是近一年（最近 242 個交易日，區間前K棒只作均線暖身、不計交易，結果標示區間起訖與交易日數）：進頁自動回測目前個股（無目前個股預設 0050）；查詢欄選股點「回測這檔」或 Enter 當下即自動以近一年重跑新股，抓日K期間結果區立刻換成「回測中：代號名稱」清除上一檔舊結果、不留舊資料誤導，慢到的舊請求不得覆蓋新選股；「重新回測（近一年）」只供改短/長均線後重跑目前這檔（含剛選的新股，不得跑回進頁舊股），工具列刷新同樣重跑目前這檔。日K三來源備援 FinMind（本地存）→Yahoo→鉅亨並標示來源；資料不足明示根數與重試，不以舊結果冒充。",
 "- 模式只記本次開啟（不存檔、不同步）；新網址 hash 以第三段帶模式（如 #/fund/fund/eps、#/smart/screening/strong、#/tech/chart/backtest、#/portfolio/holdings/daytrade），舊深連結（#/fund/revenue 等、#/smart/strong、#/smart/backtest、#/daytrade/calc）自動導向新位置並切到對應模式。",
 "- 刷新模式改以合併頁為單位各自記住，舊頁的自動／手動設定一次性遷移（合併頁已有設定優先）；選股／回測自動刷新仍以原條件重跑，當沖模式刷新只重算不重抓、輸入保留。",
 "## 第三批（2026-12-24 使用者批准）",
