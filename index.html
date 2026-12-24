@@ -373,7 +373,7 @@ nav.subs button{min-height:1.95rem;padding:.22rem .2rem}
  .pagequeryhint{flex:1 1 100%}
  .hrow .btn{flex:0 1 auto}
 }
-/* ---------- 行情總覽：上方不放查詢；自選 ETF 在區內直接增刪 ---------- */
+/* ---------- 全站只留最上方共用查詢欄（總覽亦同，自選 ETF 用上方欄加入） ---------- */
 header.noquery .searchwrap,header.noquery #voiceBtn{display:none}
 /* 頂部刷新區：自動／手動切換＋3秒/5秒＋狀態字＋↻刷新並列；
    手機寬度不足時第一列查詢＋語音＋↻刷新（右手邊），第二列模式／間隔／狀態 */
@@ -975,8 +975,7 @@ details.intro>summary::after{flex:0 0 auto;width:auto;height:36px;padding:0 .8re
 }
 /* ---------- 刷新控制併入工具列（2026-12-24 使用者要求） ----------
    「自動5秒▾」＋「↻ 刷新」移到最上方工具列右側（↻ 在最右、右手好按），
-   不再跟查詢欄擠同一列、也不獨佔一列；總覽頁查詢列整列隱藏，
-   固定區少一列，其他頁查詢欄變寬。手機工具列一列：品牌＋⋯
+   不再跟查詢欄擠同一列、也不獨佔一列；全站只留最上方共用查詢欄（總覽加入自選 ETF、追蹤加股都用這一欄，不另設第二個搜尋欄；ETF／成分篩選是篩選條件、非查詢欄）。手機工具列一列：品牌＋⋯
    （大字版/深淺/規格包/匯出收進選單）＋自動5秒▾＋↻刷新，
    在頁首顯示、往下捲離開（頁籤列照常 sticky）；桌面工具列與
    分類/子頁籤一起固定，header 黏在工具列下方（--utilH 由 JS 量測）。 */
@@ -1145,7 +1144,7 @@ nav.subs button{white-space:normal;overflow:visible;text-overflow:clip;line-heig
   <span class="refreshwrap"><button type="button" id="refreshMenuBtn" class="auto" aria-haspopup="menu" aria-expanded="false" title="目前頁面刷新模式（每頁各自記住，預設行情總覽自動、其他頁手動）">自動5秒▾</button><span class="refreshmenu" id="refreshMenu" role="menu" aria-label="刷新模式選單" hidden><button type="button" role="menuitemradio" data-refresh-choice="auto3">自動3秒</button><button type="button" role="menuitemradio" data-refresh-choice="auto5">自動5秒</button><button type="button" role="menuitemradio" data-refresh-choice="manual">手動刷新</button><span class="rmnote" id="refreshMenuNote"></span></span></span>
   <button id="dockRefresh" title="立即刷新目前頁面的即時資料（工具列最右側，右手好按）">↻ 刷新</button>
 </div>
-<header class="noquery">
+<header>
   <div class="hrow">
     <div class="searchwrap">
       <span class="searchicon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span>
@@ -1200,7 +1199,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.25.10";
+const APP_VERSION="2026.12.25.12";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -3928,9 +3927,7 @@ function renderNav(){const visCats=visibleCats(),catsEl=$("#cats");
  catsEl.style.gridTemplateColumns=`repeat(${visCats.length},minmax(0,1fr))`;
  catsEl.innerHTML=visCats.map(c=>`<button data-cat="${c.id}" class="${route.cat===c.id?"on":""}" title="${c.label}" aria-label="${c.label}"><span class="catfull">${c.label}</span><span class="catshort">${c.short}</span></button>`).join("");
   const si=$("#search");if(si)si.placeholder="搜尋代號／名稱（如 2330、台積電）";
-  const hideQuery=route.cat==="market"&&route.sub==="overview"&&!detailCode&&!indexDetail;
-  document.querySelector("header")?.classList.toggle("noquery",hideQuery);
-  if(hideQuery)hideSearchSuggest()
+  document.querySelector("header")?.classList.remove("noquery"); /* 全站共用上方查詢欄，總覽不隱藏 */
   const cat=CATS.find(c=>c.id===route.cat);
   $("#subrow")?.classList.toggle("single",cat.subs.length===1);
   $("#subs").innerHTML=cat.subs.map(([id,label])=>`<button data-sub="${id}" class="${route.sub===id&&!detailCode&&!indexDetail?"on":""}">${label}</button>`).join("");
@@ -4164,7 +4161,7 @@ async function refreshAfterDataChange(){
  try{await withScrollPreserved(()=>render(true,true),"full")}
  catch(e){}
  finally{dataChangeRefreshing=false}}
-const localNotice=introHtml("HTML版說明","HTML 版：追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；在「追蹤」頁登入帳號同步（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按最上方工具列（手機在「⋯」選單內）「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按最上方工具列（手機在「⋯」選單內）「規格包／寄好友」下載或寄送。登入帳號同步可按工具列「登入」（手機在「⋯」選單內，未登入顯示「○ 登入」、已登入顯示「● 已登入」），點按直達追蹤頁帳號同步區塊（自動展開並捲到該處）。大標籤（行情／技術／籌碼／基本面／ETF／智慧／庫存）可在工具列「大標籤顯示」（手機在「⋯」選單內）勾選是否出現並移動順序（拖 ⠿ 或按 ↑／↓，可一鍵恢復預設順序），預設全顯示、至少保留一個，設定存本機並隨帳號同步；隱藏只是藏標籤，查詢或深連結仍可進入該頁。刷新模式每頁各自記住：最上方工具列右側一顆「自動5秒▾」選單按鈕（點開選自動3秒／自動5秒／手動刷新，與工具列最右側「↻ 刷新」並列、不另佔一列；總覽頁查詢列整列隱藏，固定區少一列，其他頁查詢欄變寬），預設行情總覽自動、其他頁面（追蹤／技術／籌碼／基本面／ETF／智慧監控／庫存（含當沖）／詳情）手動；切到自動該頁依選定 3秒／5秒自動刷新（切換當下立刻刷新一次），切到手動停止自動、按工具列最右側「↻ 刷新」手動更新，下次進該頁沿用上次模式。手動時進入頁面顯示最後一次刷新資料；查詢新標的／切換條件照常即時抓取。修改資料（新增／刪除個股與追蹤清單、庫存、警示、指數、匯入、設定等）完成後立即原地刷新一次（保留捲動位置與展開狀態），不等自動刷新週期，也不重複連續刷新；帳號同步收到新資料同樣即時更新畫面。工具列右側一顆「自動5秒▾／手動▾」按鈕顯示目前頁面模式，點開選自動3秒／自動5秒／手動刷新。全站共用目前個股：在任一頁點選/查詢個股（如行情點 8086）或指數/台指期後，切到技術/籌碼/基本面/ETF/智慧監控等頁直接顯示該檔資料，不需重複輸入、搜尋欄保持清空，任一頁改查新股全站同步，重新開啟記住最後一檔（存本機、不同步）。");
+const localNotice=introHtml("HTML版說明","HTML 版：追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；在「追蹤」頁登入帳號同步（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按最上方工具列（手機在「⋯」選單內）「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按最上方工具列（手機在「⋯」選單內）「規格包／寄好友」下載或寄送。登入帳號同步可按工具列「登入」（手機在「⋯」選單內，未登入顯示「○ 登入」、已登入顯示「● 已登入」），點按直達追蹤頁帳號同步區塊（自動展開並捲到該處）。大標籤（行情／技術／籌碼／基本面／ETF／智慧／庫存）可在工具列「大標籤顯示」（手機在「⋯」選單內）勾選是否出現並移動順序（拖 ⠿ 或按 ↑／↓，可一鍵恢復預設順序），預設全顯示、至少保留一個，設定存本機並隨帳號同步；隱藏只是藏標籤，查詢或深連結仍可進入該頁。刷新模式每頁各自記住：最上方工具列右側一顆「自動5秒▾」選單按鈕（點開選自動3秒／自動5秒／手動刷新，與工具列最右側「↻ 刷新」並列、不另佔一列；全站只留最上方共用查詢欄（總覽加入自選 ETF、追蹤加股都用這一欄，不另設第二個搜尋欄；ETF／成分篩選是篩選條件、非查詢欄）），預設行情總覽自動、其他頁面（追蹤／技術／籌碼／基本面／ETF／智慧監控／庫存（含當沖）／詳情）手動；切到自動該頁依選定 3秒／5秒自動刷新（切換當下立刻刷新一次），切到手動停止自動、按工具列最右側「↻ 刷新」手動更新，下次進該頁沿用上次模式。手動時進入頁面顯示最後一次刷新資料；查詢新標的／切換條件照常即時抓取。修改資料（新增／刪除個股與追蹤清單、庫存、警示、指數、匯入、設定等）完成後立即原地刷新一次（保留捲動位置與展開狀態），不等自動刷新週期，也不重複連續刷新；帳號同步收到新資料同樣即時更新畫面。工具列右側一顆「自動5秒▾／手動▾」按鈕顯示目前頁面模式，點開選自動3秒／自動5秒／手動刷新。全站共用目前個股：在任一頁點選/查詢個股（如行情點 8086）或指數/台指期後，切到技術/籌碼/基本面/ETF/智慧監控等頁直接顯示該檔資料，不需重複輸入、搜尋欄保持清空，任一頁改查新股全站同步，重新開啟記住最後一檔（存本機、不同步）。");
 function quoteCells(q){if(!q)return`<span class="dim">--</span>`;
   return`<span class="num ${cls(q.change)}"><b>${fmt(q.price)}</b> ${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>`}
 /* ---------- 總覽 ---------- */
@@ -4174,7 +4171,7 @@ let overviewCache=null,finCache={at:0,taiex:[],tpex:[]},ovSeq=0;
    一律依代號數字由小到大自動排序（逐字比：00400A＜0050＜006208＜00878＜00919，
    英文字尾如 00631L 同理、同前綴短碼在前）；排序只在總覽顯示層做，
    不動追蹤清單本身的手動拖曳順序。新增／刪除／自動刷新重繪時都重新排序。 */
-let etfWatchDraft="",etfWatchRedraw=null;
+let etfWatchRedraw=null;
 const isEtfCode=code=>{const u=uniMap.get(code);return u?String(u.industry||"").includes("ETF"):String(code).startsWith("00")};
 function compareEtfCode(a,b){const x=String(a??"").trim().toUpperCase(),y=String(b??"").trim().toUpperCase();
   const n=Math.min(x.length,y.length);
@@ -4185,11 +4182,6 @@ function etfWatchItems(){const seen=new Set(),out=[];
     if(seen.has(i.code)||!isEtfCode(i.code))continue;seen.add(i.code);
     out.push({code:i.code,name:uniMap.get(i.code)?.name||i.name||i.code})}
   return out.sort((a,b)=>compareEtfCode(a.code,b.code))}
-function etfSuggestHtml(q){if(!String(q||"").trim())return "";
-  const hits=searchUniverse(q).filter(h=>isEtfCode(h.code));
-  if(!hits.length)return `<div class="dim">找不到 ETF，請換代號或名稱（例如 0050、00919、高股息）</div>`;
-  const have=new Set(etfWatchItems().map(i=>i.code));
-  return hits.map(h=>`<div><span class="grow"><b>${esc(h.code)}</b> ${esc(h.name)}${etfRegionBadge(h.code,h.name)}</span><button class="plusbtn" data-etf-add="${esc(h.code)}" data-etf-name="${esc(h.name)}" ${have.has(h.code)?"disabled":""} aria-label="加入自選 ETF ${esc(h.code)} ${esc(h.name)}">${have.has(h.code)?"✓ 已加入":"＋"}</button></div>`).join("")}
 async function loadOverview(){
   const seq=++ovSeq;
   const start=new Date(Date.now()-12*864e5).toISOString().slice(0,10);
@@ -4302,7 +4294,7 @@ function overviewHtml(d){const etfs=(d.etfItems||etfWatchItems()).map(i=>({...i,
   const etfSectionHtml=etfRows.length?`<section class="ovsection" aria-label="個股（自選 ETF）"><div class="ovsechead"><h3>個股（自選 ETF）</h3><span class="small dim">交易中 ${etfOpen} 檔・共 ${etfRows.length} 檔，依代碼排序</span></div><div class="idxlist">${groupHtml(etfRows)}</div></section>`:"";
   /* 版面順序：指數整體區塊在最上方、緊接查詢歷史列下方；HTML版說明與
      總覽說明縮排移到頁面最下方（自選 ETF 區之後），不佔指數上方空間 */
-  const overviewNotice=introHtml("總覽說明","台股相關指數（加權、台指期日/夜盤、櫃買）固定顯示、無法移除；其餘指數（日經225、TOPIX、KOSPI、KOSDAQ 與自選國際/金融指數）都可移除、也可再新增。台股與其它指數放在同一個清單、不分類，指數列不論交易中、已收盤或未開盤都直接顯示，只有指數刪除清單（新增/移除設定）收在縮排內、預設收起不佔空間，點「展開」才顯示刪除清單。清單依狀態分群排序：交易中的全部在最上方，其次已收盤一群，未開盤一群在最後；每一群內台股相關置頂（加權→台指期日盤→夜盤→櫃買），其餘依名稱排序（英文名稱在前、中文依筆劃）；個股區自選 ETF 同分級、同級依代碼。每列標類型（指數/期貨/ETF）與狀態/資料日期。自動刷新造成狀態改變時，若正在觸碰、捲動、開選單/面板或輸入，會先不移動列，閒置後再套用並保留捲動位置；進入頁面與手動刷新立即套用。點指數進詳情（即時走勢/分鐘K/日週月K）；個股區自選 ETF 列右側紅色「−」刪除，下方「自選 ETF」區可加入（與追蹤清單同步，追蹤的手動拖曳順序不受影響）。美股與多數國際指數接東方財富即時更新；台股盤中加權／櫃買平行抓今日報價（東方財富＋MIS／Yahoo relay 備援競速），列上綠框標籤只顯示資料時間 HH:MM（已收盤／未開盤只顯示日期），較舊來源不覆蓋較新今日報價、來源失敗保留最後今日報價（標籤顯示資料時間）、只有前一日資料標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價；自選 ETF 鉅亨無價時自動以 MIS／Yahoo relay 平行補價（五檔不冒充成交價），全失敗保留最後今日補價不空白；未開盤顯示最後收盤與日期，不空白。HTML版說明與本總覽說明放在頁面最下方；指數區標題列下方的「說明」縮排預設收起，點展開看固定／可移除與分群排序規則。");
+  const overviewNotice=introHtml("總覽說明","台股相關指數（加權、台指期日/夜盤、櫃買）固定顯示、無法移除；其餘指數（日經225、TOPIX、KOSPI、KOSDAQ 與自選國際/金融指數）都可移除、也可再新增。台股與其它指數放在同一個清單、不分類，指數列不論交易中、已收盤或未開盤都直接顯示，只有指數刪除清單（新增/移除設定）收在縮排內、預設收起不佔空間，點「展開」才顯示刪除清單。清單依狀態分群排序：交易中的全部在最上方，其次已收盤一群，未開盤一群在最後；每一群內台股相關置頂（加權→台指期日盤→夜盤→櫃買），其餘依名稱排序（英文名稱在前、中文依筆劃）；個股區自選 ETF 同分級、同級依代碼。每列標類型（指數/期貨/ETF）與狀態/資料日期。自動刷新造成狀態改變時，若正在觸碰、捲動、開選單/面板或輸入，會先不移動列，閒置後再套用並保留捲動位置；進入頁面與手動刷新立即套用。點指數進詳情（即時走勢/分鐘K/日週月K）；個股區自選 ETF 列右側紅色「−」刪除，加入自選 ETF 用最上方共用查詢欄（全站同一欄，提示顯示「加入自選 ETF」，點建議的加入鈕或按 Enter；與追蹤清單同步，追蹤的手動拖曳順序不受影響），下方「自選 ETF」區只留提示鈕、不另設搜尋欄。美股與多數國際指數接東方財富即時更新；台股盤中加權／櫃買平行抓今日報價（東方財富＋MIS／Yahoo relay 備援競速），列上綠框標籤只顯示資料時間 HH:MM（已收盤／未開盤只顯示日期），較舊來源不覆蓋較新今日報價、來源失敗保留最後今日報價（標籤顯示資料時間）、只有前一日資料標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價；自選 ETF 鉅亨無價時自動以 MIS／Yahoo relay 平行補價（五檔不冒充成交價），全失敗保留最後今日補價不空白；未開盤顯示最後收盤與日期，不空白。HTML版說明與本總覽說明放在頁面最下方；指數區標題列下方的「說明」縮排預設收起，點展開看固定／可移除與分群排序規則。");
   return `<div id="ovIdxList">${idxSectionHtml}</div>
    <details class="intro ovintl" id="ovIntlBox"><summary><span class="introtitle" id="ovIntlTitle">指數刪除清單（可新增／移除）・共 ${store.intl.length} 檔</span></summary>
    <div class="ovintlbody"><div class="intlsettings"><h3>可新增／移除的指數</h3>${introHtml("說明","① 在下方選單選指數　② 按選單右邊「＋ 新增」，就會加入上方指數清單（與台股相關同一清單、依狀態分群）；已加入的點 ✕ 移除（日經225、TOPIX、KOSPI、KOSDAQ 也可移除、再加回；台股相關固定顯示、不在此清單）")}<div class="intladdrow">
@@ -4311,44 +4303,37 @@ function overviewHtml(d){const etfs=(d.etfItems||etfWatchItems()).map(i=>({...i,
      <div class="intlchips" id="intlChips"><span class="chiplabel">${store.intl.length?"已加入（點 ✕ 移除）：":"尚未加入任何可增減指數"}</span>${store.intl.map(n=>`<button class="btn sm" data-intl-del="${esc(n)}" title="${esc(n)}">${esc(idxShortName(n))} ✕</button>`).join("")}</div>
      <details class="intro"><summary><span class="introtitle">指數來源說明</span></summary><div class="introbody">美股（含費城半導體）與多數國際指數來源東方財富，即時更新；VIX恐慌指數東方財富無代碼，改 CNBC 直抓；羅素2000、KOSDAQ、NIFTY、OMX 改試 Yahoo。清單另有「金融／銀行指數」分組（歐洲銀行 STXE 600 BANKS PR.EUR、歐元區銀行、歐洲金融服務、英國 FTSE 350 銀行、美國 KBW／道瓊銀行／道瓊金融／S&amp;P 500 金融、恆生金融、中證銀行、NIFTY 銀行／金融、澳洲金融），金融指數多接 Yahoo、中證銀行接東方財富；選好按選單右邊「＋ 新增」即顯示在上方指數清單，與台股相關同一清單，依交易中→已收盤→未開盤分群（各群台股相關置頂、其餘依名稱排序）；指數列直接顯示在總覽，只有指數刪除清單（本設定）收在縮排內、預設收起。任一來源被擋下或未開盤時，顯示最後收盤指數與收盤日期（本機快取或內嵌快照），不空白、不編造即時數字。</div></details></div></div></details>
    <div id="ovEtfList">${etfSectionHtml}</div>
-   <div id="ovEtf" class="funcblock"><div class="etfwatchhead blockhead"><h3>自選 ETF（${etfs.length} 檔）</h3></div>${introHtml("說明","顯示在上方「個股（自選 ETF）」區，與上方指數清單分開、不混合（區內依交易中→已收盤→未開盤分群、同群依代碼）；在這裡加入、列上紅色「−」刪除，與「追蹤」清單同步。")}
-   <div class="etfaddrow"><div class="etfaddwrap">
-     <input type="text" id="etfWatchInput" value="${esc(etfWatchDraft)}" placeholder="加入 ETF：代號或名稱（如 0050、00919、高股息）" autocomplete="off" aria-label="加入自選 ETF（代號或名稱）">
-     <div id="etfSuggest" class="etfsuggest" hidden></div></div>
-     <button class="plusbtn" id="etfWatchAdd">＋ 加入</button></div>
-   ${etfs.length?"":`<div class="card dim emptystate">自選 ETF 目前是空的，在上方輸入代號加入。</div>`}</div>
+   <div id="ovEtf" class="funcblock"><div class="etfwatchhead blockhead"><h3>自選 ETF（${etfs.length} 檔）</h3><button type="button" class="btn sm" id="etfWatchAdd">＋加入自選 ETF</button><span class="small dim">用最上方共用查詢欄加入（全站同一欄）</span></div>${introHtml("說明","顯示在上方「個股（自選 ETF）」區，與上方指數清單分開、不混合（區內依交易中→已收盤→未開盤分群、同群依代碼）；加入用最上方共用查詢欄（提示顯示「加入自選 ETF」，點建議加入鈕或按 Enter），列上紅色「−」刪除，與「追蹤」清單同步；本區不另設搜尋欄。")}
+   ${etfs.length?"":`<div class="card dim emptystate">自選 ETF 目前是空的，用最上方共用查詢欄加入。</div>`}</div>
    ${localNotice}
    ${overviewNotice}`}
 
-function showEtfSuggest(){const inp=$("#etfWatchInput"),box=$("#etfSuggest");if(!inp||!box)return;
-  const html=etfSuggestHtml(inp.value);box.innerHTML=html;
-  if(html)showEtfSuggestLayer(box);else hideEtfSuggest();
-  box.onmousedown=e=>e.preventDefault();
-  box.querySelectorAll("[data-etf-add]").forEach(b=>b.onclick=()=>{hideEtfSuggest();addEtfWatch({code:b.dataset.etfAdd,name:b.dataset.etfName})})}
+/* 加入自選 ETF 只用最上方共用查詢欄（全站同一欄），總覽不再另設就地加入欄；
+   建議列「加入自選 ETF」或 Enter 加入，非 ETF 提示改用詳情查詢 */
 async function addEtfWatch(hit){
-  if(!hit||!isEtfCode(hit.code)){toast("這不是 ETF，請輸入 ETF 代號或名稱（例如 0050、00919）");return}
+  if(!hit||!isEtfCode(hit.code)){toast("這不是 ETF，請在最上方查詢欄輸入 ETF 代號或名稱（例如 0050、00919）");return}
   if(etfWatchItems().some(i=>i.code===hit.code)){toast(`${hit.code} ${hit.name} 已在自選 ETF`);return}
   store.tracking=mergeFavoritesIntoTracking(store.tracking,store.favorites);store.favorites=[];
   if(trackListFull(store.tracking[0])){toastTrackFull(store.tracking[0]);return}
   recordFundHistory(hit);
-  store.tracking[0].items.push({code:hit.code,name:hit.name});save();etfWatchDraft="";
+  store.tracking[0].items.push({code:hit.code,name:hit.name});save();
+  const si=$("#search");if(si)si.value="";
   toast(`已加入自選 ETF ${hit.code} ${hit.name}（追蹤清單同步）`);
   refreshTrackButtons();try{drawHistoryBar()}catch(e){}
   armRefreshTimer(); /* 修改刷新後重設計時，不緊接著再自動刷新一次 */
   if(etfWatchRedraw)await etfWatchRedraw()}
-function submitEtfWatch(){const inp=$("#etfWatchInput"),q=(inp?inp.value:etfWatchDraft).trim();
-  if(!q){toast("請輸入 ETF 代號或名稱（例如 0050、00919）");inp?.focus();return}
-  const hit=parseSharedQuery(q);
-  if(!hit||!isEtfCode(hit.code)){toast(`「${q}」不是 ETF，請輸入 ETF 代號或名稱（例如 0050、00919）`);inp?.focus();return}
-  hideEtfSuggest();addEtfWatch(hit)}
-function bindEtfWatch(draw){etfWatchRedraw=()=>draw(true);const inp=$("#etfWatchInput");if(!inp)return;
-  inp.addEventListener("input",()=>{etfWatchDraft=inp.value;showEtfSuggest()});
-  inp.addEventListener("focus",showEtfSuggest);
-  inp.addEventListener("blur",()=>setTimeout(hideEtfSuggest,180));
-  inp.addEventListener("keydown",e=>{if(e.key!=="Enter")return;e.preventDefault();submitEtfWatch()});
-  $("#etfWatchAdd").onclick=submitEtfWatch;
-  /* 刪除鈕在上方個股區，由 viewOverview 的清單委派處理 */}
-async function viewOverview(){$("#view").innerHTML=`<div class="card">總覽載入中…（東方財富國際指數＋鉅亨台指期＋FinMind 平行抓取）</div>`+localNotice;
+function bindEtfWatch(draw){etfWatchRedraw=()=>draw(true);
+  const b=$("#etfWatchAdd");if(b)b.onclick=()=>{const inp=$("#search");
+    if(inp){inp.scrollIntoView({block:"center"});inp.focus()}}}
+async function viewOverview(){
+  /* 總覽也用最上方共用查詢欄：建議列加入自選 ETF，Enter 加入 ETF／非 ETF 進詳情 */
+  setPageQuery({placeholder:"加入自選 ETF：0050、00919、高股息（查個股點建議「詳情」）",pickLabel:"加入自選 ETF",
+    onEnter:()=>{const hit=parseSharedQuery($("#search").value);
+      if(!hit){toast("找不到，請在最上方查詢欄輸入代號或名稱");$("#search").focus();return}
+      if(isEtfCode(hit.code))addEtfWatch(hit);
+      else{$("#search").value="";openDetail(hit.code)}},
+    onPick:addEtfWatch});
+  $("#view").innerHTML=`<div class="card">總覽載入中…（東方財富國際指數＋鉅亨台指期＋FinMind 平行抓取）</div>`+localNotice;
   /* 刷新只局部更新：設定卡（select/面板/輸入）不碰，避免自動刷新關閉選單。
      報價列順序若因狀態改變：進入頁面/手動刷新/增刪立即套用；自動刷新且
      使用者操作中（觸碰/捲動/選單面板/輸入焦點）先原地更新價格不移動列，
@@ -4436,19 +4421,12 @@ async function viewOverview(){$("#view").innerHTML=`<div class="card">總覽載�
       else if(forceEtf||immediateRefresh||!userBusy()){pendingParts=null;applyListHtml(parts)}
       else{patchListInPlace(parts.idx+parts.etf);pendingParts=parts;schedulePending()}
       syncIntlChips();
-      const etfInp=$("#etfWatchInput");
-      const etfFocused=!!etfInp&&document.activeElement===etfInp;
-      if(forceEtf||!etfFocused){
-        const selRange=etfFocused?[etfInp.selectionStart,etfInp.selectionEnd]:null;
-        etfBox.innerHTML=frag.querySelector("#ovEtf").innerHTML;
-        bindEtfWatch(draw);
-        if(etfFocused){const inp=$("#etfWatchInput");
-          if(inp){inp.focus();try{inp.setSelectionRange(selRange[0],selRange[1])}catch(e){}showEtfSuggest()}}}
+      const etfIntroOpen=!!etfBox.querySelector("details.intro")?.open;
+      etfBox.innerHTML=frag.querySelector("#ovEtf").innerHTML;
+      if(etfIntroOpen){const dd=etfBox.querySelector("details.intro");if(dd)dd.open=true}
+      bindEtfWatch(draw);
       return}
     const openIntros=$$("#view details.intro[open] summary").map(x=>x.textContent);
-    const prevEtf=document.querySelector("#etfWatchInput");
-    const etfFocused=!!prevEtf&&document.activeElement===prevEtf;
-    const etfSel=etfFocused?[prevEtf.selectionStart,prevEtf.selectionEnd]:null;
     const prevIntl=$("#intlSel")?.value;
     const intlWasOpen=!!$("#ovIntlBox")?.open;
     $("#view").innerHTML=overviewHtml(d);
@@ -4456,9 +4434,7 @@ async function viewOverview(){$("#view").innerHTML=`<div class="card">總覽載�
     if(intlWasOpen&&$("#ovIntlBox"))$("#ovIntlBox").open=true;
     if(prevIntl&&$("#intlSel"))$("#intlSel").value=prevIntl;
     bindIntl();bindListDel();
-    bindEtfWatch(draw);
-    if(etfFocused){const inp=$("#etfWatchInput");
-      if(inp){inp.focus();try{inp.setSelectionRange(etfSel[0],etfSel[1])}catch(e){}showEtfSuggest()}}};
+    bindEtfWatch(draw)};
   await draw(true);setAutoRefresh(()=>draw())}
 
 /* ---------- 追蹤清單拖曳排序（原自選股已併入追蹤第一份清單「自選股」） ---------- */
@@ -4502,7 +4478,11 @@ async function viewTracking(){const seq=++trackViewSeq;
     toast(`已加入追蹤「${list.name}」：${hit.code} ${hit.name}`);
     const si=$("#search");if(si)si.value="";
     route={cat:"market",sub:"tracking"};detailCode=null;indexDetail=null;refreshAfterDataChange()};
-  setPageQuery({placeholder:"加入追蹤：2330、台積電、AAPL、005930.KS",pickLabel:"加入追蹤",
+  /* 加股只用最上方共用查詢欄（全站同一欄），不再另設就地加股欄；
+     提示顯示目前清單名稱，切換／改名清單時同步更新 */
+  const syncTrackPlaceholder=()=>{const si=$("#search");
+    if(si)si.placeholder=`加入追蹤「${store.tracking[trackListIdx]?.name||""}」：2330、台積電、AAPL`};
+  setPageQuery({placeholder:`加入追蹤「${store.tracking[trackListIdx]?.name||""}」：2330、台積電、AAPL`,pickLabel:"加入追蹤",
     onEnter:()=>addToTrack(parseSharedQuery($("#search").value)),onPick:addToTrack});
   const allCodes=[...new Set(store.tracking.flatMap(l=>l.items.map(i=>i.code)))];
   const quotes=await cnyesQuotes(allCodes);
@@ -4523,14 +4503,13 @@ async function viewTracking(){const seq=++trackViewSeq;
     </div>
     ${n>1?`<div class="trackdots" role="group" aria-label="切換追蹤清單">${store.tracking.map((l,i)=>`<button type="button" class="trackdot${i===li?" on":""}" data-track-dot="${i}" aria-label="切到第 ${i+1} 份清單「${esc(l.name)}」" title="${esc(l.name)}"${i===li?' aria-current="true"':""}></button>`).join("")}</div>`:""}
     ${curTrackStripHtml(list)}
-    <div class="trackaddrow"><div class="trackaddwrap"><input type="text" id="trackAddInput" placeholder="就地加入「${esc(list.name)}」：2330、台積電、AAPL" autocomplete="off" aria-label="就地加入個股到目前清單"><div id="trackAddSuggest" class="trackaddsuggest" hidden></div></div><button type="button" class="btn primary" id="trackAddBtn">＋加入</button></div>
     ${list.items.length?`<div class="favgrid" data-track-grid="${li}">${list.items.map(it=>{const q=quotes.get(it.code);return`<div class="favcard${currentHit()&&currentHit().code===it.code?" is-current":""}" data-code="${esc(it.code)}" data-row-detail="${esc(it.code)}" title="點整列看詳情">
        <button class="handle" data-handle="${esc(it.code)}" aria-label="拖曳排序">⠿</button>
        <div class="mid">${nameBtn(it.code,it.name,trackSignal(it.code,quotes.get(it.code)))}</div>
        <div class="qzone"><div class="px num ${cls(q?.change)}" data-qprice="${esc(it.code)}">${fmt(q?.price)}</div><div class="small num ${cls(q?.change)}" data-qchg="${esc(it.code)}">${signed(q?.change)} (${signed(q?.changePct)}%)</div><div class="tiny dim num qmeta" data-qmeta="${esc(it.code)}">${isForeignCode(it.code)?esc(normalizeForeignCode(it.code).country)+"個股｜載入中":`量 ${fmtInt(q?.volume)} 張`}</div></div>
        <div style="display:flex;flex-direction:column;gap:.25rem">
        <button class="btn sm" data-remove-track="${li}:${esc(it.code)}">移除</button></div></div>`}).join("")}</div>`
-       :`<div class="card dim emptystate">此清單是空的，用上方欄位就地加入個股。</div>`}
+       :`<div class="card dim emptystate">此清單是空的，用最上方共用查詢欄加入個股。</div>`}
     ${introHtml("多空判定註記","名字後（<span class='name-sig sig-long'>多</span>）＝短均線 MA5 在長均線 MA20 上方，看多、規則持有；名字後（<span class='name-sig sig-short'>空</span>）＝MA5 在 MA20 下方，短均線在長均線下方，看空、規則說不持有。方形底色只上「多／空」單字（多＝紅底白字、空＝綠底白字），個股名字與（）括號不上色；兩線相等、日K不足 20 根、日K太舊或抓取中、國外個股不標示。盤中以現價估算，收盤後以實際收盤為準；完整規則見頁面最下方「追蹤說明」。")}</section>`};
   $("#view").innerHTML=`<h2>追蹤</h2>
    ${pagerHtml(0)}
@@ -4544,7 +4523,7 @@ async function viewTracking(){const seq=++trackViewSeq;
      <textarea id="expText" rows="4" style="width:100%" placeholder="匯出代碼會出現在這裡；匯入時把代碼貼到這裡"></textarea>
      <div class="formrow"><button class="btn" id="impMerge">匯入（合併）</button><button class="btn" id="impOverwrite">匯入（覆蓋）</button></div></div></section>
    </details>
-   ${introHtml("追蹤說明","原自選股已併入第一份清單（預設名「自選股」、可改名不可刪除），全站「加入追蹤」都加入目前顯示的清單、不跳頁。多份清單一次顯示一份，在清單區左右撥動切換（頂部顯示目前清單名稱與第幾份／共幾份，也可按 ‹ › 或小圓點），加股加入目前顯示的清單。重新命名：按目前清單名稱旁「✎ 改名」，彈窗預填現名，改好按「儲存」（或 Enter）；名稱空白時「儲存」無效，第一份也可改名，改名後帳號同步與匯出代碼都帶新名稱。新增清單必須輸入名稱，名稱欄空白時「新增清單」按鍵無效、不自動命名。點任一檔整列即可進入詳情（國外個股點整列進基本面）並設為全站目前個股，切到技術/籌碼/基本面等頁直接顯示該檔、不需重複輸入；目前個股在此清單以金框標示，不在此清單時清單上方有「加入此清單」鈕。拖左側 ⠿ 排序。本頁刷新模式預設手動（工具列右側「自動5秒▾」選單、每頁各自記住）：手動時進入顯示最後一次刷新資料、按工具列右側「刷新」更新、不會打斷匯出／匯入輸入；切到自動後依選定 3秒／5秒只更新報價欄位（拖曳排序中該輪跳過），下次進本頁沿用。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。追蹤說明放在頁面最下方。新增／刪除個股、新增／刪除／改名清單、拖曳排序、匯入完成後立即原地刷新一次（保留捲動位置），不等自動刷新，也不重複連續刷新。單份清單上限 100 檔（標題顯示 x/100，清單份數無上限），滿額加股會提示先移除；匯入合併或舊自選股併入溢出的個股自動放到「名稱（續）」清單不遺失。各列成交量（單量）顯示在右邊價格／漲跌下方，列高縮小、一屏看更多檔。多空判定註記在追蹤清單下方縮排，只留標題列「多空判定註記 ▸ 展開」、規則全文預設收起、點按展開，完整規則也寫在本說明內：多空判定標在個股名字後面（名字本身不上色、（）括號不上色、不另設判定欄）：規則同「智慧監控・策略回測」預設，短均線 MA5 對長均線 MA20——MA5 在 MA20 上方看多，名字後加「（多）」、只有「多」字紅底白字方形（規則持有）；MA5 在 MA20 下方看空，名字後加「（空）」、只有「空」字綠底白字方形（短均線在長均線下方，規則說不持有）；兩線相等、日K不足 20 根、日K太舊（逾 16 天）或抓取中不加標示，國外個股不標示。盤中以現價代入今日收盤估算，收盤後以實際收盤為準；日K由 FinMind 直抓近 50 天計算並快取在本裝置（開啟追蹤頁或切換清單時自動補抓目前清單缺漏的檔，每檔約 6 小時更新一次，已查過的檔先用本地日K歷史），抓不到先不加標示、稍後自動再試。把滑鼠停在名字上（手機長按）可看該檔 MA5／MA20 數值與日K最後日期。僅供整理資訊，不構成投資建議。新增清單、帳號同步登入與匯出／匯入代碼收在清單下方「清單管理」縮排，預設收起、點展開使用；匯出代碼含追蹤清單（各清單目前名稱）、自選國際指數與設定，預設不含庫存，勾選才包含，含庫存代碼等於公開持股請想清楚；舊版代碼的自選股匯入時自動併入第一份清單並去重。加股可用清單上方就地加入欄（不捲到頁首）或最上方查詢欄，都加入目前顯示清單。刪除個股／清單後 6 秒內可按提示「復原」。")}`;
+   ${introHtml("追蹤說明","原自選股已併入第一份清單（預設名「自選股」、可改名不可刪除），全站「加入追蹤」都加入目前顯示的清單、不跳頁。多份清單一次顯示一份，在清單區左右撥動切換（頂部顯示目前清單名稱與第幾份／共幾份，也可按 ‹ › 或小圓點），加股加入目前顯示的清單。重新命名：按目前清單名稱旁「✎ 改名」，彈窗預填現名，改好按「儲存」（或 Enter）；名稱空白時「儲存」無效，第一份也可改名，改名後帳號同步與匯出代碼都帶新名稱。新增清單必須輸入名稱，名稱欄空白時「新增清單」按鍵無效、不自動命名。點任一檔整列即可進入詳情（國外個股點整列進基本面）並設為全站目前個股，切到技術/籌碼/基本面等頁直接顯示該檔、不需重複輸入；目前個股在此清單以金框標示，不在此清單時清單上方有「加入此清單」鈕。拖左側 ⠿ 排序。本頁刷新模式預設手動（工具列右側「自動5秒▾」選單、每頁各自記住）：手動時進入顯示最後一次刷新資料、按工具列右側「刷新」更新、不會打斷匯出／匯入輸入；切到自動後依選定 3秒／5秒只更新報價欄位（拖曳排序中該輪跳過），下次進本頁沿用。國外個股（AAPL、005930.KS、7203.T 等）可搜尋加入追蹤，現價接 Yahoo 經 relay（失效切 Nasdaq／Stooq），基本面頁可查季營收／財報／估值／配息。追蹤說明放在頁面最下方。新增／刪除個股、新增／刪除／改名清單、拖曳排序、匯入完成後立即原地刷新一次（保留捲動位置），不等自動刷新，也不重複連續刷新。單份清單上限 100 檔（標題顯示 x/100，清單份數無上限），滿額加股會提示先移除；匯入合併或舊自選股併入溢出的個股自動放到「名稱（續）」清單不遺失。各列成交量（單量）顯示在右邊價格／漲跌下方，列高縮小、一屏看更多檔。多空判定註記在追蹤清單下方縮排，只留標題列「多空判定註記 ▸ 展開」、規則全文預設收起、點按展開，完整規則也寫在本說明內：多空判定標在個股名字後面（名字本身不上色、（）括號不上色、不另設判定欄）：規則同「智慧監控・策略回測」預設，短均線 MA5 對長均線 MA20——MA5 在 MA20 上方看多，名字後加「（多）」、只有「多」字紅底白字方形（規則持有）；MA5 在 MA20 下方看空，名字後加「（空）」、只有「空」字綠底白字方形（短均線在長均線下方，規則說不持有）；兩線相等、日K不足 20 根、日K太舊（逾 16 天）或抓取中不加標示，國外個股不標示。盤中以現價代入今日收盤估算，收盤後以實際收盤為準；日K由 FinMind 直抓近 50 天計算並快取在本裝置（開啟追蹤頁或切換清單時自動補抓目前清單缺漏的檔，每檔約 6 小時更新一次，已查過的檔先用本地日K歷史），抓不到先不加標示、稍後自動再試。把滑鼠停在名字上（手機長按）可看該檔 MA5／MA20 數值與日K最後日期。僅供整理資訊，不構成投資建議。新增清單、帳號同步登入與匯出／匯入代碼收在清單下方「清單管理」縮排，預設收起、點展開使用；匯出代碼含追蹤清單（各清單目前名稱）、自選國際指數與設定，預設不含庫存，勾選才包含，含庫存代碼等於公開持股請想清楚；舊版代碼的自選股匯入時自動併入第一份清單並去重。加股只用最上方共用查詢欄（全站同一欄，提示會顯示目前清單名稱），加入目前顯示清單，不另設第二個搜尋欄。刪除個股／清單後 6 秒內可按提示「復原」。")}`;
   wireSyncBox();
   /* 新增清單必須輸入名稱：空白（trim 後空）按鍵 disabled 無效，不自動命名清單1/清單2 */
   const newName=$("#newListName"),addListBtn=$("#addList");
@@ -4558,7 +4537,7 @@ async function viewTracking(){const seq=++trackViewSeq;
     if(n)n.textContent=store.tracking.length>1?`（目前顯示「${store.tracking[trackTarget]?.name||""}」，加股加入這份；左右撥動清單切換）`:""};
   const showList=(idx,dir)=>{const n=store.tracking.length;
     const next=Math.min(Math.max(idx,0),n-1);if(next===trackListIdx)return;
-    trackListIdx=trackTarget=next;
+    trackListIdx=trackTarget=next;syncTrackPlaceholder();
     const old=$("#trackPager");if(!old)return;
     const sigOpen=!!old.querySelector("details.intro")?.open; /* 多空註記展開中，切清單不收起 */
     old.outerHTML=pagerHtml(dir||(next>idx?1:-1));
@@ -4576,7 +4555,7 @@ async function viewTracking(){const seq=++trackViewSeq;
      const list=store.tracking[li];if(!list)return;
      const name=await modalRenameList(list.name);
      if(name==null||name===list.name)return;
-     list.name=name;save(); /* save 觸發帳號同步上傳；匯出代碼直接帶 store.tracking 新名 */
+     list.name=name;save();syncTrackPlaceholder(); /* save 觸發帳號同步上傳；匯出代碼直接帶 store.tracking 新名 */
      const old=$("#trackPager");if(old){const sigOpen=!!old.querySelector("details.intro")?.open;old.outerHTML=pagerHtml(0);if(sigOpen){const dd=$("#trackPager details.intro");if(dd)dd.open=true}wirePager();noteTarget();fillForeignQuotes()}
      toast(`清單已重新命名為「${name}」`)});
    $$("[data-del-list]").forEach(b=>b.onclick=async()=>{const li=+b.dataset.delList;
@@ -4589,26 +4568,7 @@ async function viewTracking(){const seq=++trackViewSeq;
          store.tracking.splice(Math.min(li,store.tracking.length),0,gone);
          trackListIdx=li;save();refreshAfterDataChange()})}});
    $$("[data-add-to]").forEach(b=>b.onclick=()=>{trackTarget=+b.dataset.addTo;noteTarget();
-     const inp=$("#trackAddInput");if(inp)inp.focus({preventScroll:true})});
-   /* 就地加股：清單上方欄位搜尋加入目前清單，不捲到頁首、不跳頁 */
-   const taInp=$("#trackAddInput"),taBox=$("#trackAddSuggest"),taBtn=$("#trackAddBtn");
-   if(taInp&&taBox&&taBtn){
-     const doAdd=hit=>{taBox.hidden=true;
-       if(!hit){toast("找不到，請輸入代號或名稱");taInp.focus({preventScroll:true});return}
-       trackTarget=trackListIdx;addToTrack(hit)};
-     const showTa=()=>{const hits=searchUniverse(taInp.value);
-       if(!hits.length){taBox.hidden=true;return}
-       taBox.innerHTML=hits.map(h=>`<button type="button" data-ta-pick="${esc(h.code)}" data-ta-name="${esc(h.name)}"><b>${esc(h.code)}</b><span>${esc(h.name)}</span><span class="tiny dim">${esc(h.industry||"")}</span><span style="margin-left:auto" class="small dim">加入</span></button>`).join("");
-       taBox.hidden=false;
-       taBox.querySelectorAll("[data-ta-pick]").forEach(b=>b.onclick=()=>doAdd({code:b.dataset.taPick,name:b.dataset.taName}))};
-     taInp.addEventListener("input",showTa);
-     taInp.addEventListener("focus",showTa);
-     taInp.addEventListener("blur",()=>setTimeout(()=>{taBox.hidden=true},180));
-     taInp.addEventListener("keydown",e=>{
-       if(e.key==="Escape"){taBox.hidden=true;return}
-       if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();
-       doAdd(parseSharedQuery(taInp.value))});
-     taBtn.onclick=()=>doAdd(parseSharedQuery(taInp.value))}
+     syncTrackPlaceholder();const inp=$("#search");if(inp)inp.focus()});
    $$("[data-remove-track]").forEach(b=>b.onclick=()=>{const[li,code]=b.dataset.removeTrack.split(":");
      const list=store.tracking[+li],at=list.items.findIndex(i=>i.code===code),gone=list.items[at];
      list.items=list.items.filter(i=>i.code!==code);save();refreshAfterDataChange();
@@ -7207,7 +7167,7 @@ async function viewEtfList(){
    <section class="funcblock etftools" id="etfTools">
     <h3>篩選條件</h3>
     <div class="formrow">
-     <input type="text" id="etfFilter" value="${esc(etfUi.kw)}" placeholder="搜尋代號或名稱（如 00919、高股息、半導體）" autocomplete="off" aria-label="搜尋 ETF 代號或名稱">
+     <input type="text" id="etfFilter" value="${esc(etfUi.kw)}" placeholder="篩選關鍵字：代號或名稱（如 00919、高股息）" autocomplete="off" aria-label="篩選 ETF 關鍵字（代號或名稱）">
      <select id="etfKind" aria-label="ETF 類型"><option value="">全部類型</option>
       ${["股票型","債券型","主動式","槓桿/反向","商品/匯率"].map(k=>`<option ${etfUi.kind===k?"selected":""}>${k}</option>`).join("")}</select>
      <select id="etfFreq" aria-label="配息頻率"><option value="">全部配息頻率</option>
@@ -7233,14 +7193,13 @@ async function viewEtfList(){
     </div>
    </section>`;
   const etfReverseHtml=`<h2>成分股反查</h2>
-   ${introHtml("成分股反查說明","輸入股票代號或名稱（台股與國外成分皆可），列出持有該成分股的 ETF 並依成分佔比排序，依內嵌成分股快照、涵蓋範圍見結果下方；目前個股是一般個股/國外成分股時進頁自動反查，不需重複輸入。反查選擇記住，「清除反查」只清反查、「篩選排序」分頁的「清除篩選」一併清除。實際以投信公告為準。")}
+   ${introHtml("成分股反查說明","用最上方共用查詢欄輸入股票代號或名稱（台股與國外成分皆可，提示顯示「成分股反查」，點建議的「反查」），列出持有該成分股的 ETF 並依成分佔比排序，依內嵌成分股快照、涵蓋範圍見結果下方；目前個股是一般個股/國外成分股時進頁自動反查，不需重複輸入。反查選擇記住，「清除反查」只清反查、「篩選排序」分頁的「清除篩選」一併清除。實際以投信公告為準。")}
    ${etfStrip()}
    <section class="funcblock etftools">
     <div class="etfrev" id="etfRev">
      <h3>哪些 ETF 持有這檔股票？</h3>
      <div class="formrow">
-      <div class="revwrap"><input type="text" id="etfRevInput" placeholder="輸入股票代號或名稱（如 2330、台積電、AAPL）" autocomplete="off" aria-label="成分股反查：輸入股票代號或名稱">
-       <div id="revSuggest" class="revsuggest" hidden></div></div>
+      <span class="small dim">用最上方共用查詢欄輸入代號或名稱反查（全站同一欄）</span>
       <button class="btn" id="etfRevDir" title="切換佔比排序方向">${etfUi.revDir===1?"佔比 ↑ 小→大":"佔比 ↓ 大→小"}</button>
       <button class="btn" id="etfRevClear">清除反查</button>
      </div>
@@ -7409,7 +7368,7 @@ async function viewEtfList(){
     const fh2=ent.market!=="TW"?foreignHit(ent.code,ent.market,ent.name):null;
     recordFundHistory(fh2||{code:ent.code,name:revNameOf(ent)});
     const cs=$("#curStrip");if(cs)cs.outerHTML=etfStrip();
-    const inp=$("#etfRevInput");if(inp){inp.value=ent.code+" "+revNameOf(ent);inp.blur()}
+    const si=$("#search");if(si){si.value="";si.blur()}hideSearchSuggest();
     drawRev();const box=$("#etfRevBody");
     if(box)box.scrollIntoView({behavior:"smooth",block:"start"})};
   const revMatches=q=>{q=String(q||"").trim().toLowerCase();if(!q)return[];
@@ -7423,26 +7382,6 @@ async function viewEtfList(){
       out.push({ent,score})}
     return out.sort((a,b)=>a.score-b.score||b.ent.etfs.length-a.ent.etfs.length)
       .slice(0,8).map(x=>x.ent)};
-  /* 欄位在篩選卡底部，往下開會掉到畫面外／被鍵盤蓋住：下方空間不足改往上開，
-     高度依可視範圍（visualViewport 扣除鍵盤）夾住，保證選單看得到、點得到 */
-  const placeRevSuggest=(inp,box)=>{const vv=window.visualViewport;
-    const vh=vv?vv.height:window.innerHeight,r=inp.getBoundingClientRect();
-    const below=vh-r.bottom,above=r.top,up=below<260&&above>below;
-    box.classList.toggle("up",up);
-    box.style.maxHeight=Math.max(150,Math.min(vh*0.55,(up?above:below)-12))+"px"};
-  const showRevSuggest=()=>{const inp=$("#etfRevInput"),box=$("#revSuggest");
-    if(!inp||!box)return;const hits=revMatches(inp.value);
-    if(!hits.length){const t=inp.value.trim();
-      box.innerHTML=t?`<button type="button" disabled><span class="grow">快照中找不到「${esc(t)}」</span></button>`:"";
-      if(t){placeRevSuggest(inp,box);showRevSuggestLayer(box)}else hideRevSuggest();return}
-    box.innerHTML=hits.map(ent=>{const ctry=holdingCountry({code:ent.code,name:ent.name,market:ent.market});
-      return`<button type="button" data-rev-pick="${esc(ent.key)}"><span class="grow"><b>${esc(ent.code)}</b> ${esc(revNameOf(ent))}${ctry?` <span class="ctrybadge">${esc(ctry)}</span>`:""}</span><span class="small dim">${ent.etfs.length} 檔 ETF 持有</span></button>`}).join("");
-    placeRevSuggest(inp,box);
-    showRevSuggestLayer(box);
-    box.querySelectorAll("[data-rev-pick]").forEach(b=>{
-      const pick=()=>{const ent=revIndex().byKey.get(b.dataset.revPick);if(ent)pickRev(ent)};
-      /* pointerdown 先選，避免 blur 計時先把選單收掉、慢點選不到 */
-      b.onpointerdown=e=>{e.preventDefault();pick()};b.onclick=pick})};
   const syncChips=()=>{$$("#etfCtryChips [data-etf-ctry]").forEach(b=>{
       const on=etfUi.countries.has(b.dataset.etfCtry);
       b.classList.toggle("on",on);b.setAttribute("aria-pressed",on)});
@@ -7469,30 +7408,27 @@ async function viewEtfList(){
   $$("#etfCtryChips [data-etf-ctry]").forEach(b=>b.onclick=()=>toggleCountry(b.dataset.etfCtry));
   const allBtn=$("#etfCtryChips [data-etf-all]");
   if(allBtn)allBtn.onclick=()=>{etfUi.countries.clear();etfUi.limit=etfPageSize();saveEtfUi();syncChips();draw()};
-  const revInp=$("#etfRevInput");
-  if(revInp){const cur=etfUi.rev?revIndex().byKey.get(etfUi.rev):null;
-    if(cur)revInp.value=cur.code+" "+revNameOf(cur);
-    /* 中文輸入法組字中不跳選單（注音／拼音未上字），組字完成立刻以中文比對跳選單 */
-    let revComposing=false;
-    revInp.addEventListener("compositionstart",()=>{revComposing=true});
-    revInp.addEventListener("compositionend",()=>{revComposing=false;showRevSuggest()});
-    revInp.oninput=()=>{if(!revComposing)showRevSuggest()};
-    revInp.onfocus=()=>{revInp.select();
-      if(revInp.value.trim()&&document.activeElement===revInp)showRevSuggest()};
-    revInp.onkeydown=e=>{if(e.key!=="Enter")return;e.preventDefault();
-      const hits=revMatches(revInp.value);
-      const exact=hits.find(h=>h.code.toLowerCase()===revInp.value.trim().toLowerCase());
-      if(exact||hits.length===1)pickRev(exact||hits[0]);else showRevSuggest()};
-    revInp.addEventListener("blur",()=>setTimeout(hideRevSuggest,180))}
+  /* 反查只用最上方共用查詢欄：建議來源改搜成分股快照（國外成分也找得到），
+     不再另設頁內反查輸入欄 */
+  if(etfTab==="reverse")setPageQuery({placeholder:"成分股反查：2330、台積電、AAPL",pickLabel:"反查",
+    suggest:q=>revMatches(q).map(ent=>({code:ent.code,name:revNameOf(ent),key:ent.key})),
+    onPick:hit=>{const ent=hit.key?revIndex().byKey.get(hit.key)
+      :[...revIndex().byKey.values()].find(e=>e.code===hit.code);
+      if(ent)pickRev(ent);else toast("快照中查不到這檔成分股")},
+    onEnter:()=>{const q=$("#search").value.trim();if(!q)return;
+      const hits=revMatches(q);
+      const exact=hits.find(h=>h.code.toLowerCase()===q.toLowerCase());
+      if(exact||hits.length===1)pickRev(exact||hits[0]);
+      else if(hits.length>1)toast("請從上方建議選單點選要反查的個股");
+      else toast(`快照中找不到「${q}」`)}});
   bindEtf("#etfRevDir","onclick",e=>{etfUi.revDir*=-1;saveEtfUi();
     e.currentTarget.textContent=etfUi.revDir===1?"佔比 ↑ 小→大":"佔比 ↓ 大→小";drawRev()});
-  bindEtf("#etfRevClear","onclick",()=>{etfUi.rev="";saveEtfUi();hideRevSuggest();
-    const inp=$("#etfRevInput");if(inp)inp.value="";drawRev()});
+  bindEtf("#etfRevClear","onclick",()=>{etfUi.rev="";saveEtfUi();drawRev()});
   bindEtf("#etfReset","onclick",()=>{etfUi={kw:"",countries:new Set(),threshold:1,kind:"",freq:"",
       sort:"size",dir:-1,limit:etfPageSize(),rev:"",revDir:-1};saveEtfUi();
     const setVal=(sel,v)=>{const el=$(sel);if(el)el.value=v};
     setVal("#etfFilter","");setVal("#etfKind","");setVal("#etfFreq","");
-    setVal("#etfThreshold","1");setVal("#etfSort","size");setVal("#etfRevInput","");
+    setVal("#etfThreshold","1");setVal("#etfSort","size");
     const db=$("#etfDir");if(db)db.textContent="↓ 大→小";
     const rb=$("#etfRevDir");if(rb)rb.textContent="佔比 ↓ 大→小";
     syncChips();draw();drawRev()});
@@ -8607,20 +8543,20 @@ async function modalRenameList(current){closeMenuLayers();const{wrap,close}=awai
     input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();saveName()}});
     wrap.querySelector("#mNo").onclick=()=>{popLayer(layer);finish(null)}})}
 function initSearch(){const input=$("#search"),box=$("#suggest");
-  input.addEventListener("input",()=>{const hits=searchUniverse(input.value);
+  input.addEventListener("input",()=>{const pq=(!detailCode&&!indexDetail&&pageQuery?.onPick)?pageQuery:null;
+    const hits=pq?.suggest?pq.suggest(input.value):searchUniverse(input.value);
     if(!hits.length){hideSearchSuggest();return}
-    const pq=(!detailCode&&!indexDetail&&pageQuery?.onPick)?pageQuery:null;
     box.innerHTML=hits.map(h=>{const label=`<b>${esc(h.code)}</b> ${esc(h.name)}${etfRegionBadge(h.code,h.name)}
       <span class="tiny dim">${esc(h.industry||"")}</span>`;
       const foreign=isForeignCode(h.code);
       return `<div>${pq?.rowPick
-        ?`<button type="button" class="suggestrowpick" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}" aria-label="${esc(pq.pickLabel||"查詢")}：${esc(h.code)} ${esc(h.name)}">${label}</button>`
-        :`<span class="grow">${label}</span>${pq?`<button class="btn sm primary" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}">${esc(pq.pickLabel||"查詢")}</button>`:""}`}
+        ?`<button type="button" class="suggestrowpick" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}" data-page-pick-key="${esc(h.key||"")}" aria-label="${esc(pq.pickLabel||"查詢")}：${esc(h.code)} ${esc(h.name)}">${label}</button>`
+        :`<span class="grow">${label}</span>${pq?`<button class="btn sm primary" data-page-pick="${esc(h.code)}" data-page-pick-name="${esc(h.name)}" data-page-pick-key="${esc(h.key||"")}">${esc(pq.pickLabel||"查詢")}</button>`:""}`}
       ${foreign?`<button class="btn sm" data-foreign-fund="${esc(h.code)}" data-foreign-name="${esc(h.name)}">基本面</button>${pq?.pickLabel==="加入追蹤"?"":trackBtn(h.code,h.name)}`
         :`${pq?.pickLabel==="加入追蹤"?"":trackBtn(h.code,h.name)}${overseasSupported(h.code)?overseasBtnHtml(h.code):""}<button class="btn sm" data-detail="${esc(h.code)}">詳情</button>`}</div>`}).join("");
     showSearchSuggest();
     box.querySelectorAll("[data-page-pick]").forEach(b=>b.addEventListener("click",()=>{
-      hideSearchSuggest();if(pageQuery?.onPick)pageQuery.onPick({code:b.dataset.pagePick,name:b.dataset.pagePickName})}));
+      hideSearchSuggest();if(pageQuery?.onPick)pageQuery.onPick({code:b.dataset.pagePick,name:b.dataset.pagePickName,key:b.dataset.pagePickKey||""})}));
     box.querySelectorAll("[data-detail]").forEach(b=>b.addEventListener("click",()=>{hideSearchSuggest();input.value=""}))});
   document.addEventListener("click",e=>{if(!e.target.closest(".searchwrap"))hideSearchSuggest()});
   input.addEventListener("keydown",e=>{if(e.key!=="Enter")return;
@@ -8675,10 +8611,10 @@ function buildSpecMd(){
 "- 當沖試算（庫存頁「當沖試算」模式）：手續費 0.1425%×折扣、最低 20 元；證交稅減半，股票 0.15%、ETF 0.05%。",
 "",
 "## 總覽規則",
-"- 總覽版面順序：查詢歷史條下方緊接指數整體區塊（標題列顯示交易中／共幾檔與台北更新時間、刷新模式；指數區說明收在標題列下方「說明 ▸ 展開」縮排、預設收起，點展開才顯示台股相關固定／其餘可新增移除與分群排序規則），其後依序指數刪除清單、個股（自選 ETF）區、自選 ETF 加入區；「HTML版說明」與「總覽說明」縮排移到頁面最下方（自選 ETF 區之後），不佔指數上方空間。刷新重排時指數「說明」與頁面下方說明縮排的展開狀態保留、不被收起。",
+"- 總覽版面順序：查詢歷史條下方緊接指數整體區塊（標題列顯示交易中／共幾檔與台北更新時間、刷新模式；指數區說明收在標題列下方「說明 ▸ 展開」縮排、預設收起，點展開才顯示台股相關固定／其餘可新增移除與分群排序規則），其後依序指數刪除清單、個股（自選 ETF）區、自選 ETF 區（加入用最上方共用查詢欄）；「HTML版說明」與「總覽說明」縮排移到頁面最下方（自選 ETF 區之後），不佔指數上方空間。刷新重排時指數「說明」與頁面下方說明縮排的展開狀態保留、不被收起。",
 "- 全站說明縮排（所有頁面）：說明／註記／幫助文字一律改縮排，預設收起只留一列「說明 ▸ 展開」（或「○○說明 ▸ 展開」），點按才展開，不得有常駐展開的說明段落佔版面。涵蓋：各頁頁首說明、查詢歷史幫助、總覽指數／指數刪除清單／自選 ETF 區說明、追蹤說明（移頁面最下方）與新增追蹤清單區說明、帳號同步說明、連線診斷摘要說明、K線圖操作與來源說明（圖下只留根數／區間／來源狀態列，操作與長來源註記收進圖下「說明」）、技術／基本面／警示／回測／庫存等頁的換股與操作提示（已選／目前個股等狀態字保持可見，換股方法收進該區「說明」）、營收折線圖註記、國外股無月營收註記、同業比較操作註記、ETF 成分股展開與成分股反查範圍註記、庫存歸組小計註記、頁尾長註記（頁尾只留版面偵測狀態列，來源／刷新等長說明收進頁尾「說明」，視窗縮放重繪保留展開狀態）。essential 數字、狀態、控制項、標籤、資料來源與日期短標示、載入／空狀態／錯誤訊息常駐可見，不包進縮排；已在縮排容器內（如指數刪除清單、改密碼、進階／危險區）或彈窗內的任務指示維持原位。刷新／重繪保留說明縮排展開狀態，不跳回頂部。",
 "- 台股相關指數（加權、台指期日／夜盤、櫃買）固定顯示、無法移除；其餘指數（日經225、TOPIX、KOSPI、KOSDAQ 與自選國際／金融指數）都可移除、也可再新增。台股與其它指數放在同一個清單、不分類（不設「其它指數」區），指數列不論交易中、已收盤或未開盤都直接顯示，只有指數刪除清單（新增／移除設定）收在縮排內、預設收起，點展開才顯示刪除清單；個股（自選 ETF）另成一區、不混合。",
-"- 指數清單依狀態分群排序：交易中的全部在最上方，其次已收盤一群，未開盤一群在最後（午休歸未開盤群、休市歸已收盤群）；每一群內台股相關置頂（加權→台指期日盤→夜盤→櫃買），其餘依名稱排序（英文名稱在前、中文依筆劃）。自選 ETF 同分級、同級依代號由小到大排序，可在區內直接加入／刪除並與追蹤清單同步。",
+"- 指數清單依狀態分群排序：交易中的全部在最上方，其次已收盤一群，未開盤一群在最後（午休歸未開盤群、休市歸已收盤群）；每一群內台股相關置頂（加權→台指期日盤→夜盤→櫃買），其餘依名稱排序（英文名稱在前、中文依筆劃）。自選 ETF 同分級、同級依代號由小到大排序，加入用最上方共用查詢欄（全站同一欄、提示顯示「加入自選 ETF」，不另設就地加入欄）、列上刪除，並與追蹤清單同步。",
 "- 指數單列格式：短名稱＋小標籤（交易中綠框只顯示時間 HH:MM／快照・已收盤・未開盤只顯示日期 MM/DD，不寫長文字擋價格，完整狀態在 title 與詳情頁）＋價格＋漲跌幅；未開盤顯示最後收盤，不空白。",
 "- 台股交易時段加權／櫃買平行抓今日報價（東方財富＋證交所 MIS／Yahoo 經 CORS relay 備援競速，節流與失敗冷卻），新舊守門：資料時間較舊的來源與前一日快照不得覆蓋較新今日報價（指數與 ETF 皆然）；來源失敗時保留每檔最後今日報價並標延遲時間，只有前一日資料時標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價、不空白。Yahoo 台股指數昨收不可信，漲跌以 MIS／鉅亨／東方財富／已知最後收盤為準重算，無法確認時不顯示漲跌。自選 ETF 鉅亨無價/失敗時平行競速 MIS relay（最後成交）與 Yahoo relay 補價（節流冷卻），全失敗保留最後今日補價標時間；買賣五檔不得冒充成交價。指數請求與 ETF／個股批次分開，單批逾時不拖垮指數。",
 "- 可自選加入國際／金融指數（日經225、TOPIX、KOSPI、KOSDAQ、美股、歐洲、亞洲大盤與銀行金融指數分組）：展開總覽「指數刪除清單」縮排，在「可新增／移除的指數」選單選完，按選單右邊固定同一列的主色「＋ 新增」加入上方指數清單（與台股相關同一清單、依狀態分群）（選到已加入的按鈕顯示「已加入 ✓」）；已加入清單在下一列，點 ✕ 移除，移除後可再從選單加回。舊資料升級時日經225／TOPIX／KOSPI／KOSDAQ 一次性自動補入自選清單，之後刪除不自動加回。",
@@ -8695,13 +8631,13 @@ function buildSpecMd(){
 "- 配息紀錄不顯示最後買進日。",
 "",
 "## 介面與操作規則",
-"- 頂部列：最上方工具列一列（品牌＋工具按鈕＋右側一顆「自動5秒▾」刷新選單按鈕，顯示目前頁面模式，點開選自動3秒／自動5秒／手動刷新、每頁各自記住＋最右側「↻ 刷新」鈕，刷新控制不另佔一列）；其下全站共用查詢欄一列撐滿（查詢欄粗藍框＋淡藍底＋放大鏡圖示＋提示文字「搜尋代號／名稱（如 2330、台積電）」，語音搜尋收進查詢欄內右側：麥克風圖示＋「語音」文字標籤在欄內、不刪功能，聆聽中整顆轉紅標「聆聽中…」，查詢欄觸控高度 48px、欄內語音鈕 40px；總覽頁整列隱藏、固定區少一列，其他頁查詢欄變寬）；再下七大分類一列；子頁籤一列（只有一個子頁時整列隱藏，合併頁改顯示模式列）。分類與子頁籤觸控高度 40px，標籤字級下限 .75rem。搜尋建議下拉開在固定列下方、不遮分類與子頁籤，按 Esc（或點外面／手機上一步）關閉。桌面工具列與查詢列／分類／子頁籤一起固定在頂部；手機工具列與查詢列在頁首顯示、往下捲離開，只留分類／子頁籤 sticky。",
+"- 頂部列：最上方工具列一列（品牌＋工具按鈕＋右側一顆「自動5秒▾」刷新選單按鈕，顯示目前頁面模式，點開選自動3秒／自動5秒／手動刷新、每頁各自記住＋最右側「↻ 刷新」鈕，刷新控制不另佔一列）；其下全站共用查詢欄一列撐滿（查詢欄粗藍框＋淡藍底＋放大鏡圖示＋提示文字「搜尋代號／名稱（如 2330、台積電）」，語音搜尋收進查詢欄內右側：麥克風圖示＋「語音」文字標籤在欄內、不刪功能，聆聽中整顆轉紅標「聆聽中…」，查詢欄觸控高度 48px、欄內語音鈕 40px；全站只留最上方共用查詢欄，總覽加入自選 ETF、追蹤加股都用這一欄，不另設第二個搜尋欄）；再下七大分類一列；子頁籤一列（只有一個子頁時整列隱藏，合併頁改顯示模式列）。分類與子頁籤觸控高度 40px，標籤字級下限 .75rem。搜尋建議下拉開在固定列下方、不遮分類與子頁籤，按 Esc（或點外面／手機上一步）關閉。桌面工具列與查詢列／分類／子頁籤一起固定在頂部；手機工具列與查詢列在頁首顯示、往下捲離開，只留分類／子頁籤 sticky。",
 "- 各頁不再放第二查詢欄或第二刷新鈕；查詢一律用共用欄，刷新一律用工具列右側「自動5秒▾」選單＋最右側「↻ 刷新」鈕（右手好按、位置不變、不另佔一列）。",
 "- 全站共用查詢歷史條在頁面內容上方（詳情頁隱藏）：預設收起只留標題列與筆數/最新一筆，右側固定「展開／收起」鈕；任一頁查詢都記錄同一份（最近 30 檔、去重、最新在前），任一頁展開看到全部，展開後點個股直接送出並跳詳情（國外股跳基本面明細）、選完自動收起且查詢欄清空；每筆可加入追蹤或直接刪除（不詢問、只刪歷史），可清除全部並恢復追蹤股預設顯示；頁面重繪/自動刷新/同步下載不得把展開中的歷史收起或吃掉點選。",
 "- 全站共用「目前個股」：在任一頁面點選或查詢個股（行情/追蹤/詳情/查詢歷史/ETF 成分股與反查/條件選股/多因子評分/建議選單/加入追蹤・警示・庫存等）即設為目前個股，點選指數/台指期即設為目前指數；切換到技術/籌碼/基本面/配息/ETF分析/智慧監控等頁面直接顯示該檔資料（技術圖、個股籌碼、基本面查詢結果與明細、配息紀錄、策略回測進頁自動跑目前個股、自選警示與庫存預選目前個股、ETF清單分頁金框標示目前 ETF、成分股反查分頁自動反查持有目前個股的 ETF、配息行事曆列入並標示目前 ETF、多因子評分含目前個股），不需重複輸入，搜尋欄保持清空、要換股才輸入；任一頁改查新股全站同步更新，各清單以金框/「目前個股」標籤標示目前列，查詢歷史條標題列顯示目前個股/指數並可點進詳情。國外股帶入基本面/配息（技術/籌碼/回測/多因子評分明示未提供並給基本面鈕）；指數/台指期帶入技術頁看圖（籌碼/基本面/配息等頁明示請選個股並給大盤籌碼/行事曆捷徑）。目前個股存本機、重新開啟記住最後一檔（裝置專屬、不隨帳號同步、不混入匯出碼；舊版以查詢歷史最新一檔為目前個股）。",
 "- 個股籌碼頁：用共用查詢欄輸入代號／名稱，點選建議個股（或按 Enter）下方即自動顯示籌碼、不需再按查詢，頁面不放查詢按鈕；查詢後查詢欄自動清空，可直接輸入下一檔，離開再回來下方仍顯示全站目前個股（在其他頁改查新股，回來即顯示新股）、查詢欄保持空白。",
 "- 手機按「上一步」逐層返回：最外層切分類／子頁籤與分頁不寫逐頁歷史，在最外層按上一步直接離開專案、不跳「是否退出？」確認、無任何訊息；只有真層逐層退——個股／指數詳情、確認／輸入彈窗、規格包面板、搜尋建議選單每開一層記一筆專屬瀏覽器歷史，上一步只退最上層，畫面內關閉同步消耗對應歷史不留死紀錄，重進乾淨無殘留。網址 hash 帶目前頁面，重新整理或從桌面圖示重開回到原頁。",
-"- 刷新規則：最上方工具列右側一顆「自動5秒▾」選單按鈕（點開選自動3秒／自動5秒／手動刷新）與最右側↻刷新並列、不另佔一列（總覽頁查詢列整列隱藏，固定區少一列），每頁各自記住模式（存 settings.refreshModeByPage，帳號同步／匯出匯入都帶；個股詳情、指數詳情各算一頁，不分代號與詳情頁籤），預設行情總覽自動、其他所有頁面（追蹤、技術分析、籌碼、基本面、ETF、智慧監控、庫存（含當沖模式）、個股/指數詳情、連線診斷）手動，維持原況。切到自動該頁依選定的 3秒／5秒自動刷新且切換當下立刻刷新一次，切到手動停止自動、按工具列最右側「↻ 刷新」手動更新，切換即時生效並記住，下次進該頁沿用上次模式；工具列「自動5秒▾／手動▾」按鈕字顯示目前頁面模式，選單內目前模式打勾標示。有輕量刷新函式的頁（總覽、追蹤、技術、個股/指數詳情、ETF清單、自選警示、庫存）自動時只更新報價／現價欄位不整頁重繪（技術頁只更新報價列、K線不重繪）；沒有的頁（籌碼、基本面、配息紀錄、配息行事曆、連線診斷、多因子評分）自動時比照手動刷新清快取整頁重抓但保留捲動位置，輸入中／選單彈窗開啟／查詢歷史展開／內容載入中時該輪跳過不打斷；條件選股／策略回測以原條件重跑（選股抓取中不重疊），當沖輸入即算、自動只重算不重抓。手動模式進入頁面填入最後一次刷新資料、不自動重繪；背景分頁不刷新。查詢新標的／切換條件照常即時抓取查詢，不受模式影響。操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。刷新（自動／手動、切到自動的立即刷新、帳號同步重繪都一樣）必須原地更新資料、保留捲動位置與展開狀態，不得重置頁面跳回最上方：重繪前保存視窗與內層捲動容器（如籌碼表 .tblwrap）的 scrollTop／scrollLeft 及 <details> 展開狀態（說明縮排、指數刪除清單等），重繪後還原；整頁重繪（籌碼／基本面／配息／行事曆／診斷／多因子評分／個股與指數詳情／選股回測重跑）期間鎖住內容區最小高度，載入中內容變矮不夾捲動、載入完成才解鎖並再還原一次，非同步子區塊晚到也補還原；輕量更新頁只換報價欄位，視窗捲動僅在被重置到頂部時還原、不干擾總覽錨點補償。使用者在刷新期間自己捲動／操作就取消後續還原不搶捲動；只有切換頁面／子頁／詳情才回頂部。修改即時刷新：所有修改資料的動作（新增／刪除個股、新增／刪除／改名追蹤清單、拖曳排序、庫存增刪、警示增刪、指數增減、基本面清單增刪、查詢歷史增刪、匯入、設定變更等）完成後立即原地刷新頁面資料一次（保留捲動位置與說明展開狀態），不等自動刷新週期、不跳回最上方；只在修改完成後刷新一次，不重複、不連續刷新（局部更新即可的只更新該區一次，修改刷新後自動刷新計時重設，不緊接著再刷一次）。帳號同步收到別台新資料也即時更新畫面：使用者輸入中／查詢歷史展開／彈窗開啟／詳情頁時先延後不打斷，解除後只補刷新一次，任一次重繪已帶入最新資料就取消待補刷新。",
+"- 刷新規則：最上方工具列右側一顆「自動5秒▾」選單按鈕（點開選自動3秒／自動5秒／手動刷新）與最右側↻刷新並列、不另佔一列（全站只留最上方共用查詢欄），每頁各自記住模式（存 settings.refreshModeByPage，帳號同步／匯出匯入都帶；個股詳情、指數詳情各算一頁，不分代號與詳情頁籤），預設行情總覽自動、其他所有頁面（追蹤、技術分析、籌碼、基本面、ETF、智慧監控、庫存（含當沖模式）、個股/指數詳情、連線診斷）手動，維持原況。切到自動該頁依選定的 3秒／5秒自動刷新且切換當下立刻刷新一次，切到手動停止自動、按工具列最右側「↻ 刷新」手動更新，切換即時生效並記住，下次進該頁沿用上次模式；工具列「自動5秒▾／手動▾」按鈕字顯示目前頁面模式，選單內目前模式打勾標示。有輕量刷新函式的頁（總覽、追蹤、技術、個股/指數詳情、ETF清單、自選警示、庫存）自動時只更新報價／現價欄位不整頁重繪（技術頁只更新報價列、K線不重繪）；沒有的頁（籌碼、基本面、配息紀錄、配息行事曆、連線診斷、多因子評分）自動時比照手動刷新清快取整頁重抓但保留捲動位置，輸入中／選單彈窗開啟／查詢歷史展開／內容載入中時該輪跳過不打斷；條件選股／策略回測以原條件重跑（選股抓取中不重疊），當沖輸入即算、自動只重算不重抓。手動模式進入頁面填入最後一次刷新資料、不自動重繪；背景分頁不刷新。查詢新標的／切換條件照常即時抓取查詢，不受模式影響。操作中不移動正在點選的列、不關選單、不跳回頂部，閒置後再套用排序變化。刷新（自動／手動、切到自動的立即刷新、帳號同步重繪都一樣）必須原地更新資料、保留捲動位置與展開狀態，不得重置頁面跳回最上方：重繪前保存視窗與內層捲動容器（如籌碼表 .tblwrap）的 scrollTop／scrollLeft 及 <details> 展開狀態（說明縮排、指數刪除清單等），重繪後還原；整頁重繪（籌碼／基本面／配息／行事曆／診斷／多因子評分／個股與指數詳情／選股回測重跑）期間鎖住內容區最小高度，載入中內容變矮不夾捲動、載入完成才解鎖並再還原一次，非同步子區塊晚到也補還原；輕量更新頁只換報價欄位，視窗捲動僅在被重置到頂部時還原、不干擾總覽錨點補償。使用者在刷新期間自己捲動／操作就取消後續還原不搶捲動；只有切換頁面／子頁／詳情才回頂部。修改即時刷新：所有修改資料的動作（新增／刪除個股、新增／刪除／改名追蹤清單、拖曳排序、庫存增刪、警示增刪、指數增減、基本面清單增刪、查詢歷史增刪、匯入、設定變更等）完成後立即原地刷新頁面資料一次（保留捲動位置與說明展開狀態），不等自動刷新週期、不跳回最上方；只在修改完成後刷新一次，不重複、不連續刷新（局部更新即可的只更新該區一次，修改刷新後自動刷新計時重設，不緊接著再刷一次）。帳號同步收到別台新資料也即時更新畫面：使用者輸入中／查詢歷史展開／彈窗開啟／詳情頁時先延後不打斷，解除後只補刷新一次，任一次重繪已帶入最新資料就取消待補刷新。",
 "- 代號／中文名稱可切換上下順序，切換前後欄高欄寬不變。",
 "- 追蹤清單多份時一次只顯示一份，不在下方排列各清單：在清單區左右撥動切換（清單區撥動優先切清單，不觸發頁面左右滑切分類；上下捲動照常，拖左側 ⠿ 排序不受影響），頂部顯示目前清單名稱與第幾份／共幾份並有小圓點指示，也可按 ‹ › 或小圓點切換；加股加入目前顯示的清單，切換只重繪清單區、不重抓報價、不跳捲動位置，目前份數只記本次開啟、不存檔不同步。新增清單必須輸入名稱：名稱欄空白（去除前後空白後為空）時「新增清單」按鍵 disabled 無效，不自動命名清單1／清單2，輸入名稱後才可新增，新增後直接顯示新清單。追蹤頁版面：上方依序為新增追蹤清單區、目前清單、帳號同步、匯出／匯入代碼，「追蹤說明」整組縮排移到頁面最下方（匯出／匯入區之後），不佔上方空間；新增追蹤清單區的說明改縮排，輸入欄與「新增清單」按鍵保持可見，其下方一列「說明 ▸ 展開」預設收起，點展開才顯示新增必須輸入名稱（空白按鍵無效、不自動命名）、加股用最上方查詢欄加入目前顯示清單、左右撥動切換與改名規則，刷新重繪保留其展開狀態。重新命名：目前清單名稱旁有「✎ 改名」按鈕，點按跳出改名彈窗（預填現名並全選，名稱去除前後空白後為空時「儲存」disabled 不可儲存，Enter 儲存、取消／上一步不改名，改名只重繪清單區不跳捲動）；每一份都可改名，第一份預設名「自選股」也可改名（仍不可刪除），改名後遷移／同步正規化不得強制改回「自選股」（只補空白名稱；舊格式帶 favorites 的預設名「追蹤清單」才轉「自選股」），新名稱存本機並隨帳號同步（tracking 分項）與匯出代碼帶出，匯入合併依清單名稱比對（舊格式「追蹤清單」對到第一份）。單份追蹤清單上限 100 檔（標題顯示 x/100，清單份數無上限）：滿額加股（全站加入追蹤、追蹤頁加股、查詢歷史＋、國外股、自選 ETF）擋下並提示先移除不要的；匯入合併與舊自選股併入（匯入／同步）溢出的個股自動溢到「名稱（續）」清單（滿了再「（續2）」）不遺失，匯入完成提示溢出檔數；既有／同步／匯入覆蓋整份超過 100 檔的清單不刪減不拆分、顯示實際 x/100，降到 100 檔以下前不能再加。追蹤清單各個股列不顯示日期與時間，成交量（單量）移到右邊與價格／漲跌同一區（價格、漲跌、量由上而下緊湊三行，國外股第三行改顯示國家／幣別／來源），左邊名稱／代碼欄只留名稱與代碼兩行、名稱／代碼切換欄高固定不變，每列高度縮小、一屏看更多檔。自選股已整合併入追蹤第一份清單（預設名「自選股」、可改名不可刪除、無獨立自選股頁面），既有自選股資料遷移併入並與已在任一追蹤清單者去重、不遺失；全站「加入追蹤」（上方查詢建議、詳情、技術／籌碼／配息／ETF／條件選股／多因子評分等頁按鈕、查詢歷史＋、國外股）統一加入目前顯示的追蹤清單且不跳頁，追蹤頁上方查詢一進頁即登記「加入追蹤」、建議列不重複顯示加入按鈕。匯出代碼不再含 favorites，舊代碼／舊雲端 favorites 匯入／同步時自動併入第一份清單（預設「自選股」、已改名保留新名）去重，帳號同步分項以 tracking 為準（舊 favorites 修改時間併入 tracking 比較、合併後雲端改寫新格式）；舊 #/market/favorites 深連結導向追蹤頁。條件選股／AI／配息行事曆／技術籌碼配息預設股／同業優先等原引用自選股處改引用追蹤清單。追蹤清單多空判定：規則同策略回測預設 MA5 vs MA20，MA5>MA20 看多（規則持有）、MA5<MA20 看空（短均線在長均線下方，規則說不持有），個股名字本身不上色，名字後加（多）／（空），方形底色只上括號內「多」紅底白字／「空」綠底白字單字，（）括號不上色，不另設判定欄；兩線相等、日K不足20根、日K逾16天或抓取中不標示，國外個股不標示；盤中以現價代入今日收盤估算、收盤後以實際收盤為準，日K FinMind 近50天直抓快取本裝置（約6小時更新、開啟追蹤頁或切換清單補抓目前清單、已查過先用本地日K歷史），名字 title／aria 顯示 MA5／MA20 與日K日期；多空判定註記在追蹤清單下方縮排：只留標題列「多空判定註記 ▸ 展開」常駐，規則全文（MA5 vs MA20 判定、（多）紅底／（空）綠底方形只上單字、括號與名字不上色、資料不足不標示）預設收起、點按展開，刷新重繪保留展開狀態；完整規則同時寫在追蹤說明縮排內。",
 "- 自動偵測螢幕尺寸調整版面（手機／平板／桌面／寬螢幕／橫向），手機不需橫向捲動；支援大字版與深／淺色。",
@@ -8725,9 +8661,9 @@ function buildSpecMd(){
 "- 同步行為：本機變更後 0.5 秒 debounce 自動上傳；開啟頁面、回前景、重新連線立刻檢查雲端，已登入且頁面可見時每 15 秒檢查一次，背景暫停輪詢省額度；同步區塊顯示同步狀態與最後同步時間。分項合併：追蹤清單／指數選擇／警示／基本面清單／相關設定／庫存（開啟同步時）各記 per-section updatedAt（隨雲端資料一起存），上傳／下載時逐項取較新者合併，兩台同時改不同項目合併保留、不整包互蓋，同一項目同時改才以該項最後修改為準；上傳撞到雲端已被別台更新（409）時先分項合併再上傳。查詢歷史聯集合併：保留本機在雲端歷史最後修改之後新查的紀錄並合併上傳，不被另一台的舊清單洗掉，已在別台刪除／清除的舊紀錄不復活。舊版整包資料相容：雲端無分項時間時各項以整包更新時間為準，新版資料缺某項時間視為 0，本機舊版升級以本機最後修改時間為各項起始時間。無變更不重複上傳。首次登入雲端與本機清單不同時，先讓使用者選下載雲端覆蓋本機或上傳本機覆蓋雲端（上傳覆蓋時各項時間一併推新），選前不自動覆蓋任一邊。網路或伺服器失敗誠實顯示同步失敗並稍後自動重試，不擋本機使用。登入憑證無期限、不會自動登出，只有手動登出或刪除帳號才失效（帳號在別台被刪除等失效情況回到未登入狀態並提示重新登入）。後端為自建帳號服務（Cloudflare Worker+KV），App 與 HTML 版共用同一帳號與資料；改密碼呼叫後端 change-password（帶登入憑證驗證目前密碼後換新密碼）。免費額度估算（Cloudflare KV 免費方案）：讀取每天 100,000 次，15 秒檢查一台開 12 小時約 2,880 次、兩台約 5,760 次，遠低於上限；寫入每天 1,000 次為整個 Cloudflare 帳號共用，每次同步上傳算 1 次（只在本機有變更時上傳），正常使用一天幾十次以內；若很多朋友共用同一後端又頻繁改清單才可能接近上限，超量不扣款（未綁卡），只是當天寫入失敗、隔天台北早上 8 點重置，免費方案夠用不用升級。",
 "",
 "## 第一批排版改版（2026-12-24 試用共同建議）",
-"- 搜尋下拉 Esc 關閉、開在固定列下方不遮子頁籤；刷新合併一顆「自動5秒▾」選單並移入最上方工具列右側與↻刷新並列、不另佔一列，總覽查詢列整列隱藏，固定區手機再少一列；分類/子頁籤觸控 28→40px、標籤字級下限 .75rem；說明縮排每塊一列、列高 48→36px，頁面說明盡量整合（多空判定註記等功能註記保留原位）。",
+"- 搜尋下拉 Esc 關閉、開在固定列下方不遮子頁籤；刷新合併一顆「自動5秒▾」選單並移入最上方工具列右側與↻刷新並列、不另佔一列，全站只留最上方共用查詢欄（總覽加入自選 ETF、追蹤加股共用，不另設第二個搜尋欄）；分類/子頁籤觸控 28→40px、標籤字級下限 .75rem；說明縮排每塊一列、列高 48→36px，頁面說明盡量整合（多空判定註記等功能註記保留原位）。",
 "- ETF 清單先行（後續再拆分頁，見 ETF 清單規則）：卡片列高降低（名稱一行、指標與組成條壓縮）。",
-"- 追蹤：帳號同步/匯出匯入/新增清單收進「清單管理」縮排（標題列顯示登入狀態），加股欄置於清單上方就地加入、不捲到頁首（最上方查詢欄照常可用）。",
+"- 追蹤：帳號同步/匯出匯入/新增清單收進「清單管理」縮排（標題列顯示登入狀態），加股只用最上方共用查詢欄（全站同一欄、提示顯示目前清單名稱，不另設就地加股欄；總覽加入自選 ETF、成分股反查同樣用上方共用欄，ETF篩選關鍵字與成分篩選為篩選條件、非查詢欄）。",
 "- 技術圖先行：週期與數值列在上、K線圖緊接，工具列分層在圖下方（指標層：定位/MA/超級趨勢/EMA/回到最新/截圖；畫線層：Fibonacci/趨勢線/水平線/測量/刪除）；Y軸依目前可見K線範圍（手勢中鎖定、結束平滑調整）；右軸最新價標籤依漲跌著色，漲跌幅▲▼標籤另置軸左側分清，十字線標籤金色。",
 "- 工具列手機一列：品牌＋「⋯」選單（登入、大字版、深／淺、大標籤顯示、連線診斷、規格包／寄好友、匯出HTML檔收進選單，Esc/點外面/上一步關閉；桌面工具列直接顯示全部含「登入」）＋「自動5秒▾」＋「↻ 刷新」；桌面照常全部顯示、刷新控制在工具列右側。大字版開啟時按鈕亮金底黑字（大字版：開），不會整顆變黑。",
 "- 庫存未實現總損益放大置頂（金額＋報酬率），新增庫存批次收合（無庫存自動展開），買入日期預設今天、格式 yyyy-mm-dd，批次日期同格式顯示。",
