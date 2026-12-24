@@ -1032,6 +1032,8 @@ header #voiceBtn{position:absolute;right:.3rem;top:50%;transform:translateY(-50%
 .ovrow .px .chg{display:block;font-weight:800}
 .ovrow.nous{opacity:.75}
 .ovrow .btn{min-height:2rem;padding:.15rem .55rem}
+.overr{border:1.5px solid var(--warn);font-weight:700;display:flex;flex-wrap:wrap;gap:.4rem .7rem;align-items:center}
+.overr .btn{flex:none}
 </style>
 </head>
 <body>
@@ -1103,7 +1105,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.24.28";
+const APP_VERSION="2026.12.25.1";
 let toastTimer=null;function toast(m){const t=$("#toast");t.textContent=m;t.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.style.display="none",3200)}
 /* 刪除復原 toast：刪除後 6 秒內可按「復原」還原（誤刪不用重建） */
 function toastUndo(m,undoFn){const t=$("#toast");t.innerHTML="";
@@ -6882,9 +6884,13 @@ async function viewEtfList(){
    ETF 子頁籤「海外即時」專區，第一版只做 00875 國泰網路資安：美股開盤
    （台股已收盤）時看成分股即時漲跌，預判隔天 ETF 開盤方向。
    成分權重用現有成分股快照（HOLDINGS_SNAP，標快照日期；投信官方
-   持股/PCF 即時權重取不到，不假裝即時）。美股報價 Yahoo Finance
-   spark 批次（一支請求含全部美股成分＋USD/TWD，瀏覽器直連失敗改經
-   CORS relay），45 秒更新一次（本頁預設自動，工具列可改手動）。
+   持股/PCF 即時權重取不到，不假裝即時）。美股報價主源東方財富
+   （2026-12-25 修復：Yahoo 無 CORS 標頭、瀏覽器直連被擋，三個 CORS
+   relay 同時不通，手機整頁 --；東方財富與總覽國際指數同源、跨域可用，
+   105 那斯達克＋106 紐約雙市場代碼一支請求抓齊全部成分，實測 45/45），
+   匯率鉅亨 FX:USDTWD（跨域可用），缺檔才用 Yahoo spark 經 relay 補齊；
+   主源失敗自動重試一次，全失敗保留上次成功報價並標時間、顯示原因與
+   「重新抓取」鈕，不整頁 -- 無說明。45 秒更新（本頁預設自動）。
    加權估算＝Σ(權重×正常盤漲跌幅)÷覆蓋權重，置頂顯示；覆蓋率＝有
    報價權重÷快照總權重，<80% 標低可信。盤前/盤後變動不混入主估算，
    只在成分列小字標示。匯率貢獻（USD/TWD）分開一行，未併入主估算。
@@ -6892,15 +6898,38 @@ async function viewEtfList(){
    一律 --，不編造。估算為非官方、非即時淨值，僅供參考。 */
 const OVERSEAS_ETFS={"00875":true};
 const OVERSEAS_US_ALIAS={"Blackberry Rg":"BB","Open Text Rg":"OTEX"};
-let overseasLastFetch=0,overseasSeq=0;
+let overseasLastFetch=0,overseasSeq=0,overseasCache=null; /* 上次成功報價，抓取全失敗時保留顯示並標時間 */
+async function overseasEastmoney(symbols){
+  /* 主源：東方財富 ulist（與總覽國際指數同一支 emQuotes、多主機競速）。
+     每檔同時帶 105（那斯達克）＋106（紐約）代碼，有效的那個才回傳，
+     不必維護逐檔交易所對照表；一支請求抓齊全部成分。 */
+  const m=await emQuotes(symbols.flatMap(s=>["105."+s,"106."+s]));
+  const out=new Map();
+  for(const[sec,q]of m){const sym=sec.split(".")[1];
+    if(!sym||q.price==null||out.has(sym))continue;
+    out.set(sym,{price:q.price,changePct:q.changePct,epoch:q.epoch||0,
+      extPct:null,period:null,source:"東方財富"})}
+  if(!out.size)throw new Error("無回應（多主機皆未回傳）");
+  return out}
+async function overseasFx(){
+  /* 匯率主源鉅亨 FX:USDTWD（跨域可用、即時）；備援日匯率（只有匯價、無漲跌） */
+  try{const d=await fetchJson("https://ws.api.cnyes.com/ws/api/v1/quote/quotes/FX:USDTWD:FOREX",7000);
+    const r=(d.data||[])[0],price=num(r?.["6"]);
+    if(price!=null)return{price,changePct:num(r["56"]),
+      epoch:num(r["200007"])||0,source:"鉅亨"}}catch(e){}
+  const d=await fetchJson("https://open.er-api.com/v6/latest/USD",8000);
+  const price=num(d?.rates?.TWD);
+  if(price==null)throw new Error("匯率來源無資料");
+  return{price,changePct:null,epoch:num(d.time_last_update_unix)||0,
+    source:"ExchangeRate-API 日匯率",daily:true}}
 async function overseasSpark(symbols){
-  /* Yahoo spark 一次上限 20 檔，分批平行抓（00875 共 46 檔含匯率→3 批） */
+  /* 備援：Yahoo spark 一次上限 20 檔分批；直連多被 CORS 擋，失敗改經 relay */
   const chunks=[];for(let i=0;i<symbols.length;i+=20)chunks.push(symbols.slice(i,i+20));
   const fetchChunk=async chunk=>{
     const url=`https://query1.finance.yahoo.com/v7/finance/spark?symbols=${chunk.map(encodeURIComponent).join(",")}&range=5d&interval=1d&_=${Date.now()}`;
     for(const host of["query1","query2"]){
-      try{return await fetchJson(url.replace("query1",host),7000)}catch(e){}}
-    return fetchViaRelay(url,12000)};
+      try{return await fetchJson(url.replace("query1",host),4000)}catch(e){}}
+    return fetchViaRelay(url,8000)};
   const parts=await Promise.allSettled(chunks.map(fetchChunk));
   const out=new Map();
   for(const p of parts){if(p.status!=="fulfilled")continue;
@@ -6912,10 +6941,30 @@ async function overseasSpark(symbols){
     out.set(it.symbol,{price,changePct:num(meta.regularMarketChangePercent),
       epoch:num(meta.regularMarketTime)||0,
       extPct:full!=null&&price>0?(full/price-1)*100:null,
-      period:meta.currentTradingPeriod||null})}}
-  if(!out.size)throw new Error("Yahoo spark 無資料");
+      period:meta.currentTradingPeriod||null,source:"Yahoo Finance"})}}
+  if(!out.size)throw new Error("Yahoo 無資料（直連跨域被擋、relay 不通）");
   return out}
+async function overseasFetch(symbols){
+  const errors=[],sources=[];let quotes=new Map(),fx=null;
+  const fxP=overseasFx().then(v=>{fx=v}).catch(e=>errors.push("匯率："+e.message));
+  try{quotes=await overseasEastmoney(symbols)}
+  catch(e){errors.push("東方財富："+e.message);
+    await new Promise(r=>setTimeout(r,1200)); /* 主源失敗自動重試一次 */
+    try{quotes=await overseasEastmoney(symbols)}
+    catch(e2){errors.push("東方財富重試："+e2.message)}}
+  if(quotes.size)sources.push(`東方財富 ${quotes.size}/${symbols.length} 檔`);
+  await fxP;
+  const missing=symbols.filter(s=>!quotes.has(s));
+  if(missing.length||!fx){
+    try{const all=await overseasSpark([...missing,...(!fx?["TWD=X"]:[])]);
+      let filled=0;
+      for(const s of missing)if(all.has(s)){quotes.set(s,all.get(s));filled++}
+      if(!fx&&all.has("TWD=X"))fx=all.get("TWD=X");
+      if(filled)sources.push(`Yahoo 補齊 ${filled} 檔`)}
+    catch(e){errors.push(e.message)}}
+  return{quotes,fx,sources,errors}}
 function overseasSession(quotes){
+  if(!quotes.size)return{key:"unknown",label:"市場狀態待確認（尚無報價）"};
   const now=Math.floor(Date.now()/1000);
   for(const q of quotes.values()){
     const p=q.period;if(!p||!p.regular)continue;
@@ -6924,11 +6973,31 @@ function overseasSession(quotes){
     if(p.pre&&p.pre.start<=now&&now<p.pre.end)return{key:"pre",label:"美股盤前（主估算為上一正常盤）"};
     if(p.post&&p.post.start<=now&&now<p.post.end)return{key:"post",label:"美股盤後（主估算為今日正常盤）"};
     return{key:"closed",label:"美股休市（顯示最後正常盤）"}}
+  /* 東方財富報價無 trading period：以美東時間判盤別；正常盤時段但報價
+     超過 20 分鐘未更新＝休市/提前收盤，不冒充交易中 */
+  try{const parts=new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",
+      weekday:"short",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date());
+    const g=t=>parts.find(x=>x.type===t)?.value||"";
+    const wd=g("weekday"),mins=(Number(g("hour"))%24)*60+Number(g("minute"));
+    const epochs=[...quotes.values()].map(q=>q.epoch).filter(Boolean);
+    const fresh=epochs.length>0&&(now-Math.max(...epochs))<20*60;
+    if(wd!=="Sat"&&wd!=="Sun"){
+      if(mins>=570&&mins<960)return fresh
+        ?{key:"regular",label:"美股正常盤交易中"}
+        :{key:"closed",label:"美股休市／提前收盤（顯示最後正常盤）"};
+      if(mins>=240&&mins<570)return{key:"pre",label:"美股盤前（主估算為上一正常盤）"};
+      if(mins>=960&&mins<1200)return{key:"post",label:"美股盤後（主估算為今日正常盤）"}}
+    return{key:"closed",label:"美股休市（顯示最後正常盤）"}}catch(e){}
   return{key:"unknown",label:"市場狀態待確認"}}
 async function viewEtfOverseas(){
   const code="00875",name=uniMap.get(code)?.name||"國泰網路資安";
   const snap=HOLDINGS_SNAP[code];
-  const rows=(snap?.rows||[]).map(r=>{
+  if(!snap?.rows?.length){ /* 00875 快照必須內含；缺失時明說，不空白 */
+    $("#view").innerHTML=`<h2>海外成分即時・${esc(code)} ${esc(name)}</h2>
+     <div class="card overr"><span>⚠ ${esc(code)} 成分股快照未涵蓋，海外即時暫無法顯示（此為版本資料缺漏，非網路問題）。</span>
+     <button class="btn sm" data-etf-goto="list">回 ETF清單</button></div>`;
+    syncHdrH();return}
+  const rows=snap.rows.map(r=>{
     const alias=!r[0]?OVERSEAS_US_ALIAS[r[1]]||"":"";
     const sym=r[2]==="US"&&r[0]?r[0]:alias;
     return{code:r[0],name:r[1]||uniMap.get(r[0])?.name||r[0]||"--",
@@ -6936,14 +7005,22 @@ async function viewEtfOverseas(){
   const totalW=rows.reduce((s,r)=>s+r.weight,0);
   const usRows=rows.filter(r=>r.sym);
   const head=`<h2>海外成分即時・${esc(code)} ${esc(name)}</h2>
-   ${introHtml("海外即時說明",`美股開盤（台股已收盤）時看 ${esc(code)} 成分股即時漲跌，預判隔天開盤方向。成分權重為成分股快照（${esc(snap?.date||"--")}，非投信即時 PCF）；美股報價 Yahoo Finance 批次抓取，約 45 秒更新一次（本頁預設自動，工具列「自動▾」可改手動）。加權估算＝Σ（權重×正常盤漲跌幅）÷覆蓋權重；盤前／盤後變動不混入主估算，只在成分列小字標示；匯率貢獻分開一行、未併入主估算。非美股成分與期貨不計入（漲跌 --），報價取不到顯示 --。本估算為非官方、非即時淨值，僅供參考，實際淨值以投信公告為準。`)}
+   ${introHtml("海外即時說明",`美股開盤（台股已收盤）時看 ${esc(code)} 成分股即時漲跌，預判隔天開盤方向。成分權重為成分股快照（${esc(snap?.date||"--")}，非投信即時 PCF）；美股報價東方財富即時（與總覽國際指數同源）、匯率鉅亨，缺檔以 Yahoo 補齊，約 45 秒更新一次（本頁預設自動，工具列「自動▾」可改手動）；抓取失敗會顯示原因與「重新抓取」鈕，並保留上次成功報價標時間。加權估算＝Σ（權重×正常盤漲跌幅）÷覆蓋權重；盤前／盤後變動不混入主估算，只在成分列小字標示；匯率貢獻分開一行、未併入主估算。非美股成分與期貨不計入（漲跌 --），報價取不到顯示 --。本估算為非官方、非即時淨值，僅供參考，實際淨值以投信公告為準。`)}
    ${curStripHtml(currentStock&&currentStock.code===code?"（海外即時專區）":"")}`;
   const draw=async(force)=>{
     const seq=++overseasSeq;
-    let quotes=new Map(),fx=null,err="";
-    try{const all=await overseasSpark([...usRows.map(r=>r.sym),"TWD=X"]);
-      fx=all.get("TWD=X")||null;all.delete("TWD=X");quotes=all}
-    catch(e){err="美股報價抓取失敗（Yahoo 直連與 relay 皆失敗），請按工具列「↻ 刷新」重試；下方成分權重照常顯示，漲跌 --。"}
+    let quotes=new Map(),fx=null,err="",srcTxt="",retained=false;
+    try{const res=await overseasFetch(usRows.map(r=>r.sym));
+      quotes=res.quotes;fx=res.fx;srcTxt=res.sources.join("＋");
+      const why=res.errors.length?res.errors.join("；"):"來源未回傳";
+      if(quotes.size){overseasCache={quotes,fx,at:Date.now()};
+        if(quotes.size<usRows.length)
+          err=`尚有 ${usRows.length-quotes.size} 檔報價取不到（${why}），該列顯示 --，可按「重新抓取」重試。`}
+      else if(overseasCache){quotes=overseasCache.quotes;fx=fx||overseasCache.fx;
+        retained=true;srcTxt="上次成功報價";
+        err=`即時報價抓取失敗（${why}），下方為上次成功報價（台北 ${tpTime(Math.floor(overseasCache.at/1000))} 抓取），非即時；可按「重新抓取」重試。`}
+      else err=`報價抓取失敗：${why}。成分權重照常顯示、漲跌 --；請確認網路後按「重新抓取」。`}
+    catch(e){err="報價抓取失敗："+e.message+"。請確認網路後按「重新抓取」。"}
     if(seq!==overseasSeq||route.cat!=="etf"||route.sub!=="overseas"||detailCode)return;
     overseasLastFetch=Date.now();
     const sess=overseasSession(quotes);
@@ -6995,15 +7072,16 @@ async function viewEtfOverseas(){
       <div class="ovmeta">
        <span>覆蓋權重 <b class="num">${fmt(coveredW,1)}%</b>／快照總權重 ${fmt(totalW,1)}%（覆蓋率 <b class="num">${fmt(coverage,0)}%</b>）${coverage<80?` <span class="lowcov">低可信（覆蓋率 &lt;80%）</span>`:""}</span>
        <span>成分快照 ${esc(snap?.date||"--")}・快照 ${rows.length} 列（美股 ${usRows.length} 檔計入）</span>
-       <span>${lastEpoch?`報價時間 台北 ${tpTime(lastEpoch)}・${delayTxt}`:"尚無報價時間"}・來源 Yahoo Finance</span>
-       <span>非官方、非即時淨值</span></div>
+       <span>${lastEpoch?`報價時間 台北 ${tpTime(lastEpoch)}・${retained?"上次成功報價":delayTxt}`:"尚無報價時間"}・來源 ${esc(srcTxt||"—")}</span>
+       <span>非官方、非即時淨值</span>
+       <button class="btn sm" data-ov-retry>↻ 重新抓取報價</button></div>
       <div class="ovfx"><span><b>匯率貢獻（分開顯示）</b></span>
-       ${fx?`<span>USD/TWD <b class="num">${fmt(fx.price,3)}</b> <span class="num ${cls(fx.changePct)}">${signed(fx.changePct)}%</span>（對前一交易日）</span>
-       <span>估算匯率貢獻 <b class="num ${cls(fxContrib)}">${signed(fxContrib)} pp</b></span>
+       ${fx?`<span>USD/TWD <b class="num">${fmt(fx.price,3)}</b> ${fx.changePct!=null?`<span class="num ${cls(fx.changePct)}">${signed(fx.changePct)}%</span>（對前一交易日）`:"（日匯率參考，漲跌 --）"}・${esc(fx.source||"")}${fx.epoch?`・台北 ${tpTime(fx.epoch)}`:""}</span>
+       <span>估算匯率貢獻 <b class="num ${cls(fxContrib)}">${fxContrib==null?"--":signed(fxContrib)+" pp"}</b></span>
        ${est!=null&&fxContrib!=null?`<span>成分＋匯率合計參考 <b class="num ${cls(est+fxContrib)}">${signed(est+fxContrib)}%</b></span>`:""}`
        :`<span>USD/TWD 報價取不到，顯示 --</span>`}</div>
      </div>
-     ${err?`<div class="card dim">${esc(err)}</div>`:""}
+     ${err?`<div class="card overr"><span>⚠ ${esc(err)}</span><button class="btn sm primary" data-ov-retry>重新抓取</button></div>`:""}
      <div class="ovcontrib">
       <section class="card"><h4>前五大貢獻</h4>${contribRows(topUp)}</section>
       <section class="card"><h4>前五大拖累</h4>${contribRows(topDn)}</section>
@@ -7013,8 +7091,11 @@ async function viewEtfOverseas(){
      <p style="margin:.55rem 0 0"><button class="btn sm" data-holdings="${esc(code)}">看 ${esc(code)} 全部成分股</button>
       <button class="btn sm" data-detail="${esc(code)}">${esc(code)} 詳情</button>
       <button class="btn sm" data-etf-goto="list">回 ETF清單</button></p>`;
+    $$("#view [data-ov-retry]").forEach(b=>b.onclick=()=>{
+      $$("#view [data-ov-retry]").forEach(x=>{x.disabled=true;x.textContent="抓取中…"});
+      overseasLastFetch=0;draw(true)});
     syncHdrH()};
-  $("#view").innerHTML=`${head}<div class="card dim">抓取美股成分報價中…</div>`;
+  $("#view").innerHTML=`${head}<div class="card dim">抓取美股成分報價中（東方財富即時＋鉅亨匯率）…</div>`;
   syncHdrH();
   setAutoRefresh(async()=>{
     if(route.cat!=="etf"||route.sub!=="overseas"||detailCode)return;
@@ -7708,7 +7789,7 @@ function buildSpecMd(){
 "- 成分股反查：輸入股票代號或名稱（台股與國外成分皆可，輸入部分代號（如 233）或中文名稱即跳建議選單，中文輸入法組字完成即比對；建議選單標出幾檔 ETF 持有，下方空間不足（欄位在畫面底部／鍵盤上方）時改往上開，Enter 唯一符合直接查，建議選單開著時上一步先關選單），列出持有該成分股的 ETF 並依成分佔比排序（可切大→小／小→大），每列標佔比、快照日期、現價漲跌，可進詳情／成分股／加入追蹤，國外成分可按「看基本面」查季營收/財報/估值/配息或「加入追蹤」；依內嵌成分股快照反查並標明涵蓋檔數、快照日期與只含前 60 大成分股的檔數，佔比小的可能未列入，不假裝完整。反查選擇記住，清除篩選一併清除。",
 "- ETF 詳情成分股頁可依佔比／漲跌幅／貢獻度（佔比×漲跌幅，pp）／代號排序，漲跌幅格下標貢獻度；國外成分無即時報價排最後，但每列可按「基本面」查該國外股季營收/財報/估值/配息，或「加入追蹤」加入追蹤清單（ETF 清單展開成分股同樣有基本面鈕）。",
 "- ETF 分頁拆分（2026-12-24 使用者要求清單內容太長）：ETF分析拆為 ETF清單（主，首屏先行，只留條件/排序摘要固定列＋清單，固定列有「篩選排序」（篩選中標●）與「成分股反查」捷徑鈕）／篩選排序（搜尋、類型、配息頻率、國家多選與佔比門檻、清除篩選、排序欄位與方向；上方固定結果列顯示符合檔數與條件，按「看清單結果（N 檔）」回清單）／成分股反查（輸入、佔比排序、清除反查、結果列）／配息行事曆四子頁，功能不刪；篩選、排序、反查狀態三頁共用同一份並記住，清單卡四格指標標籤仍可直接點按排序比較；目前個股非 ETF 時自動反查、清單/篩選頁目前個股條給「看反查」鈕；各分頁刷新模式各自記住（新分頁先沿用 ETF清單模式），網址 hash 為 #/etf/list、#/etf/filter、#/etf/reverse、#/etf/overseas、#/etf/calendar。",
-"- 海外成分即時專區（2026-12-24 定案，第一版只做 00875 國泰網路資安）：ETF 子頁籤「海外即時」，清單 00875 卡片加「海外即時」標籤直達；美股開盤（台股已收盤）時看成分股即時漲跌預判隔天開盤。成分權重用成分股快照並標快照日期（投信官方即時持股/PCF 取不到不假裝即時）；美股報價 Yahoo Finance spark 批次一支請求含全部美股成分＋USD/TWD（直連失敗經 CORS relay），約 45 秒更新（本頁預設自動、可改手動）。成分列權重＋美股現價/正常盤漲跌幅＋貢獻 pp＋市場狀態/報價時間/延遲標示；加權估算＝Σ（權重×漲跌幅）÷覆蓋權重置頂大字，覆蓋率＝有報價權重÷快照總權重，<80% 標低可信；盤前/盤後變動不混入主估算、成分列小字標示；匯率貢獻（USD/TWD 現價/漲跌/估算 pp）分開一行未併入主估算，另給成分＋匯率合計參考；前五大貢獻/拖累置頂；非美股成分與期貨不計入顯示 --，報價取不到 -- 不編造；標示非官方、非即時淨值。快照未標上市地但美股上市者以代號對照計入（如 BlackBerry→BB、Open Text→OTEX）並標示。說明縮排預設收起。",
+"- 海外成分即時專區（2026-12-24 定案，第一版只做 00875 國泰網路資安）：ETF 子頁籤「海外即時」，清單 00875 卡片加「海外即時」標籤直達；美股開盤（台股已收盤）時看成分股即時漲跌預判隔天開盤。成分權重用成分股快照並標快照日期（投信官方即時持股/PCF 取不到不假裝即時）；美股報價主源東方財富即時（2026-12-25 修復手機整頁 --：Yahoo 無 CORS 標頭直連被擋、relay 不通，改與總覽國際指數同源的東方財富，105 那斯達克＋106 紐約雙市場代碼一支請求抓齊全部成分）、匯率鉅亨 FX:USDTWD，缺檔才用 Yahoo spark 經 relay 補齊；主源失敗自動重試一次，全失敗保留上次成功報價標時間並顯示原因與「重新抓取」鈕，約 45 秒更新（本頁預設自動、可改手動）。成分列權重＋美股現價/正常盤漲跌幅＋貢獻 pp＋市場狀態/報價時間/延遲標示；加權估算＝Σ（權重×漲跌幅）÷覆蓋權重置頂大字，覆蓋率＝有報價權重÷快照總權重，<80% 標低可信；盤前/盤後變動不混入主估算、成分列小字標示；匯率貢獻（USD/TWD 現價/漲跌/估算 pp）分開一行未併入主估算，另給成分＋匯率合計參考；前五大貢獻/拖累置頂；非美股成分與期貨不計入顯示 --，報價取不到 -- 不編造；標示非官方、非即時淨值。快照未標上市地但美股上市者以代號對照計入（如 BlackBerry→BB、Open Text→OTEX）並標示。說明縮排預設收起。",
 "- 配息紀錄不顯示最後買進日。",
 "",
 "## 介面與操作規則",
