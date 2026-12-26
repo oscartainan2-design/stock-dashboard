@@ -3353,38 +3353,67 @@ header .dockseg button,.refresh-rate button,.rh-rate button{
 .cat-nav .chipbtn.on .etf-sub-badge,.screen-tabs button.on .sub,
 .screen-mode-tabs button.on .sub,.pick-mode-tabs button.on .sub,
 .swf-side-tabs button.on .sub{color:#000000;opacity:1}
+
+/* ---------- 同步私人版 2026.12.26.75＋.76（公開版 2026.12.26.47）----------
+   子頁籤整排滑動（.75）：ETF 清單／篩選排序／成分股反查／選定明細／
+   主動共識／海外即時／配息整排單列橫向滑動，每個標籤依完整文字寬度
+   顯示：不換行、不縮放、不裁切、不重疊、不省略。
+   主標籤橫式滑動＋截圖/三點移第 2 列（.76）：第 1 列只剩主標籤，
+   橫式完整文字（行情監控/追蹤/技術分析/籌碼分析/基本面/ETF分析/
+   智慧監控/庫存損益）單列橫向滑動，同子頁籤模式；未選白字、選中
+   黃底黑字（.46 定版沿用），選中籤自動捲入可見範圍。第 2 列搜尋欄
+   佔其餘空間，右接 ↻刷新、📷截圖、⋯上下直排三點（距離很近、最右；
+   大字版/主題桌面顯示、手機收進⋯選單）；搜尋欄隱藏的頁三鍵靠右
+   不散開。大字版同式放大，字級放大後仍完整不裁切。 */
+.top-row1{display:block;padding:6px 8px 2px}
+.top-row1 #tabbar.tabs-in{display:flex;flex-wrap:nowrap;gap:6px;
+  max-width:100%;width:auto;overflow-x:auto;overflow-y:hidden;
+  padding:2px 2px 6px;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.top-row1 #tabbar.tabs-in::-webkit-scrollbar{display:none}
+.top-row1 #tabbar .tabbtn,.top-row1 #tabbar .tabbtn-etf{
+  flex:0 0 auto;width:auto;min-width:max-content;
+  height:44px;min-height:44px;padding:6px 14px;border-radius:10px;
+  white-space:nowrap;overflow:visible;text-overflow:clip;
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:16.5px;font-weight:700;line-height:1.2}
+.top-row1 #tabbar .tab-horizontal{display:inline;white-space:nowrap}
+.top-search-row{grid-template-columns:minmax(0,1fr) auto auto}
+header.tabs .top-search-row .rh-dock{position:static;flex:none;display:flex;
+  align-items:center;gap:2px;margin:0;padding:0;width:auto;max-width:none;
+  grid-column:auto;order:initial;justify-content:flex-end}
+.top-search-row .rh-brand,.top-search-row .rh-status{display:none!important}
+.top-search-row .rh-dock .big-toggle,.top-search-row .rh-dock .theme-toggle{
+  min-height:44px}
+.top-search-row .rh-dock .page-shot-btn,.top-search-row .rh-dock .rh-more{
+  min-width:44px;height:44px;min-height:44px;padding:4px 6px;
+  display:inline-flex;align-items:center;justify-content:center}
+html.large .top-row1 #tabbar .tabbtn,html.large .top-row1 #tabbar .tabbtn-etf{
+  height:50px;min-height:50px;padding:8px 16px;font-size:19px}
+html.large .top-search-row .rh-dock .big-toggle,
+html.large .top-search-row .rh-dock .theme-toggle,
+html.large .top-search-row .rh-dock .page-shot-btn,
+html.large .top-search-row .rh-dock .rh-more{height:50px;min-height:50px}
+html #view .cat-nav.etf-sub-nav{display:flex;flex-wrap:nowrap;gap:6px;
+  max-width:100%;overflow-x:auto;overflow-y:hidden;
+  padding:2px 2px 6px;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+html #view .cat-nav.etf-sub-nav::-webkit-scrollbar{display:none}
+html #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;
+  min-width:max-content;width:auto;white-space:nowrap;overflow:visible;
+  text-overflow:clip;padding:6px 14px;height:44px;min-height:44px;
+  border-radius:10px;font-size:16.5px}
+html #view .cat-nav.etf-sub-nav .chipbtn.on{border-radius:10px}
+html.large #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;
+  min-width:max-content;width:auto;white-space:nowrap;overflow:visible;
+  text-overflow:clip;padding:8px 16px;height:50px;min-height:50px;
+  font-size:19px}
 </style>
 </head>
 <body>
 <div class="topwrap">
 <div class="top-row1"><nav class="tabs-in" id="tabbar" aria-label="主要分頁"></nav>
-<nav class="rh-dock" id="rhDock" aria-label="頂欄工具列：大字版、主題、截圖與更多選單">
-  <span class="rh-brand" aria-hidden="true">股市看盤</span>
-  <span class="rh-status" id="rhRefreshStatus" role="status">自動刷新 每5秒</span>
-  <button type="button" id="bigToggle" class="btn big-toggle" aria-pressed="false" aria-label="切換大字版">
-    <span class="big-a" aria-hidden="true">大</span><span id="bigLabel">大字版：關</span></button>
-  <button type="button" id="themeToggle" class="btn theme-toggle" aria-label="切換深色／淺色背景">
-    <span class="theme-ico" id="themeIco" aria-hidden="true">◐</span><span id="themeLabel">主題：系統</span></button>
-  <span class="page-shot-wrap rh-shot-wrap">
-  <button type="button" class="rh-more page-shot-btn" id="pageShotBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="pageShotMenu" title="截圖：可見範圍／整頁長截圖（每一頁共用）" aria-label="截圖目前頁面，點按選擇可見範圍或整頁長截圖"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
-  <span class="rh-menu page-shot-menu" id="pageShotMenu" role="menu" aria-label="截圖方式選單" data-no-shot hidden>
-    <button type="button" role="menuitem" data-pageshot="visible" aria-label="可見範圍截圖"><span class="rh-check" aria-hidden="true"></span>可見範圍截圖</button>
-    <button type="button" role="menuitem" data-pageshot="full" aria-label="整頁長截圖"><span class="rh-check" aria-hidden="true"></span>整頁長截圖（全部入境）</button>
-  </span></span>
-  <span class="rh-more-wrap">
-  <button type="button" class="rh-more" id="rhMore" aria-haspopup="menu" aria-expanded="false" aria-controls="rhMoreMenu" aria-label="更多選單：登入帳號同步、大標籤自訂、連線診斷、規格包、App 下載、匯出匯入、深淺色主題"><span class="overflow-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
-  <span class="rh-menu" id="rhMoreMenu" role="menu" aria-label="更多選單" hidden>
-    <button type="button" role="menuitem" data-rhmenu="login"><span class="rh-check" aria-hidden="true"></span><span id="rhMenuLoginLabel">登入（帳號同步）</span></button>
-    <button type="button" role="menuitem" data-rhmenu="tabs"><span class="rh-check" aria-hidden="true"></span>大標籤自訂（顯示・順序）</button>
-    <button type="button" role="menuitem" data-rhmenu="sigcfg"><span class="rh-check" aria-hidden="true"></span>多空指標自訂（指數・個股）</button>
-    <button type="button" role="menuitem" data-rhmenu="diag"><span class="rh-check" aria-hidden="true"></span>連線診斷</button>
-    <button type="button" role="menuitem" data-rhmenu="spec"><span class="rh-check" aria-hidden="true"></span>規格包（下載・寄好友）</button>
-    <button type="button" role="menuitem" data-rhmenu="appdl"><span class="rh-check" aria-hidden="true"></span>App 下載（Android）</button>
-    <button type="button" role="menuitem" data-rhmenu="export"><span class="rh-check" aria-hidden="true"></span>匯出 / 匯入清單</button>
-    <button type="button" role="menuitem" data-rhmenu="big"><span class="rh-check" aria-hidden="true"></span>大字版開關</button>
-    <button type="button" role="menuitem" data-rhmenu="theme"><span class="rh-check" aria-hidden="true"></span><span id="rhMoreThemeLabel">深淺色主題</span></button>
-  </span></span>
-</nav></div>
+</div>
 <header class="tabs">
 <div class="top-search-row">
 <div class="search-in">
@@ -3412,6 +3441,33 @@ header .dockseg button,.refresh-rate button,.rh-rate button{
     <span class="rh-menu-sep" aria-hidden="true"></span>
     <button type="button" role="menuitem" id="rhMenuNow" data-rhmenu="now"><span class="rh-check" aria-hidden="true">↻</span>立即刷新</button>
   </span></span>
+<nav class="rh-dock" id="rhDock" aria-label="頂欄工具列：大字版、主題、截圖與更多選單">
+  <span class="rh-brand" aria-hidden="true">股市看盤</span>
+  <span class="rh-status" id="rhRefreshStatus" role="status">自動刷新 每5秒</span>
+  <button type="button" id="bigToggle" class="btn big-toggle" aria-pressed="false" aria-label="切換大字版">
+    <span class="big-a" aria-hidden="true">大</span><span id="bigLabel">大字版：關</span></button>
+  <button type="button" id="themeToggle" class="btn theme-toggle" aria-label="切換深色／淺色背景">
+    <span class="theme-ico" id="themeIco" aria-hidden="true">◐</span><span id="themeLabel">主題：系統</span></button>
+  <span class="page-shot-wrap rh-shot-wrap">
+  <button type="button" class="rh-more page-shot-btn" id="pageShotBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="pageShotMenu" title="截圖：可見範圍／整頁長截圖（每一頁共用）" aria-label="截圖目前頁面，點按選擇可見範圍或整頁長截圖"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
+  <span class="rh-menu page-shot-menu" id="pageShotMenu" role="menu" aria-label="截圖方式選單" data-no-shot hidden>
+    <button type="button" role="menuitem" data-pageshot="visible" aria-label="可見範圍截圖"><span class="rh-check" aria-hidden="true"></span>可見範圍截圖</button>
+    <button type="button" role="menuitem" data-pageshot="full" aria-label="整頁長截圖"><span class="rh-check" aria-hidden="true"></span>整頁長截圖（全部入境）</button>
+  </span></span>
+  <span class="rh-more-wrap">
+  <button type="button" class="rh-more" id="rhMore" aria-haspopup="menu" aria-expanded="false" aria-controls="rhMoreMenu" aria-label="更多選單：登入帳號同步、大標籤自訂、連線診斷、規格包、App 下載、匯出匯入、深淺色主題"><span class="overflow-dots" aria-hidden="true"><i></i><i></i><i></i></span></button>
+  <span class="rh-menu" id="rhMoreMenu" role="menu" aria-label="更多選單" hidden>
+    <button type="button" role="menuitem" data-rhmenu="login"><span class="rh-check" aria-hidden="true"></span><span id="rhMenuLoginLabel">登入（帳號同步）</span></button>
+    <button type="button" role="menuitem" data-rhmenu="tabs"><span class="rh-check" aria-hidden="true"></span>大標籤自訂（顯示・順序）</button>
+    <button type="button" role="menuitem" data-rhmenu="sigcfg"><span class="rh-check" aria-hidden="true"></span>多空指標自訂（指數・個股）</button>
+    <button type="button" role="menuitem" data-rhmenu="diag"><span class="rh-check" aria-hidden="true"></span>連線診斷</button>
+    <button type="button" role="menuitem" data-rhmenu="spec"><span class="rh-check" aria-hidden="true"></span>規格包（下載・寄好友）</button>
+    <button type="button" role="menuitem" data-rhmenu="appdl"><span class="rh-check" aria-hidden="true"></span>App 下載（Android）</button>
+    <button type="button" role="menuitem" data-rhmenu="export"><span class="rh-check" aria-hidden="true"></span>匯出 / 匯入清單</button>
+    <button type="button" role="menuitem" data-rhmenu="big"><span class="rh-check" aria-hidden="true"></span>大字版開關</button>
+    <button type="button" role="menuitem" data-rhmenu="theme"><span class="rh-check" aria-hidden="true"></span><span id="rhMoreThemeLabel">深淺色主題</span></button>
+  </span></span>
+</nav>
 </div>
 <div class="top-history-row" id="topHistoryRow">
   <span class="top-history-label">歷史</span>
@@ -3903,10 +3959,11 @@ const ETF_PAGE = 12; // 清單分頁每頁 12 檔＋內捲，整頁不被清單�
 // 照常可進該頁。設定存本機（persistUI）並隨帳號同步 settings。
 // 登入獨立一頁（2026-12-25 使用者要求）：排在最右邊、預設隱藏，
 // 從頂欄「⋯」→「登入（帳號同步）」進入；想常駐的人到大標籤自訂勾選顯示。
-// 頂部 3 列定版（2026-12-26，同步私人版 2026.12.26.70）：第 1 列
-// 大標籤一列全顯示，順序行情／追蹤／技術／籌碼／基本／ETF直排
-// E・T・F／智慧／庫存，右接 📷 與上下直排三點 ⋯（最右）；登入
-// 預設隱藏、勾選顯示時排在庫存右邊一併擠入同一列。
+// 頂部 3 列定版（2026-12-26，同步私人版 2026.12.26.76）：第 1 列
+// 主標籤橫式完整文字單列橫向滑動（行情監控／追蹤／技術分析／
+// 籌碼分析／基本面／ETF分析／智慧監控／庫存損益，不裁切）；
+// 📷截圖與上下直排三點 ⋯ 在第 2 列搜尋列右端（↻右邊、最右）；
+// 登入預設隱藏、勾選顯示時排在庫存損益右邊，滑動即可看到。
 const TOP_TAB_IDS = ["overview","track","tech","chips","fund","etf","smart","portfolio","login"];
 const OLD_DEFAULT_TAB_ORDER = ["overview","tech","chips","fund","etf","smart","track","portfolio","login"];
 function sanitizeHiddenTabs(raw) {
@@ -4340,7 +4397,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.46";
+const APP_VERSION = "2026.12.26.47";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -5034,7 +5091,7 @@ window.addEventListener("scroll", () => { lastScrollAt = Date.now(); lastInterac
 // details 展開狀態，不跳回頁面最上方。內層容器以「id 或類別＋表頭/欄位
 // 簽名＋同簽名序號」對應重繪前後；結構沒變的刷新（常態）逐一對回原
 // 容器，簽名對不上就不亂套（切頁/切子頁籤本來就該從頭看）。
-const SCROLL_KEEP_SEL = ".tblwrap,.history-scroll,.fund-scroll,.div-history,.kv,.etf-rev-menu,.etf-list-scroll,textarea,[data-scroll-keep]";
+const SCROLL_KEEP_SEL = ".tblwrap,.history-scroll,.fund-scroll,.div-history,.kv,.etf-rev-menu,.etf-list-scroll,.cat-nav.etf-sub-nav,textarea,[data-scroll-keep]";
 let renderSeq = 0; // 每次 render 遞增，延後還原只認最新一次重繪
 function scrollKeepSig(el) {
   if (el.id) return "id:" + el.id;
@@ -18299,10 +18356,14 @@ function render(scrollTop = true, bg = false) {
   document.querySelectorAll("#view [data-px-key]").forEach(el => {
     if (el.dataset.pxVal !== "") oldPx.set(el.dataset.pxKey, Number(el.dataset.pxVal));
   });
-  // 第 1 列大標籤一列全顯示（不橫捲、均分寬度）：短標籤＋ETF
-  // 直排 E/T/F 省寬度；📷 與 ⋯ 在 #tabbar 右側同一列（HTML 定版）。
-  $("#tabbar").innerHTML = visibleTopTabs().map(([id, label, short]) =>
-    `<button type="button" class="tabbtn ${id === "etf" ? "tabbtn-etf " : ""}${state.tab === id && !state.detail ? "on" : ""}" data-act="tab" data-v="${id}" aria-label="${label}分頁" title="${label}">${id === "etf" ? `<span class="etf-vertical" aria-hidden="true"><span>E</span><span>T</span><span>F</span></span>` : `<span class="tab-vertical" aria-hidden="true">${[...short].map((ch) => `<span>${ch}</span>`).join("")}</span>`}</button>`).join("");
+  // 第 1 列主標籤橫式完整文字單列橫向滑動（同步私人版 .76）：
+  // 每個標籤依完整文字寬度顯示不裁切；📷截圖與⋯直排三點在
+  // 第 2 列搜尋列右端（HTML 定版）。重畫保留標籤列橫捲位置，
+  // 背景刷新不跳回最左；切頁時選中籤捲入可見範圍（下方邏輯）。
+  const tabbarEl = $("#tabbar"), tabScrollLeft = tabbarEl.scrollLeft;
+  tabbarEl.innerHTML = visibleTopTabs().map(([id, label]) =>
+    `<button type="button" class="tabbtn ${id === "etf" ? "tabbtn-etf " : ""}${state.tab === id && !state.detail ? "on" : ""}" data-act="tab" data-v="${id}" aria-label="${label}分頁" title="${label}"><span class="tab-horizontal" aria-hidden="true">${label}</span></button>`).join("");
+  tabbarEl.scrollLeft = tabScrollLeft;
   // 全站共用一個查詢欄（第 2 列）：無放大鏡、無查詢鍵，輸入自動
   // 跳轉；placeholder 全站統一格式（籌碼與其他頁一致），追蹤頁
   // 標明選取後加入哪一份清單。
