@@ -3315,6 +3315,44 @@ html.large #view .ov-tag.date{font-size:16.5px}
 
 html.large #view #dInfo *{font-size:16px;line-height:1.55}
 html.large #view .track-pager-sub{font-size:16.5px}
+
+/* ---------- 同步私人版 2026.12.26.74（公開版 2026.12.26.46）----------
+   標籤字色（2026-12-26 使用者要求）：大標籤與子頁籤未選一律白字、
+   不要灰色（深色模式純白 #fff；淺色模式底色淺，改純黑保對比，
+   同樣不用灰字），選中一律黃底黑字——含原本只黃字＋黃底線的
+   子頁籤列（.cat-nav／#detailSeg）。大字版全體放大、字型統一、
+   主動共識說明縮排維持不變。強勢/弱勢多空紅綠語意色保留。 */
+:root{--tab-ink:#000000}
+html[data-theme="dark"]{--tab-ink:#ffffff}
+@media (prefers-color-scheme:dark){
+  html:not([data-theme="light"]){--tab-ink:#ffffff}
+}
+.tabbtn,.cat-nav .chipbtn,#detailSeg button,.seg button,.chipbtn,
+.etf-chip,.screen-tabs button,.screen-mode-tabs button,
+.pick-mode-tabs button,.swf-side-tabs button,
+header .dockseg button,.refresh-rate button,.rh-rate button{
+  color:var(--tab-ink)}
+.tabbtn:hover,.cat-nav .chipbtn:hover,#detailSeg button:hover,
+.seg button:hover,.chipbtn:hover,.etf-chip:hover{
+  color:var(--tab-ink)}
+.cat-nav .chipbtn .sub,.screen-tabs button .sub,
+.screen-mode-tabs button .sub,.pick-mode-tabs button .sub,
+.swf-side-tabs button .sub,.etf-chip .cnt,.etf-sub-badge{
+  color:inherit;opacity:1}
+.tabbtn.on,.cat-nav .chipbtn.on,#detailSeg button.on,.seg button.on,
+.chipbtn.on,.etf-chip.on,.screen-tabs button.on,
+.screen-mode-tabs button.on,.pick-mode-tabs button.on,
+.swf-side-tabs button.on,header .dockseg button.on,
+.refresh-rate button.on,.rh-rate button.on{
+  background:var(--accent);color:#000000;
+  border-color:var(--accent);font-weight:800}
+.cat-nav .chipbtn.on,#detailSeg button.on{
+  border-bottom-color:var(--accent);border-radius:10px 10px 0 0}
+.tabbtn.on .sub,.cat-nav .chipbtn.on .sub,#detailSeg button.on .sub,
+.seg button.on .sub,.chipbtn.on .sub,.etf-chip.on .cnt,
+.cat-nav .chipbtn.on .etf-sub-badge,.screen-tabs button.on .sub,
+.screen-mode-tabs button.on .sub,.pick-mode-tabs button.on .sub,
+.swf-side-tabs button.on .sub{color:#000000;opacity:1}
 </style>
 </head>
 <body>
@@ -4302,7 +4340,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.45";
+const APP_VERSION = "2026.12.26.46";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
