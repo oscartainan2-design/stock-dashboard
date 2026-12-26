@@ -4404,7 +4404,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.51";
+const APP_VERSION = "2026.12.26.52";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -11122,10 +11122,10 @@ function viewOverview() {
     <span class="ov-manage-btns">
     <button type="button" class="btn sm" data-act="gotoTech" data-period="5m" aria-label="分時走勢（技術分析）">分時走勢 ›</button>
     <button type="button" class="btn sm" data-act="gotoTech" data-period="1d" aria-label="K線（技術分析）">K線 ›</button>
-    <button type="button" class="btn sm world-sec-toggle" data-act="manageWorld" aria-expanded="${state.manageWorld}" aria-controls="worldPanel" aria-label="${state.manageWorld ? "完成新增，收起指數刪除／新增清單" : "展開指數刪除／新增清單"}">${state.manageWorld ? "完成新增 ▲" : "增減指數 ▸"}</button>
     </span></div>
-  ${worldPanel}
   <div class="ov-list" role="group" aria-label="指數與台指期即時報價"><div class="ov-colhead ov-head-2line"><span>名稱</span><span class="ov-head-right"><span>現價</span>${chgHeadBtn("成交量", "指數區左欄")}</span></div><div class="ov-colhead ov-head-2line ov-head-dup" aria-hidden="true"><span>名稱</span><span class="ov-head-right"><span>現價</span><span>${esc(chgHeadLabel("成交量"))}</span></span></div>${indexRows}</div>
+  <button type="button" class="btn sm world-sec-toggle" data-act="manageWorld" aria-expanded="${state.manageWorld}" aria-controls="worldPanel" aria-label="${state.manageWorld ? "收起指數刪除清單" : "展開指數刪除清單"}" style="width:100%;text-align:left;margin-top:.5rem">指數刪除清單（可新增／移除） ${state.manageWorld ? "▾ 收起" : "▸ 展開"}</button>
+  ${worldPanel}
   ${liveError ? `<p class="note err" role="alert">${esc(liveError)}</p>` : ""}
   <div class="foot-notes ov-notes" id="overviewNotes">
   <details class="ov-note-details cfg-note-details" data-details-key="overviewNotes"><summary>說明與自訂設定 ▸ 展開<span class="cfg-note-badge">多空指標可自訂</span></summary><div class="ov-note-body"><div class="note-subhead">指數多／空／中標籤（多空指標，可自訂）</div><p class="note">每個指數（台指期日盤／夜盤各以該盤日K判定）名稱後標（<span class="name-sig sig-long">多</span>）紅底白字、（<span class="name-sig sig-short">空</span>）綠底白字或（<span class="name-sig sig-neutral">中</span>）灰底白字，括號與名字不上色；增減指數清單與指數詳情頁標題同步顯示。判定不是看當日漲跌，而是日K多空指標計分，指標可自訂增減、門檻數字可調（調整壞了面板內有「回復預設」）：</p>
