@@ -4404,7 +4404,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.49";
+const APP_VERSION = "2026.12.26.50";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -18050,7 +18050,7 @@ function viewSmart() {
 // ---------- render ----------
 // 第三欄是手機簡稱：分頁一列排完不換行（當沖已併入庫存頁切換），全名保留在 aria-label 與寬螢幕。
 // 登入排最右、預設隱藏（平常顯示 8 個），勾選顯示後變 9 個、簡稱照樣一列排完。
-const TABS = [["overview","行情監控","行情"],["track","追蹤","追蹤"],["tech","技術分析","技術"],["chips","籌碼分析","籌碼"],["fund","基本面","基本"],["etf","ETF分析","ETF"],["smart","智慧監控","智慧"],["portfolio","庫存損益","庫存"],["login","登入","登入"]];
+const TABS = [["overview","行情","行情"],["track","追蹤","追蹤"],["tech","技術","技術"],["chips","籌碼","籌碼"],["fund","基本面","基本"],["etf","ETF","ETF"],["smart","智慧","智慧"],["portfolio","損益","損益"],["login","登入","登入"]];
 let firstRender = true;
 
 // ---------- 手機「上一步」：只有真層逐層退（瀏覽器歷史整合） ----------
