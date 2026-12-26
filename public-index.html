@@ -4429,7 +4429,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.54";
+const APP_VERSION = "2026.12.26.55";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -14101,7 +14101,7 @@ function viewTech() {
   <div class="term-layout two">
     <section>
       <div class="toolbar">
-      <select id="techSymbol" aria-label="選擇技術分析標的（指數・台指期與ETF・個股分組）">${symbolOptionsHtml(syms, curId, false)}</select>
+      <span class="note" style="white-space:nowrap;font-weight:600">誰有買：</span><select id="techSymbol" aria-label="選擇技術分析標的（指數・台指期與ETF・個股分組）">${symbolOptionsHtml(syms, curId, false)}</select>
       ${curId==="TXF" ? segBtns([["all","全時段"],["day","日盤"],["night","夜盤"]], state.txSession, "txSession") : ""}
       <span class="spacer"></span><button type="button" class="btn sm" data-act="techDetail" aria-label="開啟詳情頁">詳情／五檔 ›</button></div>
       <p class="note" id="techSideNote"${noteHidden("tech")} style="margin:0 0 6px">本頁不自動刷新（指數・台指期・個股・ETF 都一樣，詳情頁「技術分析」頁籤同理）：顯示進入當下的資料、不自動重繪，頂欄自動選項停用、以前的自動設定不生效；要更新按頂欄「↻」刷新選單的「立即刷新」，切換標的/週期照常即時抓取，離開技術分析後其他頁照原來的自動/手動設定。查其他個股用頂欄查詢列（全站共用目前個股：在任一頁點選或查詢個股，切到技術／籌碼／基本面／ETF／智慧等頁直接顯示同一檔，不用重複輸入、查詢欄保持清空；指數／台指期點選同理帶入本頁）。台股個股／ETF／加權／櫃買日K目標收集近 5 年並存這台裝置的本地資料庫，之後只增量補抓；圖表預設依螢幕寬自動顯示約 90–120 根（也可選 140／250／500／1000 根，拖曳平移可看更早歷史），K線下方常駐成交量副圖，選 KD／MACD／RSI 時再加在量圖下方，指標以本地完整歷史計算。分K不再只有當天：1分約7天、5／15／30分約60天、60分約2年（Yahoo 經公開轉接抓大區間，最新根以鉅亨最近時段補新），4時由60分合成；抓到的分K存本地累積合併、增量補新，圖下標示根數與起訖日期。台指期 Yahoo 無代號，靠鉅亨最近時段＋本地累積；櫃買指數無分K來源。國外指數（日經225、TOPIX、KOSPI、KOSDAQ、道瓊、標普500、那斯達克、費城半導體、VIX、羅素2000等）日K與分K多來源平行抓取：Yahoo（公開轉接 query1/query2）＋東方財富K線＋騰訊K線自動切換合併，快照保底、最新報價補根，圖下常駐標實際來源、根數、最後一根時間與抓取時間；休市/未開盤顯示最後收盤K線並標狀態，全部抓不到顯示 -- 與逐源原因，不造假。說明預設縮排收起，點頂欄「說明」展開。</p>
@@ -18004,7 +18004,7 @@ function backtestHtml() {
     <p class="note" id="smartBacktestNote2"${noteHidden("smartBacktest")}>策略：MA${bt.fast} 上穿 MA${bt.slow} 買進、下穿賣出，收盤價成交；預設回測近一年（可切半年／三年／五年），期初空手、均線以期間前日K暖身${shortData ? "；本檔日K不足近" + periodLabel + "，期間以實際最早日期起算" : ""}。未計手續費、證交稅與滑價，過去績效不代表未來。日K來源 FinMind 直抓或快照（${esc(SNAP.asOf)}）。</p>`;
   } else if (bars) result = `<p class="note err">日K根數不足（需大於慢線天數），請縮短慢線或換標的。</p>`;
   return `<div class="card"><div class="formgrid">
-    <div class="field"><label for="btCode">標的代號</label><input type="text" id="btCode" value="${esc(bt.code)}" maxlength="7" list="btOpts" aria-label="回測標的代號">
+    <div class="field"><label>誰有買：</label></div><div class="field"><label for="btCode">標的代號</label><input type="text" id="btCode" value="${esc(bt.code)}" maxlength="7" list="btOpts" aria-label="回測標的代號">
       <datalist id="btOpts">${opts.map(c=>`<option value="${c}">${esc(stockLabel(c, knownName(c) || c))}</option>`).join("")}</datalist></div>
     <div class="field"><label for="btFast">快線 MA（天）</label><input type="number" id="btFast" value="${bt.fast}" min="2" max="120" aria-label="快線天數"></div>
     <div class="field"><label for="btSlow">慢線 MA（天）</label><input type="number" id="btSlow" value="${bt.slow}" min="3" max="240" aria-label="慢線天數"></div>
