@@ -3416,6 +3416,31 @@ html.large #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;
 .rh-menu .big-toggle[aria-pressed="true"] #bigLabel{color:inherit}
 .rh-menu .big-toggle[aria-pressed="true"]:hover:not(:disabled),.rh-menu .big-toggle[aria-pressed="true"]:active:not(:disabled){background:transparent;color:var(--accent);border-color:var(--accent)}
 html.large .rh-menu .big-toggle{min-width:64px;height:50px;min-height:50px;padding:6px 12px;font-size:19px}
+
+/* ---------- .54 美化（2026-12-26）：籌碼日期橫排、基本面名稱橫排、
+   基本面 2 行 B 式（左名稱/期別營收、右年=YoY/月=MoM）、卡片留白 ---------- */
+.tblwrap{border-radius:14px;overflow-x:auto}
+.tblwrap table{border-collapse:separate;border-spacing:0}
+.tblwrap th,.tblwrap td{white-space:nowrap;word-break:keep-all;overflow-wrap:normal;padding:9px 10px}
+.tblwrap th:first-child,.tblwrap td:first-child{min-width:7.5rem}
+.tblwrap.fundtbl th:first-child,.tblwrap.fundtbl td:first-child,
+.tblwrap.fund-tbl th:first-child,.tblwrap.fund-tbl td:first-child{min-width:8.25rem}
+.namebtn{max-width:none;white-space:nowrap}
+.funcblock,.card{border-radius:14px}
+.fund-b-card{background:var(--surface,var(--panel));border:1.5px solid var(--border,var(--line));border-radius:14px;padding:16px;margin:6px 0 10px}
+.fund-b-main{display:flex;align-items:center;gap:10px}
+.fund-b-left{flex:1 1 auto;min-width:0}
+.fund-b-name{font-size:20px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fund-b-code{margin-left:8px;font-size:14px;font-weight:600;color:var(--dim)}
+.fund-b-period{margin-top:6px;font-size:15px;color:var(--dim);white-space:nowrap}
+.fund-b-period strong{font-size:18px;color:var(--text)}
+.fund-b-right{flex:none;display:flex;flex-direction:column;gap:8px}
+.fund-b-row{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.fund-b-tag{flex:none;width:1.7em;height:1.7em;line-height:1.7em;text-align:center;border-radius:8px;background:var(--surface2,var(--panel));border:1px solid var(--border,var(--line));font-size:13px;font-weight:700;color:var(--dim)}
+.fund-b-pct{min-width:4.4em;text-align:right;font-size:19px;font-weight:800;line-height:1.2}
+.fund-b-sub{margin-top:12px;padding-top:10px;border-top:1px solid var(--border,var(--line));font-size:13px;color:var(--dim)}
+html.large .fund-b-name{font-size:24px}html.large .fund-b-pct{font-size:23px}
+html.large .tblwrap th:first-child,html.large .tblwrap td:first-child{min-width:9.5rem}
 </style>
 <style>/* .49 字小/字大在⋯選單內 */.rh-menu .big-toggle{width:100%;justify-content:center}</style><style>/* .51 大標籤間距0字體保持 */.top-row1 #tabbar.tabs-in{gap:0!important}</style></head>
 <body>
@@ -4404,7 +4429,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.53";
+const APP_VERSION = "2026.12.26.54";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -16129,14 +16154,16 @@ function viewFund() {
       const lMom = chgPct(l.revenue, lPrevM), lYoy = chgPct(l.revenue, lPrevY);
       const lCumYoy = lCumPrev ? chgPct(lCum, lCumPrev) : null;
       title = `營收・月（共 ${rev.length} 個月，${f.y}/${String(f.m).padStart(2, "0")}～${l.y}/${String(l.m).padStart(2, "0")}）`;
-      strip = stripHtml([
-        ["最新月營收", `${fmt(l.revenue / 1e8, 1)} 億`],
-        ["MoM", stripPct(lMom), cls(lMom)],
-        ["YoY", stripPct(lYoy), cls(lYoy)],
-        ["當年累計YoY", stripPct(lCumYoy), cls(lCumYoy)]],
-        `營收摘要（${l.y}年${l.m}月）：最新月營收、MoM月增、YoY年增、當年累計YoY`);
+      strip = `<div class="fund-b-card num" aria-label="月營收摘要"><div class="fund-b-main">
+        <div class="fund-b-left"><div class="fund-b-name">${esc(name)}<span class="fund-b-code">${esc(code)}</span></div>
+        <div class="fund-b-period">${l.y}/${String(l.m).padStart(2,"0")} · 營收 <strong>${fmt(l.revenue / 1e8, 1)} 億</strong></div></div>
+        <div class="fund-b-right">
+        <div class="fund-b-row"><span class="fund-b-tag">年</span><span class="fund-b-pct ${cls(lYoy)}">${stripPct(lYoy)}</span></div>
+        <div class="fund-b-row"><span class="fund-b-tag">月</span><span class="fund-b-pct ${cls(lMom)}">${stripPct(lMom)}</span></div>
+        </div></div>
+        <div class="fund-b-sub">當年累計營收 ${fmt(lCum / 1e8, 1)} 億 · 累計年增 <span class="${cls(lCumYoy)}">${stripPct(lCumYoy)}</span></div></div>`;
       table = `<div class="tblwrap fund-tbl fund-scroll"><table>
-        <thead><tr><th>年月</th><th>營收(億)</th><th>MoM月增</th><th>YoY年增</th><th>累計(億)</th><th>累計YoY</th></tr></thead>
+        <thead><tr><th>年月</th><th>營收(億)</th><th>月</th><th>年</th><th>累計(億)</th><th>累計YoY</th></tr></thead>
         <tbody>${rows}</tbody></table></div>`;
     } else if (mode === "quarter") {
       const qMap = new Map();
