@@ -3417,7 +3417,7 @@ html.large #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;
 .rh-menu .big-toggle[aria-pressed="true"]:hover:not(:disabled),.rh-menu .big-toggle[aria-pressed="true"]:active:not(:disabled){background:transparent;color:var(--accent);border-color:var(--accent)}
 html.large .rh-menu .big-toggle{min-width:64px;height:50px;min-height:50px;padding:6px 12px;font-size:19px}
 </style>
-<style>/* .49 字小/字大在⋯選單內 */.rh-menu .big-toggle{width:100%;justify-content:center}</style></head>
+<style>/* .49 字小/字大在⋯選單內 */.rh-menu .big-toggle{width:100%;justify-content:center}</style><style>/* .51 大標籤間距0字體保持 */.top-row1 #tabbar.tabs-in{gap:0!important}</style></head>
 <body>
 <div class="topwrap">
 <div class="top-row1"><nav class="tabs-in" id="tabbar" aria-label="主要分頁"></nav>
@@ -4404,7 +4404,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.50";
+const APP_VERSION = "2026.12.26.51";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
