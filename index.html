@@ -1905,7 +1905,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.49";
+const APP_VERSION="2026.12.26.50";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -5055,14 +5055,14 @@ document.addEventListener("click",e=>{
 /* 版面統一 canonical（2026-12-26）：大標籤預設 9 個，追蹤獨立、庫存在追蹤之後、
    登入最右預設隱藏；子頁籤膠囊列在頁標題下方（placeSubrow）。 */
 const CATS=[
- {id:"market",label:"行情監控",short:"行情",subs:[["overview","總覽"]]},
+ {id:"market",label:"行情",short:"行情",subs:[["overview","總覽"]]},
  {id:"tracking",label:"追蹤",short:"追蹤",subs:[["list","追蹤清單"]]},
- {id:"tech",label:"技術分析",short:"技術",subs:[["chart","技術分析"],["backtest","策略回測"]]},
- {id:"chips",label:"籌碼分析",short:"籌碼",subs:[["market","大盤籌碼"],["stock","個股籌碼"]]},
+ {id:"tech",label:"技術",short:"技術",subs:[["chart","技術分析"],["backtest","策略回測"]]},
+ {id:"chips",label:"籌碼",short:"籌碼",subs:[["market","大盤籌碼"],["stock","個股籌碼"]]},
  {id:"fund",label:"基本面",short:"基本",subs:[["fund","基本面"]]},
- {id:"etf",label:"ETF分析",short:"ETF",subs:[["list","清單"],["filter","篩選排序"],["reverse","成分股反查"],["detail","選定明細"],["consensus","主動共識"],["overseas","海外即時"],["calendar","配息"]]},
- {id:"smart",label:"智慧監控",short:"智慧",subs:[["alerts","追蹤警示"],["screening","選股"]]},
- {id:"portfolio",label:"庫存損益",short:"庫存",subs:[["holdings","庫存損益"],["daytrade","當沖模式"]]},
+ {id:"etf",label:"ETF",short:"ETF",subs:[["list","清單"],["filter","篩選排序"],["reverse","成分股反查"],["detail","選定明細"],["consensus","主動共識"],["overseas","海外即時"],["calendar","配息"]]},
+ {id:"smart",label:"智慧",short:"智慧",subs:[["alerts","追蹤警示"],["screening","選股"]]},
+ {id:"portfolio",label:"損益",short:"損益",subs:[["holdings","庫存損益"],["daytrade","當沖模式"]]},
  {id:"login",label:"登入",short:"登入",subs:[["sync","帳號同步"]]}];
 /* 登入獨立一頁（2026-12-25 使用者要求）：排在分類最後（預設排序最右邊），
    標籤預設隱藏（settings.hiddenCats 含 login，見 loginCatV1 遷移）；
