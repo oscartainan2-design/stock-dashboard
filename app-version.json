@@ -1,1 +1,10 @@
-{"version":"v1.4","versionCode":5,"date":"2026-12-25","file":"stock-dashboard-public-v1.4.apk","sha256":"9f157dcfe3861bdabaf123ee46741cfbf0b152f5dba7da1cb8104549f48b729b","size":1491573,"cloudflare":"https://awsc8086.pages.dev/stock-dashboard-public-v1.4.apk","github":"https://oscartainan2-design.github.io/stock-dashboard/stock-dashboard-public-v1.4.apk","downloadPage":"https://awsc8086.pages.dev/app.html"}
+{
+  "version": "v1.4",
+  "apk": "stock-dashboard-public-v1.4.apk",
+  "keep_old_versions": 3,
+  "mirrors": [
+    "https://awsc8086.pages.dev/",
+    "https://awsc8086.netlify.app/",
+    "https://oscartainan2-design.github.io/stock-dashboard/"
+  ]
+}
