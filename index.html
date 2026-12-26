@@ -8,6 +8,45 @@
 #refreshMenuBtn:not(.auto) .rfsec{color:#fff}
 #refreshMenuBtn:not(.auto) .rficon{color:#fff}
 #refreshMenuBtn.auto .rfsec{color:#e01b1b}
+/* 主標籤橫式滑動＋截圖/⋯移第2列（2026-12-26 同步私人版 2026.12.26.76，
+   HTML版 .47）：第1列主標籤改橫式（行情 追蹤 技術 籌碼 基本 ETF 智慧
+   庫存，登入顯示時同式）一列左右滑動、每籤文字完整顯示不截斷不直排，
+   與 ETF 子頁籤同一滑動模式（未選白字、選中黃底黑字膠囊，選中籤自動
+   捲進可見範圍）；截圖鍵與直排三點⋯移至第2列搜尋列右側（搜尋欄→🎤→
+   ↻→📷→⋯），截圖選單/⋯選單照常。ETF 子頁籤（清單 篩選排序 成分股
+   反查 選定明細 主動共識 海外即時 配息）一列滑動、字體全部完整清楚
+   顯示，大字版亦滑動不換行不裁切。 */
+.catrow{padding:.15rem .55rem 0}
+.catrow nav.cats{flex:1 1 auto;min-width:0;display:flex!important;flex-wrap:nowrap;
+  gap:.25rem;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
+.catrow nav.cats::-webkit-scrollbar{display:none}
+.catrow nav.cats button{flex:0 0 auto;min-width:0;height:2.5rem;min-height:2.5rem;
+  padding:.3rem .8rem;font-size:1.02rem;line-height:1.2;white-space:nowrap;
+  border-radius:.65rem}
+.cats .cathoriz{display:inline;white-space:nowrap}
+.searchrow .utilbar{order:3;flex:0 0 auto;display:flex;align-items:center;
+  gap:.3rem;padding:0;background:transparent}
+.searchrow .utilbar .brand,.searchrow .utilbar .refreshstate,
+.searchrow .utilbar #bigBtn,.searchrow .utilbar #themeBtn{display:none}
+.searchrow .utilbar .page-shot-btn,.searchrow .utilbar #utilMore{
+  min-width:2.55rem;height:2.7rem;min-height:2.7rem;padding:.2rem .35rem}
+#subrow .subs,nav.subs{display:flex;flex-wrap:nowrap;overflow-x:auto;
+  overflow-y:hidden;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#subrow .subs::-webkit-scrollbar,nav.subs::-webkit-scrollbar{display:none}
+#subrow .subs button,nav.subs button{flex:0 0 auto;min-width:0;white-space:nowrap;
+  overflow:visible;text-overflow:clip;padding:.32rem .85rem}
+html.big #subrow .subs{display:flex;overflow-x:auto}
+html.big .subs button{white-space:nowrap}
+@media(max-width:640px){
+ .catrow{padding:.1rem .4rem 0}
+ .catrow nav.cats button{height:2.45rem;min-height:2.45rem;padding:.28rem .7rem;
+   font-size:1rem}
+ .searchrow{gap:.35rem}
+ .searchrow .utilbar{gap:.25rem}
+ .searchrow .utilbar .page-shot-btn,.searchrow .utilbar #utilMore{
+   min-width:2.4rem;height:2.55rem;min-height:2.55rem}
+}
 </style><style>html img,html video,html canvas{height:revert-layer}@layer base{:where(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],a[href],summary,select,input:is([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=submit],[type=button],[type=reset])){cursor:pointer}:where(:disabled,[aria-disabled=true]){cursor:not-allowed}@media (hover:hover){:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:hover:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent))}}:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:active:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 16%,transparent),color-mix(in srgb,currentColor 16%,transparent))}:where(:focus-visible){outline:2px solid var(--space-accent,var(--accent,Highlight));outline-offset:2px}:where(body){overflow-wrap:break-word}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1729,6 +1768,16 @@ nav.subs button[data-sub="strong"].on,nav.subs button[data-sub="weak"].on{
 <div class="topwrap">
  <div class="catrow">
   <nav class="cats" id="cats" aria-label="主分類"></nav>
+  <span class="edition" aria-label="版別">HTML版</span>
+ </div>
+ <header>
+  <div class="searchrow" id="searchRow">
+    <div class="searchwrap">
+      <input id="search" type="text" placeholder="搜尋代號／名稱（如 2330、台積電）" autocomplete="off" aria-label="搜尋／查詢個股（全站共用同一欄）">
+      <button class="btn" id="voiceBtn" title="語音搜尋：按一下說出代號或名稱" aria-label="語音搜尋"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg><span id="voiceLabel">語音</span></button>
+      <div id="suggest" class="suggest" hidden=""></div>
+    </div>
+    <span class="refreshwrap"><button type="button" id="refreshMenuBtn" class="auto" aria-haspopup="menu" aria-expanded="false" title="目前頁面刷新模式（每頁各自記住，預設行情總覽自動、其他頁手動）" aria-label="刷新模式：自動5秒，點開選單改3秒／5秒／手動"><span class="rfsec" aria-hidden="true">5</span><span class="rficon" aria-hidden="true">↻</span></button><span class="refreshmenu" id="refreshMenu" role="menu" aria-label="刷新模式選單" hidden><button type="button" role="menuitemradio" data-refresh-choice="auto3">自動3秒</button><button type="button" role="menuitemradio" data-refresh-choice="auto5">自動5秒</button><button type="button" role="menuitemradio" data-refresh-choice="manual">手動刷新</button><button type="button" role="menuitem" id="dockRefresh" title="立即刷新目前頁面的即時資料">↻ 立即刷新</button><span class="rmnote" id="refreshMenuNote"></span></span></span>
   <div class="utilbar">
    <div class="brand">股市看盤</div>
    <span class="refreshstate" id="refreshStatus" role="status">自動5秒刷新</span>
@@ -1749,16 +1798,6 @@ nav.subs button[data-sub="strong"].on,nav.subs button[data-sub="weak"].on{
     <button class="btn primary" id="exportHtmlBtn">匯出HTML檔</button>
    </div>
   </div>
-  <span class="edition" aria-label="版別">HTML版</span>
- </div>
- <header>
-  <div class="searchrow" id="searchRow">
-    <div class="searchwrap">
-      <input id="search" type="text" placeholder="搜尋代號／名稱（如 2330、台積電）" autocomplete="off" aria-label="搜尋／查詢個股（全站共用同一欄）">
-      <button class="btn" id="voiceBtn" title="語音搜尋：按一下說出代號或名稱" aria-label="語音搜尋"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21"/><path d="M8.5 21h7"/></svg><span id="voiceLabel">語音</span></button>
-      <div id="suggest" class="suggest" hidden=""></div>
-    </div>
-    <span class="refreshwrap"><button type="button" id="refreshMenuBtn" class="auto" aria-haspopup="menu" aria-expanded="false" title="目前頁面刷新模式（每頁各自記住，預設行情總覽自動、其他頁手動）" aria-label="刷新模式：自動5秒，點開選單改3秒／5秒／手動"><span class="rfsec" aria-hidden="true">5</span><span class="rficon" aria-hidden="true">↻</span></button><span class="refreshmenu" id="refreshMenu" role="menu" aria-label="刷新模式選單" hidden><button type="button" role="menuitemradio" data-refresh-choice="auto3">自動3秒</button><button type="button" role="menuitemradio" data-refresh-choice="auto5">自動5秒</button><button type="button" role="menuitemradio" data-refresh-choice="manual">手動刷新</button><button type="button" role="menuitem" id="dockRefresh" title="立即刷新目前頁面的即時資料">↻ 立即刷新</button><span class="rmnote" id="refreshMenuNote"></span></span></span>
   </div>
  </header>
 </div>
@@ -1859,7 +1898,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.46";
+const APP_VERSION="2026.12.26.47";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -5350,7 +5389,7 @@ function scrollSelectedTabs(){setTimeout(()=>{
       else if(left+el.offsetWidth>row.scrollLeft+row.clientWidth)
         row.scrollLeft=left+el.offsetWidth-row.clientWidth+8})}},60)}
 function renderNav(){const visCats=visibleCats(),catsEl=$("#cats");
- catsEl.innerHTML=visCats.map(c=>`<button data-cat="${c.id}" class="${route.cat===c.id?"on":""}" title="${c.label}" aria-label="${c.label}">${c.id==="etf"?`<span class="catetf" aria-hidden="true"><span>E</span><span>T</span><span>F</span></span>`:`<span class="catvert" aria-hidden="true">${[...c.short].map(ch=>`<span>${ch}</span>`).join("")}</span>`}</button>`).join("");
+ catsEl.innerHTML=visCats.map(c=>`<button data-cat="${c.id}" class="${route.cat===c.id?"on":""}" title="${c.label}" aria-label="${c.label}"><span class="cathoriz" aria-hidden="true">${c.short}</span></button>`).join("");
   const si=$("#search");if(si)si.placeholder="搜尋代號／名稱（如 2330、台積電）";
    /* 頂部3列定版（2026-12-26）：第2列搜尋列全站常駐同一格式——
       行情頁補個股搜尋欄、籌碼與其他頁統一（無放大鏡、無查詢鍵，
@@ -5644,7 +5683,7 @@ async function refreshAfterDataChange(){
  try{await withScrollPreserved(()=>render(true,true),"full")}
  catch(e){}
  finally{dataChangeRefreshing=false}}
-const localNotice=introHtml("HTML版說明","HTML 版：追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；登入帳號同步獨立成「登入」一頁（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按工具列「⋯」選單「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按工具列「⋯」選單「規格包（下載・寄好友）」下載或寄送；要裝手機 App，按工具列「⋯」→「App 下載」下載公開版 App v1.4（Android APK，檔名 stock-dashboard-public-v1.4.apk 含版本，約 1.49 MB；主下載 Cloudflare、備援 Netlify、GitHub 暫保留，另有獨立下載頁 app.html（Cloudflare／Netlify））。登入帳號同步可按工具列「登入」（手機在「⋯」選單內，未登入顯示「○ 登入（帳號同步）」、已登入顯示「● 登入（帳號同步）」），點按直達獨立的「登入」頁。大標籤一列全顯示（行情／追蹤／技術／籌碼／基本／ETF直排E/T/F／智慧／庫存／登入，右接📷截圖與⋯）可在工具列「大標籤自訂（顯示・順序）」（在「⋯」選單內）勾選是否出現並移動順序（拖 ⠿ 或按 ↑／↓，可一鍵恢復預設順序），行情～庫存預設顯示、「登入」預設隱藏且排序在最右邊，至少保留一個，設定存本機並隨帳號同步；隱藏只是藏標籤，查詢或深連結仍可進入該頁。刷新模式每頁各自記住：頂部第2列搜尋欄右側↻鈕（上方紅色數字=自動秒數、手動顯示「手」；點開選自動3秒／自動5秒／手動刷新／立即刷新）；全站只留第2列共用搜尋欄（行情頁也有、追蹤加股用這一欄、無放大鏡無查詢鍵、輸入完整代號自動跳轉，不另設第二個搜尋欄；ETF／成分篩選是篩選條件、非查詢欄），預設行情總覽自動、其他頁面（追蹤／籌碼／基本面／ETF／智慧監控／庫存（含當沖）／登入／詳情）手動；技術分類全部子頁（技術圖表／策略回測等）與指數技術分析、指數詳情、個股詳情「技術」頁籤一律不自動刷新、只能按↻手動更新，選單自動選項停用、舊存自動設定清除不生效，離開後其他頁原模式不變；切到自動該頁依選定 3秒／5秒自動刷新（切換當下立刻刷新一次），切到手動停止自動、按↻選單「↻ 立即刷新」手動更新，下次進該頁沿用上次模式。手動時進入頁面顯示最後一次刷新資料；查詢新標的／切換條件照常即時抓取。修改資料（新增／刪除個股與追蹤清單、庫存、警示、指數、匯入、設定等）完成後立即原地刷新一次（保留捲動位置與展開狀態），不等自動刷新週期，也不重複連續刷新；帳號同步收到新資料同樣即時更新畫面。↻鈕上方紅色數字（3/5）或「手」顯示目前頁面刷新模式，點開選自動3秒／自動5秒／手動刷新／立即刷新。全站共用目前個股：在任一頁點選/查詢個股（如行情點 8086）或指數/台指期後，切到技術/籌碼/基本面/ETF/智慧監控等頁直接顯示該檔資料，不需重複輸入、搜尋欄保持清空，任一頁改查新股全站同步，重新開啟記住最後一檔（存本機、不同步）。");
+const localNotice=introHtml("HTML版說明","HTML 版：追蹤／基本面清單與查詢歷史／庫存存在<b>這台裝置的瀏覽器</b>；登入帳號同步獨立成「登入」一頁（僅 HTML/App 版），另一台裝置/App 登入同帳號即可共享清單、雙邊編輯，不與私人完整版伺服器自動同步。搬移也可用「追蹤」頁的匯出／匯入代碼（預設不含庫存）；要帶去別台裝置，按工具列「⋯」選單「匯出HTML檔」存成單一檔案開啟即可；要把專案規格給好友，按工具列「⋯」選單「規格包（下載・寄好友）」下載或寄送；要裝手機 App，按工具列「⋯」→「App 下載」下載公開版 App v1.4（Android APK，檔名 stock-dashboard-public-v1.4.apk 含版本，約 1.49 MB；主下載 Cloudflare、備援 Netlify、GitHub 暫保留，另有獨立下載頁 app.html（Cloudflare／Netlify））。登入帳號同步可按工具列「登入」（手機在「⋯」選單內，未登入顯示「○ 登入（帳號同步）」、已登入顯示「● 登入（帳號同步）」），點按直達獨立的「登入」頁。大標籤橫式一列左右滑動、文字完整顯示（行情／追蹤／技術／籌碼／基本／ETF／智慧／庫存／登入；📷截圖與直排三點⋯在第2列搜尋列右側）可在工具列「大標籤自訂（顯示・順序）」（在「⋯」選單內）勾選是否出現並移動順序（拖 ⠿ 或按 ↑／↓，可一鍵恢復預設順序），行情～庫存預設顯示、「登入」預設隱藏且排序在最右邊，至少保留一個，設定存本機並隨帳號同步；隱藏只是藏標籤，查詢或深連結仍可進入該頁。刷新模式每頁各自記住：頂部第2列搜尋欄右側↻鈕（上方紅色數字=自動秒數、手動顯示「手」；點開選自動3秒／自動5秒／手動刷新／立即刷新）；全站只留第2列共用搜尋欄（行情頁也有、追蹤加股用這一欄、無放大鏡無查詢鍵、輸入完整代號自動跳轉，不另設第二個搜尋欄；ETF／成分篩選是篩選條件、非查詢欄），預設行情總覽自動、其他頁面（追蹤／籌碼／基本面／ETF／智慧監控／庫存（含當沖）／登入／詳情）手動；技術分類全部子頁（技術圖表／策略回測等）與指數技術分析、指數詳情、個股詳情「技術」頁籤一律不自動刷新、只能按↻手動更新，選單自動選項停用、舊存自動設定清除不生效，離開後其他頁原模式不變；切到自動該頁依選定 3秒／5秒自動刷新（切換當下立刻刷新一次），切到手動停止自動、按↻選單「↻ 立即刷新」手動更新，下次進該頁沿用上次模式。手動時進入頁面顯示最後一次刷新資料；查詢新標的／切換條件照常即時抓取。修改資料（新增／刪除個股與追蹤清單、庫存、警示、指數、匯入、設定等）完成後立即原地刷新一次（保留捲動位置與展開狀態），不等自動刷新週期，也不重複連續刷新；帳號同步收到新資料同樣即時更新畫面。↻鈕上方紅色數字（3/5）或「手」顯示目前頁面刷新模式，點開選自動3秒／自動5秒／手動刷新／立即刷新。全站共用目前個股：在任一頁點選/查詢個股（如行情點 8086）或指數/台指期後，切到技術/籌碼/基本面/ETF/智慧監控等頁直接顯示該檔資料，不需重複輸入、搜尋欄保持清空，任一頁改查新股全站同步，重新開啟記住最後一檔（存本機、不同步）。");
 function quoteCells(q){if(!q)return`<span class="dim">--</span>`;
   return`<span class="num ${cls(q.change)}"><b>${fmt(q.price)}</b> ${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>`}
 /* ---------- 總覽 ---------- */
@@ -11602,7 +11641,8 @@ function buildSpecMd(){
  "- 追蹤頁新增/管理清單收在「＋ 新增／管理清單」；ETF 篩選一列橫捲；技術參數摺疊；智慧條件摺疊、結果首屏。",
  "- 本輪同步私人版 2026.12.26.69／公開版 2026.12.26.41 的 8 項清單修改（HTML 版 2026.12.26.41），再加頂部3列定版進版 2026.12.26.42；暫停上傳，只改專案不部署。",
  "- chen2007 .43測試併入修（同版.44）：詳情總量欄位常駐、取不到明示未取得；手機觸控至少44px高；指數即時頁籤實際報價格（指數/漲跌/開高低/昨收/總量/成交金額/市場狀態）非只有指路；自動刷新↻紅底白圖示；共識警示壓縮短句不佔首屏。",
- "- 標籤白字＋選中黃底黑字（2026-12-26 同步私人版 2026.12.26.74／HTML .46）：大標籤與子頁籤（含詳情頁籤、模式列、週期/分段膠囊）未選字全用白色、不用灰色（深色主題白字；淺色主題底白改近黑字保可讀、不使用灰色，強/弱子頁籤亦同不再紅/綠字），選中一律黃底黑字；保留大字版全體放大、字型統一、主動共識說明縮排。不要部署網站、不要公開連結。",
+ "- 主標籤橫式滑動＋截圖/⋯移第2列（2026-12-26 同步私人版 2026.12.26.76／HTML .47，優先於舊直式敘述）：第1列主標籤改橫式（行情/追蹤/技術/籌碼/基本/ETF/智慧/庫存，登入顯示時同式）一列左右滑動、每籤文字完整顯示不截斷，與 ETF 子頁籤同一滑動模式（未選白字、選中黃底黑字膠囊，選中籤自動捲進可見範圍）；截圖鍵與直排三點⋯移至第2列搜尋列右側（搜尋欄→🎤→↻→📷→⋯），截圖選單/⋯選單照常；ETF 子頁籤（清單/篩選排序/成分股反查/選定明細/主動共識/海外即時/配息）一列滑動、字體全部完整清楚顯示，大字版亦滑動不換行不裁切。",
+"- 標籤白字＋選中黃底黑字（2026-12-26 同步私人版 2026.12.26.74／HTML .46）：大標籤與子頁籤（含詳情頁籤、模式列、週期/分段膠囊）未選字全用白色、不用灰色（深色主題白字；淺色主題底白改近黑字保可讀、不使用灰色，強/弱子頁籤亦同不再紅/綠字），選中一律黃底黑字；保留大字版全體放大、字型統一、主動共識說明縮排。不要部署網站、不要公開連結。",
  "- 大字版全體放大檢查（2026-12-26，私人版 .73／公開・HTML .45）：大字版必須全體放大，大標籤、搜尋欄與 placeholder、查詢歷史、刷新徽章、子頁籤、內文、表格、說明、按鍵、選單、toast、頁尾一律放大約1.2–1.35倍（390px大標籤14.8→17.9px、搜尋16→19px、歷史12.5/13→16.5/17px、子頁籤15→18px、內文13–14→17.5–19px）；大標籤列高42→50px全同高、搜尋列44→50px、歷史晶片至少44px，放大後不溢出不裁切。網頁版（HTML版）大標籤一般版字級與私人版一致（390px約14.8px、ETF字母約10px、搜尋約16px），不可明顯偏小。三版逐頁量測大字開/關確認。",
  "- 字型統一系統字型（2026-12-26，同步私人版 2026.12.26.73／公開・HTML .45）：三版全站 font-family:system-ui,-apple-system,\"Noto Sans TC\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif，大標籤、子頁籤、搜尋欄含 placeholder、內文、表格、按鍵、選單、toast、頁尾、canvas 圖表字一律同一堆疊（按鍵/輸入 font:inherit 繼承 body），網頁版不可用瀏覽器預設字型、標籤字級與私人版一致。",
  "- 大字版全面放大＋主動共識說明縮排（2026-12-26，私人版 .72／公開・HTML .44）：大字版開啟時內容區所有字一律真正放大約1.32倍（HTML版根字體倍率1.14→1.30、小標籤再拉一階；最小內文至少15.5px、一般內文17.5–19px、名稱約21px），含主動共識列買/賣家、淨共識、持有家、新增/加碼/出清/減碼、推估淨、平均權重與逐檔明細；放大後可換行、名稱完整，不溢出不裁切；固定 px 字級（詳情頁籤/大價格/自選搜尋框等）改 rem 同步放大，K線/營收圖表 canvas 與 SVG 字、截圖字在大字版 ×1.3（標籤框與右軸留白同步），子頁籤改 3 欄換行不擠壓。三版主動共識說明一律縮排摺疊，摘要只留essential數字與壓縮警告一行，長說明合併單一「說明 ▸ 展開」預設收起。",
@@ -11673,7 +11713,7 @@ function buildSpecMd(){
 "- 配息紀錄不顯示最後買進日。",
 "",
 "## 介面與操作規則",
-"- 頂部3列定版：第1列大標籤一列全顯示（行情 追蹤 技術 籌碼 基本 ETF直排E/T/F 智慧 庫存）＋📷＋⋯最右；第2列搜尋欄寬扁佔其餘空間（無放大鏡、無查詢鍵、輸入自動跳轉）＋🎤＋↻（上方中央紅色小數字=秒數，手動=「手」）；第3列查詢歷史一行。全站每一頁同一格式，行情頁有個股搜尋欄、籌碼不例外。",
+"- 頂部3列定版（.47 更新）：第1列主標籤橫式一列左右滑動、文字完整顯示（行情 追蹤 技術 籌碼 基本 ETF 智慧 庫存，登入顯示時同式），與 ETF 子頁籤同一滑動模式；第2列搜尋欄佔其餘空間（無放大鏡、無查詢鍵、輸入自動跳轉）＋🎤＋↻（上方中央紅色小數字=秒數，手動=「手」）＋📷截圖＋直排三點⋯最右；第3列查詢歷史一行。全站每一頁同一格式，行情頁有個股搜尋欄、籌碼不例外。",
 "- 共用搜尋單字規則（三版一致）：輸入 1 字即觸發建議、無 2 字門檻，單一中文字（如「保」）以名稱包含比對列出相關個股（開頭符合優先、包含在後，如保瑞／保勝光學／旭東環保／第一保），部分名稱與代號片段（如 233、005）同樣即時出建議，去重上限 12 檔；名單為內嵌個股母體（離線可搜）＋國外股中英文名；中文輸入法組字中不拿注音／拼音搜尋、不顯示查無，組字結束（compositionend）延一拍以選定字觸發並以 keyup 值變化備援，App WebView 注音選字只送 compositionend 不送 input 時也即時出建議，組字中按 Enter 是選字不送查詢；按 Enter／查詢送出同樣不得擋單字；查無結果或名單未載入時建議區顯示明確提示、不靜默空白，提示列不可點選，Esc／點外面／清空輸入／手機上一步關閉建議層。",
 "- 各頁不再放第二查詢欄或第二刷新鈕；查詢一律用共用欄，刷新一律用頂部第2列搜尋欄右側↻（上方紅色秒數/「手」）選單（含立即刷新），截圖一律用頂部共用截圖鍵（下拉可見範圍/整頁長截圖）。",
 "- 全站共用查詢歷史條在頁面內容上方（詳情頁隱藏）：預設收起只留標題列與筆數/最新一筆，右側固定「展開／收起」鈕；任一頁查詢都記錄同一份（最近 30 檔、去重、最新在前），任一頁展開看到全部，展開後點個股直接送出並跳詳情（國外股跳基本面明細）、選完自動收起且查詢欄清空；每筆可加入追蹤或直接刪除（不詢問、只刪歷史），可清除全部並恢復追蹤股預設顯示；頁面重繪/自動刷新/同步下載不得把展開中的歷史收起或吃掉點選。",
