@@ -1942,7 +1942,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.58";
+const APP_VERSION="2026.12.26.59";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -9790,10 +9790,6 @@ async function viewEtfList(){
    ${etfStrip()}
    <div class="etfbar" id="etfBar">
      <div class="sum" id="etfSummary">載入中…</div>
-     <button class="btn etfjump primary" data-overseas="${esc(currentStock&&overseasSupported(currentStock.code)?currentStock.code:"00875")}" title="一鍵開海外成分即時估算（目前個股是可估算 ETF 時開該檔，否則先開 00875）">海外即時</button>
-     <button class="btn etfjump" id="etfGoFilter" data-etf-goto="filter" title="到篩選排序分頁改條件">篩選排序</button>
-     <button class="btn etfjump" data-etf-goto="reverse" title="到成分股反查分頁">成分股反查</button>
-     <button class="btn etfjump" data-etf-goto="consensus" title="到主動共識分頁：跨主動式 ETF 調倉共識統計">主動共識</button>
    </div>
    <div id="etfBody"></div>`;
    const etfFilterHtml=`<h2>ETF篩選排序</h2>
