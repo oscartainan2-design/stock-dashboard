@@ -19,7 +19,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0b0f14;--panel:#131a22;--panel2:#0f151d;--ink:#e8edf3;--dim:#93a1b1;--line:#26313e;--accent:#f0b90b;--field-border:#38bdf8;--field-ring:rgba(56,189,248,.28);--up:#f6465d;--down:#0ecb81;--flat:#8a94a6;--chip:#1c2632;--warn:#f5a623;--ok:#0ecb81;--bad:#f6465d}}
 html[data-theme=light]{--bg:#eef1f5;--panel:#fff;--panel2:#f4f6f9;--ink:#141a22;--dim:#5b6774;--line:#d8dee6;--accent:#b7791f;--field-border:#2563eb;--field-ring:rgba(37,99,235,.22);--up:#d92d20;--down:#067647;--flat:#667085;--chip:#e8edf3;--warn:#b54708;--ok:#067647;--bad:#d92d20}
 html[data-theme=dark]{--bg:#0b0f14;--panel:#131a22;--panel2:#0f151d;--ink:#e8edf3;--dim:#93a1b1;--line:#26313e;--accent:#f0b90b;--field-border:#38bdf8;--field-ring:rgba(56,189,248,.28);--up:#f6465d;--down:#0ecb81;--flat:#8a94a6;--chip:#1c2632;--warn:#f5a623;--ok:#0ecb81;--bad:#f6465d}
-*{box-sizing:border-box}html{font-size:16px}body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang TC","Microsoft JhengHei","Noto Sans TC",system-ui,sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+*{box-sizing:border-box}html{font-size:16px}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
 button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:2.25rem}
 .num{font-variant-numeric:tabular-nums}.up{color:var(--up)}.down{color:var(--down)}.flat{color:var(--flat)}.dim{color:var(--dim)}.small{font-size:.82rem}.tiny{font-size:.74rem}
 header{position:sticky;top:0;z-index:30;background:var(--panel);border-bottom:1px solid var(--line);padding:.45rem .6rem}
@@ -1674,6 +1674,30 @@ html.big #view .card{overflow-wrap:break-word}
 #refreshMenuBtn.auto{background:#b91c1c;border-color:#b91c1c;color:#ffffff}
 #refreshMenuBtn.auto .rficon{color:#ffffff}
 #refreshMenuBtn.auto .rfsec{color:#dc2626;background:#ffffff;border-radius:999px;padding:0 .35rem}
+
+/* 大字版全體放大檢查＋標籤字級對齊（2026-12-26，HTML版 .45）：
+   使用者截圖網頁版大標籤明顯比私人版小。390px 量測：HTML版
+   標籤 13.7px、ETF 字母 8.5px、搜尋 14.6px，私人/公開版
+   14.8/10/16px。本段對齊一般版（標籤 1rem≈14.9px、ETF
+   .68rem≈10.1px、搜尋 1.08rem≈16.1px、子頁籤 .98rem≈
+   14.6px）；大字版根字體 ×1.30 全站 rem 等比放大（含大標籤/
+   搜尋/歷史/子頁籤/內文/表格/說明/按鍵），列高 rem 同步
+   放大不溢出不裁切。 */
+.catrow nav.cats button{font-size:1rem}
+.cats .catetf{font-size:.68rem}
+header .searchwrap input{font-size:1.08rem}
+header .searchwrap input::placeholder{font-size:1.02rem}
+nav.subs button{font-size:.98rem}
+#refreshMenuBtn .rfsec{font-size:.85rem}
+
+html.big .etfregion,html.big .favcard .etfregion{font-size:.88rem}
+/* 字型統一（2026-12-26，同步私人版 2026.12.26.73，HTML版 .45）：
+   全站系統字型 system-ui,-apple-system,"Noto Sans TC","PingFang TC",
+   "Microsoft JhengHei",sans-serif（body 宣告，按鍵/輸入 font:inherit），
+   大標籤/子頁籤/搜尋欄含 placeholder 明確繼承，不用瀏覽器預設字型；
+   canvas 圖表字、啟動守門面板同一堆疊。不上傳網站。 */
+.catrow nav.cats button,nav.subs button,header .searchwrap input,
+header .searchwrap input::placeholder{font-family:inherit}
 </style>
 </head>
 <body>
@@ -1760,7 +1784,7 @@ html.big #view .card{overflow-wrap:break-word}
   var d=document.createElement("div");d.id="bootRecovery";
   d.setAttribute("role","alertdialog");d.setAttribute("aria-label","載入修復");
   d.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(8,12,18,.72);display:flex;align-items:center;justify-content:center;padding:1rem";
-  d.innerHTML='<div style="background:#fff;color:#141a22;max-width:26rem;width:100%;border-radius:14px;padding:1.2rem 1.2rem 1rem;box-shadow:0 18px 50px rgba(0,0,0,.45);font-family:system-ui,sans-serif">'
+  d.innerHTML='<div style="background:#fff;color:#141a22;max-width:26rem;width:100%;border-radius:14px;padding:1.2rem 1.2rem 1rem;box-shadow:0 18px 50px rgba(0,0,0,.45)">'
    +'<h2 style="margin:0 0 .5rem;font-size:1.15rem">載入遇到問題</h2>'
    +'<p style="margin:0 0 .6rem;line-height:1.55">畫面沒有正常開啟，可能是上次當機留下的本機狀態損壞。先按「重新載入」；還是不行，按「安全重置並重載」——只清快取與介面狀態，<b>追蹤與庫存資料保留</b>。</p>'
    +(msg?'<p style="margin:0 0 .8rem;color:#5b6774;font-size:.82rem;word-break:break-all">'+String(msg).replace(/[<>&"]/g,"")+'</p>':"")
@@ -1810,7 +1834,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.44";
+const APP_VERSION="2026.12.26.45";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -4569,7 +4593,7 @@ let vpReady=false;
 /* 大字版圖表字（2026-12-26 全面檢查）：canvas/SVG 固定 px 字在大字版
    一律 ×1.3 真正放大，標籤框高與右軸留白同步放大不裁切；一般版不變 */
 const bigF=()=>store.settings.big?1.3:1;
-const cfont=(px,bold)=>(bold?"bold ":"")+(px*bigF()).toFixed(1)+"px sans-serif";
+const cfont=(px,bold)=>(bold?"bold ":"")+(px*bigF()).toFixed(1)+"px system-ui,-apple-system,'Noto Sans TC','PingFang TC','Microsoft JhengHei',sans-serif";
 function computeViewport(){
   const de=document.documentElement;
   const w=Math.round(de.clientWidth||window.innerWidth),h=Math.round(window.innerHeight);
@@ -11553,6 +11577,8 @@ function buildSpecMd(){
  "- 追蹤頁新增/管理清單收在「＋ 新增／管理清單」；ETF 篩選一列橫捲；技術參數摺疊；智慧條件摺疊、結果首屏。",
  "- 本輪同步私人版 2026.12.26.69／公開版 2026.12.26.41 的 8 項清單修改（HTML 版 2026.12.26.41），再加頂部3列定版進版 2026.12.26.42；暫停上傳，只改專案不部署。",
  "- chen2007 .43測試併入修（同版.44）：詳情總量欄位常駐、取不到明示未取得；手機觸控至少44px高；指數即時頁籤實際報價格（指數/漲跌/開高低/昨收/總量/成交金額/市場狀態）非只有指路；自動刷新↻紅底白圖示；共識警示壓縮短句不佔首屏。",
+ "- 大字版全體放大檢查（2026-12-26，私人版 .73／公開・HTML .45）：大字版必須全體放大，大標籤、搜尋欄與 placeholder、查詢歷史、刷新徽章、子頁籤、內文、表格、說明、按鍵、選單、toast、頁尾一律放大約1.2–1.35倍（390px大標籤14.8→17.9px、搜尋16→19px、歷史12.5/13→16.5/17px、子頁籤15→18px、內文13–14→17.5–19px）；大標籤列高42→50px全同高、搜尋列44→50px、歷史晶片至少44px，放大後不溢出不裁切。網頁版（HTML版）大標籤一般版字級與私人版一致（390px約14.8px、ETF字母約10px、搜尋約16px），不可明顯偏小。三版逐頁量測大字開/關確認。",
+ "- 字型統一系統字型（2026-12-26，同步私人版 2026.12.26.73／公開・HTML .45）：三版全站 font-family:system-ui,-apple-system,\"Noto Sans TC\",\"PingFang TC\",\"Microsoft JhengHei\",sans-serif，大標籤、子頁籤、搜尋欄含 placeholder、內文、表格、按鍵、選單、toast、頁尾、canvas 圖表字一律同一堆疊（按鍵/輸入 font:inherit 繼承 body），網頁版不可用瀏覽器預設字型、標籤字級與私人版一致。",
  "- 大字版全面放大＋主動共識說明縮排（2026-12-26，私人版 .72／公開・HTML .44）：大字版開啟時內容區所有字一律真正放大約1.32倍（HTML版根字體倍率1.14→1.30、小標籤再拉一階；最小內文至少15.5px、一般內文17.5–19px、名稱約21px），含主動共識列買/賣家、淨共識、持有家、新增/加碼/出清/減碼、推估淨、平均權重與逐檔明細；放大後可換行、名稱完整，不溢出不裁切；固定 px 字級（詳情頁籤/大價格/自選搜尋框等）改 rem 同步放大，K線/營收圖表 canvas 與 SVG 字、截圖字在大字版 ×1.3（標籤框與右軸留白同步），子頁籤改 3 欄換行不擠壓。三版主動共識說明一律縮排摺疊，摘要只留essential數字與壓縮警告一行，長說明合併單一「說明 ▸ 展開」預設收起。",
  "- 大標籤全直式（2026-12-26 使用者照高度樣品定版，同步私人版 2026.12.26.71／公開版 2026.12.26.43，HTML 版 2026.12.26.43）：第1列行情/追蹤/技術/籌碼/基本/智慧/庫存（登入顯示時同式）兩字直排，ETF 直排 E/T/F 字母縮小塞進同高度；整列高度縮小全同高（含截圖鍵與⋯）；暫停上傳，只改專案不部署。",
  "- 頂部3列定版（2026-12-26 使用者確認，優先於舊兩列敘述）：第1列大標籤一列全顯示不橫捲——行情、追蹤、技術、籌碼、基本、ETF（E/T/F 直排）、智慧、庫存，右接共用截圖鍵📷與⋯（上下直排三點、距離很近，最右）；品牌/刷新狀態/大字版/主題/版別不佔第1列（大字版/主題在⋯選單）。第2列全站共用搜尋列常駐同一格式（行情頁補個股搜尋欄、籌碼與其他頁統一、登入頁亦同）：搜尋欄寬扁佔其餘空間、無放大鏡圖示、無查詢鍵——輸入完整代號停頓約0.7秒自動跳轉、名稱/片段出建議點選、Enter 送出；右接🎤語音鍵（辨識完成代號/名稱完全吻合自動跳轉，找不到/不確定停原頁顯示找不到並出建議，絕不跳錯股；加入追蹤/設警示/加入庫存等新增型頁面只出建議不自動新增）與↻刷新鈕（寬度固定不被搜尋欄擠壓，圖示上方中央小數字紅色表示自動秒數3/5、手動顯示「手」，點開選單改自動3秒/5秒/手動/立即刷新，每頁各自記住、技術分析不自動）。第3列查詢歷史一行（收起不換行、備註省略號；詳情頁隱藏不留空白條）。",
