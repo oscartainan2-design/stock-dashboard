@@ -3442,7 +3442,14 @@ html.large .rh-menu .big-toggle{min-width:64px;height:50px;min-height:50px;paddi
 html.large .fund-b-name{font-size:24px}html.large .fund-b-pct{font-size:23px}
 html.large .tblwrap th:first-child,html.large .tblwrap td:first-child{min-width:9.5rem}
 </style>
-<style>/* .49 字小/字大在⋯選單內 */.rh-menu .big-toggle{width:100%;justify-content:center}</style><style>/* .51 大標籤間距0字體保持 */.top-row1 #tabbar.tabs-in{gap:0!important}</style></head>
+<style>/* .49 字小/字大在⋯選單內 */.rh-menu .big-toggle{width:100%;justify-content:center}</style><style>/* .51 大標籤間距0字體保持 */.top-row1 #tabbar.tabs-in{gap:0!important}</style><style>/* .56 選單滑動＋字大/字小對調 */
+.rh-menu{max-height:calc(100dvh - 150px)!important;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.rh-menu button{flex:none}
+.rh-menu .big-toggle[aria-pressed="false"]{background:transparent!important;color:var(--accent)!important;border:2px solid var(--accent)!important}
+.rh-menu .big-toggle[aria-pressed="true"]{background:#4b5563!important;color:#ffffff!important;border:2px solid #4b5563!important}
+.rh-menu .big-toggle[aria-pressed="false"]:hover:not(:disabled),.rh-menu .big-toggle[aria-pressed="false"]:active:not(:disabled){background:transparent!important;color:var(--accent)!important;border-color:var(--accent)!important}
+.rh-menu .big-toggle[aria-pressed="true"]:hover:not(:disabled),.rh-menu .big-toggle[aria-pressed="true"]:active:not(:disabled){background:#4b5563!important;color:#ffffff!important;border-color:#4b5563!important}
+</style></head>
 <body>
 <div class="topwrap">
 <div class="top-row1"><nav class="tabs-in" id="tabbar" aria-label="主要分頁"></nav>
@@ -3496,7 +3503,7 @@ html.large .tblwrap th:first-child,html.large .tblwrap td:first-child{min-width:
     <button type="button" role="menuitem" data-rhmenu="spec"><span class="rh-check" aria-hidden="true"></span>規格包（下載・寄好友）</button>
     <button type="button" role="menuitem" data-rhmenu="appdl"><span class="rh-check" aria-hidden="true"></span>App 下載（Android）</button>
     <button type="button" role="menuitem" data-rhmenu="export"><span class="rh-check" aria-hidden="true"></span>匯出 / 匯入清單</button>
-    <button type="button" role="menuitem" id="bigToggle" class="btn big-toggle" aria-pressed="false" aria-label="切換大字版"><span id="bigLabel" aria-hidden="true">字小</span></button>
+    <button type="button" role="menuitem" id="bigToggle" class="btn big-toggle" aria-pressed="false" aria-label="切換大字版"><span id="bigLabel" aria-hidden="true">字大</span></button>
     <button type="button" role="menuitem" data-rhmenu="theme"><span class="rh-check" aria-hidden="true"></span><span id="rhMoreThemeLabel">深淺色主題</span></button>
   </span></span>
 </nav>
@@ -4429,7 +4436,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.55";
+const APP_VERSION = "2026.12.26.56";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -20986,7 +20993,7 @@ function applyLarge(on, save) {
   btn.setAttribute("aria-pressed", on ? "true" : "false");
   btn.setAttribute("aria-label", on ? "大字版目前開啟，按下關閉" : "大字版目前關閉，按下開啟");
   btn.title = on ? "大字版（按下切換為小字版）" : "小字版（按下切換為大字版）";
-  $("#bigLabel").textContent = on ? "字大" : "字小";
+  $("#bigLabel").textContent = on ? "字小" : "字大"; /* .56 */
   if (save) { try { localStorage.setItem(LARGE_KEY, on ? "1" : "0"); } catch (e) {} }
   if (typeof updateDeviceFoot === "function") updateDeviceFoot();
   const c = $("#dCanvas");
@@ -20997,7 +21004,7 @@ applyLarge(document.documentElement.classList.contains("large"), false);
 (function(){const tw=document.querySelector(".topwrap");if(!tw)return;
   const set=()=>document.documentElement.style.setProperty("--app-header-h",tw.offsetHeight+"px");
   set();new ResizeObserver(set).observe(tw);})();
-$("#bigToggle").addEventListener("click", () => { const _bm=$("#rhMoreMenu"); if(_bm)_bm.hidden=true; const _bb=$("#rhMore"); if(_bb)_bb.setAttribute("aria-expanded","false");
+$("#bigToggle").addEventListener("click", () => { /* .56 選單不關 */
   const on = !document.documentElement.classList.contains("large");
   applyLarge(on, true);
   toast(on ? "大字版已開啟" : "大字版已關閉");
