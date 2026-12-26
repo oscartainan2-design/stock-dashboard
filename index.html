@@ -472,7 +472,7 @@ details.intro.ovintl{margin-bottom:.75rem}
 .etftools .btn{min-height:2.6rem}
 .chiprow{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center;margin:.35rem 0}
 .chiprow .chiplabel{font-size:.86rem;font-weight:800;color:var(--dim);margin-right:.1rem}
-.cchip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:.3rem .65rem;min-height:2.5rem;font-size:.88rem;font-weight:600;white-space:nowrap}
+.cchip{border:1px solid var(--line);background:var(--panel2);border-radius:999px;padding:.35rem .7rem;min-height:2.75rem;font-size:.92rem;font-weight:600;white-space:nowrap}
 .cchip .n{color:var(--dim);font-size:.78rem;font-weight:500}
 .cchip.on{background:var(--accent);border-color:var(--accent);color:#111;font-weight:800}
 .cchip.on .n{color:#111;opacity:.75}
@@ -1400,12 +1400,169 @@ details.intro.hassetting[open]>summary::after{content:"▾ 收起"}
 /* 詳情頁首列 */
 .detailtop{display:flex;flex-wrap:wrap;gap:.45rem;align-items:center}
 .detailtop h2{margin:.2rem 0;flex:1 1 auto;min-width:0}
+
+/* 全站簡潔版（2026-12-26 同步私人版 2026.12.26.68）：五件套每頁套；
+   固定區兩列（大標籤橫捲＋刷新/截圖/⋯／搜尋列）、頁籤一列橫捲
+   底線式、首屏圖表/清單、說明摺疊頁底、警示常駐。摘要跑馬燈列
+   已移除（與下方內容重複，省一行首屏；更新時間在指數標題右側）。 */
+html,body{max-width:100%;overflow-x:clip}
+.topwrap{position:sticky;top:0;z-index:40}
+.catrow{display:flex;align-items:center;gap:.35rem;padding:.15rem .6rem 0}
+nav.cats{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+  flex:1 1 auto;min-width:0;padding:0;gap:.15rem}
+nav.cats::-webkit-scrollbar{display:none}
+nav.cats button{flex:none;min-height:40px;padding:.35rem .55rem;white-space:nowrap}
+.edition{display:none}
+.topwrap .utilbar{position:static;display:flex;align-items:center;gap:.3rem;
+  flex:none;flex-wrap:nowrap;padding:0;background:transparent;border-bottom:0}
+.utilbar .brand,.utilbar .refreshstate{display:none!important}
+@media(max-width:1023px){#bigBtn,#themeBtn{display:none!important}}
+.topwrap .utilbar .btn{min-height:40px;padding:.25rem .55rem;white-space:nowrap}
+.topwrap .utilbar #bigBtn{order:3}.topwrap .utilbar #themeBtn{order:4}
+.topwrap .utilbar .refreshwrap{order:5}
+.topwrap .utilbar .page-shot-wrap{order:6}
+.topwrap .utilbar #utilMore{order:7}
+.topwrap .utilbar .utilmenu{order:8}
+.topwrap header{position:relative;padding:.15rem .6rem .45rem}
+.topwrap header:has(>#searchRow[style*="display: none"]){padding:0}
+@media(max-width:640px){
+ .catrow{padding:.1rem .45rem 0}
+ .topwrap header{padding:.1rem .45rem .4rem}
+ nav.cats button{padding:.35rem .42rem}
+ .topwrap .utilbar .btn{padding:.22rem .45rem;font-size:.86rem}
+ #refreshMenuBtn{padding:.3rem .45rem;font-size:.86rem}}
+/* 頂部共用截圖鍵（2026-12-26 使用者選 A）：刷新旁、⋯旁，每一頁共用 */
+.page-shot-wrap{position:relative;flex:none;display:inline-flex}
+.page-shot-btn{min-width:40px;min-height:40px;padding:4px 8px;justify-content:center;
+  display:inline-flex;align-items:center}
+.page-shot-btn svg{width:20px;height:20px}
+.page-shot-btn[disabled]{opacity:.5}
+.page-shot-menu{position:absolute;right:0;top:calc(100% + 6px);z-index:70;display:grid;
+  min-width:14rem;background:var(--panel);border:1.5px solid var(--section-border,var(--line));
+  border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.28);padding:.35rem}
+.page-shot-menu[hidden]{display:none}
+.page-shot-menu button{min-height:44px;text-align:left;border:0;background:transparent;
+  border-radius:8px;padding:.45rem .65rem;font-weight:700;white-space:nowrap;color:var(--ink)}
+/* 截圖中標示：螢幕中上方小字「截圖中」（無秒數/進度）、data-no-shot 不入圖 */
+.page-shot-status{position:fixed;top:calc(env(safe-area-inset-top,0px) + 8px);
+  left:50%;transform:translateX(-50%);z-index:95;pointer-events:none;
+  padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:600;
+  color:var(--ink);background:color-mix(in srgb,var(--panel) 88%,transparent);
+  border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25);white-space:nowrap}
+.page-shot-status[hidden]{display:none}
+#view>h2{display:none}
+#subrow .subs,.subs{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;
+  gap:2px;border-bottom:1.5px solid var(--line)}
+.subs::-webkit-scrollbar{display:none}
+.subs button{flex:none;min-height:40px;border:none;border-bottom:3px solid transparent;
+  border-radius:0;background:transparent;color:var(--dim);white-space:nowrap}
+.subs button.on{background:transparent;color:var(--accent);border-bottom-color:var(--accent);font-weight:800}
+.detail-tabbar{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:2px;
+  border:none;border-bottom:1.5px solid var(--line);border-radius:0;background:transparent;
+  padding:0;position:sticky;top:var(--hdrH,92px);z-index:24}
+.detail-tabbar::-webkit-scrollbar{display:none}
+.detail-tabbar button{flex:none;min-height:40px;padding:6px 12px;border:none;
+  border-bottom:3px solid transparent;border-radius:0;background:transparent;
+  color:var(--dim);font-size:15px;white-space:nowrap}
+.detail-tabbar button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:800}
+/* 首屏改善（2026-12-26）：詳情資訊卡不 sticky，捲動後只釘頂欄＋
+   子頁籤一列，下方資料滿屏，不被整張資訊卡壓在螢幕下方 */
+.detailtop{position:static;background:transparent;padding:4px 0}
+#view .card{padding:.55rem .7rem}
+#view .tblwrap thead th{position:sticky;top:0;z-index:4}
+.ovsechead h3{flex:none;white-space:nowrap}
+.track-ops-details>summary{cursor:pointer;font-weight:800;min-height:40px;
+  display:flex;align-items:center;color:var(--accent)}
+.alert-line{margin-top:8px;padding:8px 10px;border:1.5px solid var(--warn);
+  border-radius:10px;font-size:.85rem;font-weight:600;line-height:1.5}
+.premium-hero{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-start;
+  background:var(--panel);border:1.5px solid var(--line);border-radius:10px;padding:12px}
+.premium-big{font-size:40px;line-height:1.1;font-weight:900}
+.premium-side{margin-left:auto;display:grid;gap:4px;font-size:.9rem}
+.premium-side .k{color:var(--dim);margin-right:8px}
+/* 指數/台指期列濃縮 2 行（2026-12-26 照樣本）：左上名稱＋日期收盤
+   （只日期、日期不換行）、左下（多/空/中）＋假日休市/已收盤等狀態；
+   右上現價、右下漲跌/成交量（點按輪換）。左右各 2 行上下對齊，
+   右欄右對齊不變 3 行，列高縮小 */
+.idxrow.idx2{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;
+  gap:.6rem;padding:.38rem .1rem;min-height:0}
+.ov-left{display:flex;flex-direction:column;gap:1px;min-width:0}
+.ov-l1,.ov-l2{display:flex;align-items:center;gap:6px;min-width:0;
+  white-space:nowrap;line-height:1.3}
+.ov-l1 .nmt{font-size:.97rem;font-weight:700;overflow:hidden;
+  text-overflow:ellipsis;min-width:0}
+.ov-date{flex:none;white-space:nowrap;font-size:.78rem;font-weight:600;color:var(--dim)}
+.ov-date.is-open{color:var(--ok)}
+.ov-date.is-holiday,.ov-date.is-snap,.ov-date.is-delay{color:var(--warn)}
+.ov-l2{font-size:.84rem;min-height:1.3em}
+.ov-status{flex:none;white-space:nowrap;color:var(--dim);font-weight:600}
+.ov-status.is-open{color:var(--ok)}
+.ov-status.is-holiday{color:var(--warn);font-weight:700}
+.ov-right{display:flex;flex-direction:column;align-items:flex-end;gap:1px;
+  text-align:right;min-width:0}
+.ov-right .px{line-height:1.3;white-space:nowrap}
+.ov-right .chg{line-height:1.3;white-space:nowrap;padding:0 2px;text-align:right;
+  background:transparent!important;cursor:pointer}
+.ov-head2{grid-column:1/-1;display:grid;grid-template-columns:repeat(var(--cols,1),minmax(0,1fr));
+  gap:0 1.4rem;padding:2px 0 4px;font-size:.82rem;color:var(--dim);font-weight:700}
+.ov-head-cell{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 10px}
+.ov-head-dup{display:none}
+@media(min-width:700px){.ov-head-dup.d2{display:flex}}
+@media(min-width:1150px){.ov-head-dup.d3{display:flex}}
+@media(min-width:1500px){.ov-head-dup.d4{display:flex}}
+.ov-head-right{display:flex;align-items:center;gap:14px;white-space:nowrap;flex:none}
+.change-mode-head{border:0;background:transparent;color:var(--dim);font-weight:800;
+  font-size:.82rem;padding:2px 0;min-height:32px;white-space:nowrap;cursor:pointer}
+@media(max-width:640px){
+ .idxrow.idx2{gap:.45rem;padding:.34rem .05rem}
+ .ov-l1 .nmt{font-size:.93rem}.ov-date{font-size:.74rem}.ov-l2{font-size:.8rem}}
+/* 詳情資訊卡兩行（首屏改善＋指數顯示修復 2026-12-26）：大價格縮小
+   以 vw 封頂、漲跌幅往左緊鄰價格完整顯示不溢出；第二行總量完整
+   不截斷（flex:none）＋狀態/日期/來源/更新（可省略號，完整 title） */
+.detail-quote-line{max-width:100%;overflow:clip;padding:.45rem .7rem}
+.detail-quote-main{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;
+  min-width:0;max-width:100%}
+.detail-price{flex:none;white-space:nowrap;font-weight:900;
+  font-size:clamp(20px,5.6vw,26px);line-height:1.15}
+.detail-chg{flex:none;white-space:nowrap;max-width:100%;font-weight:700;
+  font-size:clamp(12.5px,3.6vw,15.5px);line-height:1.25;padding:2px 7px;border-radius:6px}
+.detail-chg.up{background:color-mix(in srgb,var(--up) 10%,transparent)}
+.detail-chg.down{background:color-mix(in srgb,var(--down) 11%,transparent)}
+.detail-meta-line{display:flex;align-items:baseline;gap:8px;min-width:0;
+  max-width:100%;white-space:nowrap;overflow:hidden;margin-top:2px;
+  font-size:.8rem;color:var(--dim)}
+.detail-meta-line .mktbadge{flex:none;white-space:nowrap}
+.detail-meta-line .detail-volume{flex:none;white-space:nowrap;overflow:visible;
+  text-overflow:clip;font-weight:700;color:var(--ink)}
+.detail-meta-line .detail-meta-text{flex:1 1 auto;min-width:0;white-space:nowrap;
+  overflow:hidden;text-overflow:ellipsis}
 </style>
 </head>
 <body>
 <div class="topwrap">
  <div class="catrow">
   <nav class="cats" id="cats" aria-label="主分類"></nav>
+  <div class="utilbar">
+   <div class="brand">股市看盤</div>
+   <span class="refreshstate" id="refreshStatus" role="status">自動5秒刷新</span>
+   <button class="btn" id="bigBtn" aria-pressed="false">大字版</button>
+   <button class="btn" id="themeBtn" aria-label="切換深色／淺色主題">主題</button>
+   <span class="refreshwrap"><button type="button" id="refreshMenuBtn" class="auto" aria-haspopup="menu" aria-expanded="false" title="目前頁面刷新模式（每頁各自記住，預設行情總覽自動、其他頁手動）">↻ 自動5秒▾</button><span class="refreshmenu" id="refreshMenu" role="menu" aria-label="刷新模式選單" hidden><button type="button" role="menuitemradio" data-refresh-choice="auto3">自動3秒</button><button type="button" role="menuitemradio" data-refresh-choice="auto5">自動5秒</button><button type="button" role="menuitemradio" data-refresh-choice="manual">手動刷新</button><button type="button" role="menuitem" id="dockRefresh" title="立即刷新目前頁面的即時資料">↻ 立即刷新</button><span class="rmnote" id="refreshMenuNote"></span></span></span>
+   <span class="page-shot-wrap"><button type="button" class="btn page-shot-btn" id="pageShotBtn" aria-haspopup="menu" aria-expanded="false" aria-label="截圖目前頁面，點按選擇可見範圍或整頁長截圖" title="截圖：可見範圍／整頁長截圖（每一頁共用）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button><span class="page-shot-menu" id="pageShotMenu" role="menu" aria-label="截圖方式選單" data-no-shot hidden><button type="button" role="menuitem" data-shot-mode="visible">可見範圍截圖</button><button type="button" role="menuitem" data-shot-mode="full">整頁長截圖（全部入境）</button></span></span><span class="page-shot-status" id="pageShotStatus" role="status" aria-live="polite" aria-label="截圖中" data-no-shot hidden>截圖中</span>
+   <button class="btn" id="utilMore" aria-haspopup="menu" aria-expanded="false" aria-label="更多選單：登入、大標籤自訂、多空指標自訂、連線診斷、規格包、App下載、匯出/匯入清單、深淺色主題、匯出HTML檔" title="更多選單">⋯</button>
+   <div class="utilmenu" id="utilMenu" role="menu" hidden>
+    <button class="btn" id="loginBtn" title="到登入頁（帳號同步，標籤預設隱藏）">登入（帳號同步）</button>
+    <button class="btn" id="catVisBtn" title="勾選要顯示的大標籤並移動順序，至少保留一個">大標籤自訂（顯示・順序）</button>
+    <button class="btn" id="biasBtn" title="自訂指數與個股多空判定指標">多空指標自訂（指數・個股）</button>
+    <button class="btn" id="diagBtn" title="逐項實測各資料來源連線狀態">連線診斷</button>
+    <button class="btn" id="specBtn" title="下載規格包，或寄送給好友建立相同專案">規格包（下載・寄好友）</button>
+    <button class="btn" id="appDownloadBtn" title="下載公開版 App（Android APK，檔名含版本）">App下載（Android）</button>
+    <button class="btn" id="exportImportBtn" title="到追蹤頁清單管理匯出／匯入清單代碼">匯出/匯入清單</button>
+    <button class="btn" id="bigMenuBtn" title="大字版開關" aria-label="大字版開關">大字版開關</button>
+    <button class="btn" id="themeMenuBtn" title="深淺色主題切換" aria-label="深淺色主題切換">深淺色主題</button>
+    <button class="btn primary" id="exportHtmlBtn">匯出HTML檔</button>
+   </div>
+  </div>
   <span class="edition" aria-label="版別">HTML版</span>
  </div>
  <header>
@@ -1417,25 +1574,6 @@ details.intro.hassetting[open]>summary::after{content:"▾ 收起"}
       <div id="suggest" class="suggest" hidden=""></div>
     </div>
     <button type="button" class="btn primary" id="searchGo" aria-label="查詢">查詢</button>
-  </div>
-  <div class="utilbar">
-   <div class="brand">股市看盤</div>
-   <span class="refreshstate" id="refreshStatus" role="status">自動5秒刷新</span>
-   <button class="btn" id="bigBtn" aria-pressed="false">大字版</button>
-   <button class="btn" id="themeBtn" aria-label="切換深色／淺色主題">主題</button>
-   <span class="refreshwrap"><button type="button" id="refreshMenuBtn" class="auto" aria-haspopup="menu" aria-expanded="false" title="目前頁面刷新模式（每頁各自記住，預設行情總覽自動、其他頁手動）">↻ 自動5秒▾</button><span class="refreshmenu" id="refreshMenu" role="menu" aria-label="刷新模式選單" hidden><button type="button" role="menuitemradio" data-refresh-choice="auto3">自動3秒</button><button type="button" role="menuitemradio" data-refresh-choice="auto5">自動5秒</button><button type="button" role="menuitemradio" data-refresh-choice="manual">手動刷新</button><button type="button" role="menuitem" id="dockRefresh" title="立即刷新目前頁面的即時資料">↻ 立即刷新</button><span class="rmnote" id="refreshMenuNote"></span></span></span>
-   <button class="btn" id="utilMore" aria-haspopup="menu" aria-expanded="false" aria-label="更多選單：登入、大標籤自訂、多空指標自訂、連線診斷、規格包、App下載、匯出/匯入清單、深淺色主題、匯出HTML檔" title="更多選單">⋯</button>
-   <div class="utilmenu" id="utilMenu" role="menu" hidden>
-    <button class="btn" id="loginBtn" title="到登入頁（帳號同步，標籤預設隱藏）">登入（帳號同步）</button>
-    <button class="btn" id="catVisBtn" title="勾選要顯示的大標籤並移動順序，至少保留一個">大標籤自訂（顯示・順序）</button>
-    <button class="btn" id="biasBtn" title="自訂指數與個股多空判定指標">多空指標自訂（指數・個股）</button>
-    <button class="btn" id="diagBtn" title="逐項實測各資料來源連線狀態">連線診斷</button>
-    <button class="btn" id="specBtn" title="下載規格包，或寄送給好友建立相同專案">規格包（下載・寄好友）</button>
-    <button class="btn" id="appDownloadBtn" title="下載公開版 App（Android APK，檔名含版本）">App下載（Android）</button>
-    <button class="btn" id="exportImportBtn" title="到追蹤頁清單管理匯出／匯入清單代碼">匯出/匯入清單</button>
-    <button class="btn" id="themeMenuBtn" title="深淺色主題切換" aria-label="深淺色主題切換">深淺色主題</button>
-    <button class="btn primary" id="exportHtmlBtn">匯出HTML檔</button>
-   </div>
   </div>
  </header>
 </div>
@@ -1454,7 +1592,7 @@ details.intro.hassetting[open]>summary::after{content:"▾ 收起"}
 <div class="modebar" id="modebar" hidden></div>
 <main id="view"><h2>行情監控</h2><div class="card">總覽載入中…</div></main>
 <footer id="foot">股市看盤 HTML版｜自動偵測螢幕尺寸調整版面中…</footer>
-<div id="toast" role="status"></div>
+<div id="toast" role="status" data-no-shot></div>
 <script>
 /* 啟動守門（2026-12-26 黑畫面修復）：獨立於主程式先載入。主程式任一步驟
    丟例外（損壞本機狀態、壞 hash、舊快取）或逾時未完成啟動時，顯示可見
@@ -1536,7 +1674,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.37";
+const APP_VERSION="2026.12.26.40";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -1676,7 +1814,7 @@ function biasIntroText(scope){
  const def=scope==="index"?"預設只啟用均線＋量價、沿用現行計分，未改判定不變"
   :"預設只啟用均線（MA5 vs MA20）、未改判定不變";
  return`多空指標自訂（${scope==="index"?"指數":"個股"}目前啟用：${ids.map(nameOf).join("、")}）：${lines}。${def}；勾選組合改變後每項可判指標 ±1（中性 0），淨分達 ceil(可判項數/2) 才判多／空${scope==="index"?"、其餘中":"、其餘不標示"}。數字（均線天數、RSI 門檻與中性區間、KD 門檻）可調，調整壞了按「回復預設」一鍵還原；至少保留 1 個指標。資料不足該項顯示 -- 不計入，全部不足不標示、不硬判。設定存本機並隨帳號同步。`}
-let store={favorites:[],tracking:[{id:"t1",name:"自選股",items:[]}],fundList:null,fundHistory:[],fundHistHidden:[],holdings:[],alerts:[],idxCache:{},etfCache:{},intl:["日經225","TOPIX","KOSPI","KOSDAQ","美國道瓊工業指數","美國 S&P 500","美國那斯達克綜合指數","美國費城半導體指數","VIX恐慌指數","香港恆生指數","德國 DAX"],settings:{theme:"",big:false,refreshSec:5,refreshModeByPage:{},fundHistCollapsed:true,hiddenCats:["login"],catOrder:CAT_IDS.slice(),loginCatV1:false}};
+let store={favorites:[],tracking:[{id:"t1",name:"自選股",items:[]}],fundList:null,fundHistory:[],fundHistHidden:[],holdings:[],alerts:[],idxCache:{},etfCache:{},intl:["日經225","TOPIX","KOSPI","KOSDAQ","美國道瓊工業指數","美國 S&P 500","美國那斯達克綜合指數","美國費城半導體指數","VIX恐慌指數","香港恆生指數","德國 DAX"],settings:{theme:"",big:false,refreshSec:5,changeMode:"pct",refreshModeByPage:{},fundHistCollapsed:true,hiddenCats:["login"],catOrder:CAT_IDS.slice(),loginCatV1:false}};
 let storeRepaired=false; /* 本機狀態自動修復旗標：修好後存回並提示，追蹤/庫存保留 */
 try{const raw=localStorage.getItem(LS_KEY);if(raw){
  try{const p=JSON.parse(raw);
@@ -1796,6 +1934,7 @@ store.settings.refreshModeByPage=normRefreshModes(store.settings.refreshModeByPa
 store.settings.biasCfg=normBiasCfg(store.settings.biasCfg);
 store.settings.hiddenCats=normHiddenCats(store.settings.hiddenCats);
 store.settings.catOrder=normCatOrder(store.settings.catOrder);
+if(!["pct","points","volume"].includes(store.settings.changeMode))store.settings.changeMode="pct";
 /* 登入獨立一頁一次性遷移（2026-12-25）：舊資料還沒有 loginCatV1 時，
    「登入」標籤預設隱藏（排序已由 normCatOrder 補到最右邊）；之後
    使用者在「大標籤自訂（顯示・順序）」勾選顯示／移動順序都照存，不再強制隱藏。 */
@@ -4617,6 +4756,7 @@ document.addEventListener("click",e=>{
   const hb=e.target.closest("[data-holdings]");if(hb){holdMode="list";openDetail(hb.dataset.holdings,"holdings");return}
   const hcb=e.target.closest("[data-holdchange]");if(hcb){holdMode="change";openDetail(hcb.dataset.holdchange,"holdings");return}
   const db=e.target.closest("[data-detail]");if(db){openDetail(db.dataset.detail);return}
+  const cm=e.target.closest("[data-change-cycle]");if(cm){e.preventDefault();cycleChangeMode();return}
   const ib=e.target.closest("[data-index]");if(ib){openIndexDetail(ib.dataset.index,ib.dataset.label);return}
   const row=e.target.closest("[data-row-detail]");
   if(row&&!e.target.closest("button,summary,details,select,input,textarea,a")){openDetail(row.dataset.rowDetail);return}
@@ -4771,10 +4911,10 @@ function showRevSuggestLayer(box){box.hidden=false;
   if(!revSuggestLayer)revSuggestLayer=pushLayer(
     ()=>{const b=$("#revSuggest");if(b)b.hidden=true;revSuggestLayer=null},navSnap(),
     ()=>{const b=$("#revSuggest");if(b)b.hidden=true;revSuggestLayer=null})}
-function closeMenuLayers(){hideSearchSuggest();hideEtfSuggest();hideRevSuggest();closeRefreshMenu();closeUtilMenu()}
+function closeMenuLayers(){hideSearchSuggest();hideEtfSuggest();hideRevSuggest();closeRefreshMenu();closeUtilMenu();closePageShotMenu()}
 document.addEventListener("keydown",e=>{
   if(e.key!=="Escape")return;
-  const open=["#suggest","#etfSuggest","#revSuggest","#refreshMenu","#utilMenu"]
+  const open=["#suggest","#etfSuggest","#revSuggest","#refreshMenu","#utilMenu","#pageShotMenu"]
     .some(sel=>{const el=$(sel);return el&&!el.hidden});
   if(open){e.preventDefault();closeMenuLayers()}});
 window.addEventListener("popstate",e=>{
@@ -4939,8 +5079,19 @@ function orderedCats(){return normCatOrder(store.settings.catOrder)
 function visibleCats(){const hidden=new Set(normHiddenCats(store.settings.hiddenCats));
  const vis=orderedCats().filter(c=>!hidden.has(c.id));
  return vis.length?vis:orderedCats()}
+/* 橫捲列目前選中籤完整可見（2026-12-26 首屏改善）：切頁/切籤後把
+   大標籤、子頁籤、詳情/週期籤的選中項捲進可見範圍，不被遮一半；
+   只調橫向 scrollLeft，不捲動整頁、不跳頂 */
+function scrollSelectedTabs(){setTimeout(()=>{
+  for(const[rowSel,onSel]of[["#cats","button.on"],["#subs","button.on"],
+      [".detail-tabbar","button.on"],[".periods","button.on"]]){
+    document.querySelectorAll(rowSel).forEach(row=>{
+      const el=row.querySelector(onSel);if(!el)return;
+      const left=el.offsetLeft-row.offsetLeft;
+      if(left<row.scrollLeft)row.scrollLeft=Math.max(0,left-8);
+      else if(left+el.offsetWidth>row.scrollLeft+row.clientWidth)
+        row.scrollLeft=left+el.offsetWidth-row.clientWidth+8})}},60)}
 function renderNav(){const visCats=visibleCats(),catsEl=$("#cats");
- catsEl.style.gridTemplateColumns=`repeat(${visCats.length},minmax(0,1fr))`;
  catsEl.innerHTML=visCats.map(c=>`<button data-cat="${c.id}" class="${route.cat===c.id?"on":""}" title="${c.label}" aria-label="${c.label}"><span class="catfull">${c.label}</span><span class="catshort">${c.short}</span></button>`).join("");
   const si=$("#search");if(si)si.placeholder="搜尋代號／名稱（如 2330、台積電）";
    /* 搜尋列：行情總覽與登入頁隱藏整列；籌碼頁隱藏查詢鈕（點建議即查） */
@@ -4956,6 +5107,7 @@ function renderNav(){const visCats=visibleCats(),catsEl=$("#cats");
    const subsEl=subrowEl?subrowEl.querySelector("#subs"):$("#subs");
    if(subsEl)subsEl.innerHTML=cat.subs.map(([id,label])=>`<button data-sub="${id}" class="${route.sub===id&&!detailCode&&!indexDetail?"on":""}">${label}</button>`).join("");
   $$("#cats [data-cat]").forEach(b=>b.onclick=()=>{closeAllLayersInPage();route={cat:b.dataset.cat,sub:CATS.find(c=>c.id===b.dataset.cat).subs[0][0]};detailCode=null;indexDetail=null;render()});
+  scrollSelectedTabs();
    if(subsEl)subsEl.querySelectorAll("[data-sub]").forEach(b=>b.onclick=()=>{closeAllLayersInPage();route.sub=b.dataset.sub;detailCode=null;indexDetail=null;render()});
    placeSubrow();syncHdrH();
   try{applyRefreshToggle()}catch(e){}}
@@ -4998,10 +5150,12 @@ function refreshModeFor(key){key=key||refreshPageKey();
  const m=store.settings.refreshModeByPage&&store.settings.refreshModeByPage[key];
  return m==="auto"||m==="manual"?m:((key==="market/overview"||key==="etf/overseas")?"auto":"manual")}
 function autoRefreshAllowed(){return !inTechNoAuto()&&refreshModeFor()==="auto"}
+/* 刷新狀態短句（2026-12-26 首屏改善）：各頁頂部只留一行短狀態，
+   完整說明在頂部刷新選單與頁底說明，不再以長句佔首屏 */
 function refreshModeNote(){const sec=store.settings.refreshSec===3?3:5;
- return autoRefreshAllowed()?`自動${sec}秒刷新`
-  :inTechNoAuto()?"技術分析不自動刷新（按工具列右側「刷新」手動更新）"
-  :"手動刷新（按工具列右側「刷新」更新）"}
+ return autoRefreshAllowed()?`自動每${sec}秒`
+  :inTechNoAuto()?"手動（技術分析不自動刷新）"
+  :"手動刷新"}
 /* 刷新原地更新（2026-12-24 使用者要求）：自動／手動刷新只換資料、不重置
    頁面——重繪前保存視窗與內層捲動容器（.tblwrap 等）的 scrollTop／
    scrollLeft 與 <details> 展開狀態（說明縮排、指數刪除清單等），重繪後
@@ -5176,6 +5330,9 @@ async function render(keepSearch,preserveScroll){
   catch(e2){console.error(e2);
    const vw=$("#view");if(vw)vw.innerHTML=`<div class="card" role="alert"><b>畫面載入遇到問題</b><br><span class="dim">${esc(e2&&e2.message||e.message||"未知錯誤")}</span><br>先按「重新載入」；還是不行按「安全重置並重載」，只清快取與介面狀態，追蹤與庫存保留。${bootBtnsHtml}</div>`;
    if(window.__bootState)window.__bootState.ok=true}}}
+/* 摘要跑馬燈列已移除（2026-12-26 使用者要求，同步私人版）：行情頁加權
+   與下方指數第一列重複；其他頁同列資訊在各頁內容區與頂欄刷新鈕已有，
+   整列移除省一行首屏。警示列常駐不動；行情更新時間在指數標題右側。 */
 async function renderInner(keepSearch,preserveScroll){
   if(route.cat==="market"&&(route.sub==="favorites"||route.sub==="tracking"))
    route={cat:"tracking",sub:"list"};
@@ -5343,7 +5500,7 @@ async function idxDailyBars(id,name){
     if(acc.bars.length>best.length)best=acc.bars}
   return best}
 function paintIdxSig(id,sig){
-  document.querySelectorAll(`#ovIdxList [data-index="${CSS.escape(id)}"] .idxsigwrap`)
+  document.querySelectorAll(`#ovIdxList [data-index="${CSS.escape(id)}"] .idxsigwrap,[data-sig-id="${CSS.escape(id)}"]`)
     .forEach(el=>{el.innerHTML=idxSigHtml(sig)})}
 let lastIdxRows=[];
 function ensureIdxSignals(rows){
@@ -5468,6 +5625,66 @@ async function loadOverview(){
   if(seq!==ovSeq&&overviewCache)return overviewCache;
   overviewCache={at:taipeiNow(),rows,trackQ,etfItems};
   return overviewCache}
+/* 漲跌欄三段輪換（同步私人版）：漲跌幅% → 漲跌點數 → 成交量 → 回%。
+   點表頭或右下欄位本身切換，記住選擇（settings.changeMode，隨帳號
+   同步與匯出代碼）。成交量台指期單位口；指數來源無量顯示 —，不編造。 */
+const CHANGE_MODE_HEAD={pct:"漲跌幅",points:"漲跌",volume:"成交量"};
+function changeMode(){const m=store.settings.changeMode;
+  return m==="points"||m==="volume"?m:"pct"}
+let ovRowData=new Map();
+function fmtVolumeCell(v,unit){
+  if(v==null||!(v>0))return"—";
+  if(unit==="口"||v<10000)return fmtInt(v)+unit;
+  if(v>=1e8)return (v/1e8).toFixed(2)+"億"+unit;
+  return fmtInt(v/10000)+"萬"+unit}
+function ovChangeText(nm,r){
+  const mode=changeMode();
+  if(mode==="volume")
+    return fmtVolumeCell(r.volume,String(nm).startsWith("台指期")?"口":"股");
+  if(r.snapshot||isSnapRow(nm,r.epoch))return"非即時";
+  if(mode==="points")
+    return r.change!=null?signed(r.change,Math.abs(r.change)>=1000?0:2)
+      :esc(r.chgText||"收盤價");
+  return r.changePct!=null?signed(r.changePct)+"%":esc(r.chgText||"收盤價")}
+function ovChangeCls(r){return changeMode()==="volume"?"dim":cls(r.change)}
+function cycleChangeMode(){
+  const next=changeMode()==="pct"?"points":changeMode()==="points"?"volume":"pct";
+  store.settings.changeMode=next;save();
+  /* 原地更新右下欄與表頭，不重抓、不跳捲動 */
+  document.querySelectorAll("#ovIdxList .idx2").forEach(row=>{
+    const d=ovRowData.get(row.dataset.index);if(!d)return;
+    const cell=row.querySelector(".chg");if(!cell)return;
+    cell.textContent=ovChangeText(d.nm,d.r);
+    cell.className="chg num "+ovChangeCls(d.r)});
+  document.querySelectorAll("[data-change-head-text]").forEach(el=>{
+    el.textContent=CHANGE_MODE_HEAD[next]});
+  document.querySelectorAll("[data-change-cycle].change-mode-head").forEach(b=>{
+    b.textContent=CHANGE_MODE_HEAD[next]+" ⇄";
+    b.setAttribute("aria-label",
+      `切換指數區漲跌欄顯示（目前${CHANGE_MODE_HEAD[next]}，點按輪換漲跌幅、漲跌點數、成交量）`)})}
+/* 指數列 2 行左側文字（同步私人版樣本）：左上日期收盤（只日期不加
+   時間；交易中改即時＋資料時間、快照標非即時＋日期），左下狀態
+   （假日休市・原因／交易中／已收盤／未開盤／快照）接在多空標籤後 */
+function ovDateStatus(nm,r){
+  const st=marketStatus(nm,r.epoch);
+  const cfg=MARKET_SESSIONS[nm];
+  const md=r.epoch?(cfg?tzNow(cfg[0],new Date(r.epoch*1000)).md
+    :tpTime(r.epoch).slice(0,5)):"";
+  const tm=r.epoch?tpHMS(r.epoch).slice(0,5):"";
+  if(st.holiday)return{dateText:md?md+" 收盤":null,dateCls:"is-holiday",
+    statusText:"休市・"+st.holiday,statusCls:"is-holiday"};
+  if(r.snapshot||isSnapRow(nm,r.epoch))
+    return{dateText:"非即時"+(md?" "+md:""),dateCls:"is-snap",
+      statusText:"快照",statusCls:""};
+  if(st.open)return st.stale
+    ?{dateText:"延遲"+(tm?" "+tm:""),dateCls:"is-delay",
+      statusText:"交易中",statusCls:"is-open"}
+    :{dateText:"即時"+(tm?" "+tm:""),dateCls:"is-open",
+      statusText:"交易中",statusCls:"is-open"};
+  return{dateText:md?md+" 收盤":null,dateCls:"",
+    statusText:st.label.includes("已收盤")?"已收盤"
+      :st.label.includes("休市")?"休市"
+      :st.label.includes("午休")?"午休中":"未開盤",statusCls:""}}
 function overviewHtml(d){const etfs=(d.etfItems||etfWatchItems()).map(i=>({...i,...(d.trackQ.get(i.code)||{}),code:i.code,name:i.name}))
   .sort((a,b)=>compareEtfCode(a.code,b.code));
   /* 台股相關與其它指數同一清單、不分類：依交易中→已收盤→未開盤分群，
@@ -5475,13 +5692,17 @@ function overviewHtml(d){const etfs=(d.etfItems||etfWatchItems()).map(i=>({...i,
      同分級、同級依代碼。只改總覽顯示層，不動追蹤清單手動拖曳順序。 */
   const TW_FIXED=["taiex","tx-day","tx-night","tpex"];
   const idxRows=[],etfRows=[];
+  ovRowData=new Map();
   d.rows.forEach((r,i)=>{const nm=r.label||r.name;
+    ovRowData.set(r.id,{nm,r});
+    const ds=ovDateStatus(nm,r);
     idxRows.push({key:"idx:"+r.id,id:r.id,tier:ovTier(nm,r.epoch),ord:i,
       tw:TW_FIXED.includes(r.id),nm,short:idxShortName(nm),html:
-    `<button class="idxrow${ovTier(nm,r.epoch)===0?" isopen":""}${currentStock&&currentStock.indexId===r.id?" is-current":""}" data-ovkey="idx:${esc(r.id)}" data-index="${esc(r.id)}" data-label="${esc(nm)}" title="${esc(nm)}｜${esc(r.time||idxDataLabel(nm,r))}｜${esc(r.source||"")}${r.change!=null?`｜漲跌 ${signed(r.change)}`:""}">
-     <span class="nm"><span class="nmt">${esc(idxShortName(nm))}</span><span class="idxsigwrap">${idxSigHtml((idxSigCache.get(r.id.startsWith("tx")?"tx":r.id)||{}).sig)}</span>${currentStock&&currentStock.indexId===r.id?'<span class="curtag">目前指數</span>':""}<span class="ovtagwrap">${idxTag(nm,r.epoch)}</span></span>
-     <span class="px num ${cls(r.change)}">${r.price!=null?fmt(r.price,r.price>=1000?0:2):"無資料"}</span>
-     <span class="chg num ${cls(r.change)}">${(r.snapshot||isSnapRow(nm,r.epoch))?"非即時":r.changePct!=null?signed(r.changePct)+"%":esc(r.chgText||"收盤價")}</span></button>`})});
+    `<button class="idxrow idx2${ovTier(nm,r.epoch)===0?" isopen":""}${currentStock&&currentStock.indexId===r.id?" is-current":""}" data-ovkey="idx:${esc(r.id)}" data-index="${esc(r.id)}" data-label="${esc(nm)}" aria-label="查看${esc(nm)}詳情" title="${esc(nm)}｜${esc(r.time||idxDataLabel(nm,r))}｜${esc(r.source||"")}${r.change!=null?`｜漲跌 ${signed(r.change)}`:""}">
+     <span class="ov-left"><span class="ov-l1"><span class="nmt">${esc(idxShortName(nm))}</span>${currentStock&&currentStock.indexId===r.id?'<span class="curtag">目前指數</span>':""}${ds.dateText?`<span class="ov-date num ${ds.dateCls}">${esc(ds.dateText)}</span>`:""}</span>
+     <span class="ov-l2"><span class="idxsigwrap">${idxSigHtml((idxSigCache.get(r.id.startsWith("tx")?"tx":r.id)||{}).sig)}</span><span class="ov-status ${ds.statusCls}">${esc(ds.statusText)}</span></span></span>
+     <span class="ov-right"><span class="px num ${cls(r.change)}">${r.price!=null?fmt(r.price,r.price>=1000?0:2):"無資料"}</span>
+     <span class="chg num ${ovChangeCls(r)}" data-change-cycle title="點按輪換漲跌幅／漲跌點數／成交量">${ovChangeText(nm,r)}</span></span></button>`})});
   etfs.forEach((q,i)=>{const tier=ovTier("加權指數",0);
     etfRows.push({key:"etf:"+q.code,tier,ord:1000+i,html:
     `<div class="idxrow etfrow${tier===0?" isopen":""}${currentHit()&&currentHit().code===q.code?" is-current":""}" data-ovkey="etf:${esc(q.code)}" title="${esc(q.code)} ${esc(q.name)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.epoch?tpTime(q.epoch):(q.time||"無報價"))}｜${esc(q.source||"鉅亨")}">
@@ -5507,11 +5728,11 @@ function overviewHtml(d){const etfs=(d.etfItems||etfWatchItems()).map(i=>({...i,
   /* 市場狀態與即時性分開標示：交易中幾檔是市場狀態，資料即時/快照是即時性，不混在一起 */
   const snapOpen=d.rows.filter(r=>ovTier(r.label||r.name,r.epoch)===0&&(r.snapshot||isSnapRow(r.label||r.name,r.epoch))).length;
   const liveTxt=idxOpen===0?"即時性：收盤快照":snapOpen===0?"即時性：即時更新":snapOpen>=idxOpen?"即時性：快照・非即時":`即時性：部分快照 ${snapOpen} 檔`;
-  const idxSectionHtml=`<section class="ovsection" aria-label="指數"><div class="ovsechead"><h3>指數</h3><span class="ovbadges"><span class="ovbadge${idxOpen?" open":""}">市場狀態：${idxOpen?`交易中 ${idxOpen} 檔`:"休市／未開盤"}・共 ${idxRows.length} 檔</span><span class="ovbadge${idxOpen&&!snapOpen?" open":snapOpen||!idxOpen?" snap":""}">${liveTxt}</span></span><span class="small dim" id="ovUpdated">台北 <span class="ovdate">${d.at.date}</span> ${d.at.time} 更新｜<span class="refreshmodenote">${refreshModeNote()}</span></span></div>${introHtml("說明與自訂設定（指數多空）",`台股相關固定顯示・無法移除，其餘可新增／移除；依交易中→已收盤→未開盤分群，各群台股相關置頂、其餘依名稱排序。指數名稱後（<span class='name-sig sig-long'>多</span>）紅底白字／（<span class='name-sig sig-short'>空</span>）綠底白字／（<span class='name-sig sig-mid'>中</span>）灰底白字。<span data-bias-intro="index">${esc(biasIntroText("index"))}</span>滑鼠停在標籤上看計分明細。<br><button type="button" class="btn sm biasopenbtn" data-bias-open="index">自訂多空指標（指數）</button>`,"hassetting")}<div class="idxlist">${groupHtml(idxRows,idxCmp)}</div></section>`;
+  const idxSectionHtml=`<section class="ovsection" aria-label="指數"><div class="ovsechead"><h3>指數</h3><span class="ovbadges"><span class="ovbadge${idxOpen?" open":""}">市場狀態：${idxOpen?`交易中 ${idxOpen} 檔`:"休市／未開盤"}・共 ${idxRows.length} 檔</span><span class="ovbadge${idxOpen&&!snapOpen?" open":snapOpen||!idxOpen?" snap":""}">${liveTxt}</span></span><span class="small dim" id="ovUpdated">台北 <span class="ovdate">${d.at.date}</span> ${d.at.time} 更新｜<span class="refreshmodenote">${refreshModeNote()}</span></span></div>${introHtml("說明與自訂設定（指數多空）",`台股相關固定顯示・無法移除，其餘可新增／移除；依交易中→已收盤→未開盤分群，各群台股相關置頂、其餘依名稱排序。指數名稱後（<span class='name-sig sig-long'>多</span>）紅底白字／（<span class='name-sig sig-short'>空</span>）綠底白字／（<span class='name-sig sig-mid'>中</span>）灰底白字。<span data-bias-intro="index">${esc(biasIntroText("index"))}</span>滑鼠停在標籤上看計分明細。<br><button type="button" class="btn sm biasopenbtn" data-bias-open="index">自訂多空指標（指數）</button>`,"hassetting")}<div class="idxlist"><div class="ov-head2"><span class="ov-head-cell"><span>名稱</span><span class="ov-head-right"><span>現價</span><button type="button" class="change-mode-head" data-change-cycle aria-label="切換指數區漲跌欄顯示（目前${CHANGE_MODE_HEAD[changeMode()]}，點按輪換漲跌幅、漲跌點數、成交量）" title="點按輪換：漲跌幅 → 漲跌點數 → 成交量">${CHANGE_MODE_HEAD[changeMode()]} ⇄</button></span></span>${[2,3,4].map(n=>`<span class="ov-head-cell ov-head-dup d${n}" aria-hidden="true"><span>名稱</span><span class="ov-head-right"><span>現價</span><span data-change-head-text>${CHANGE_MODE_HEAD[changeMode()]}</span></span></span>`).join("")}</div>${groupHtml(idxRows,idxCmp)}</div></section>`;
   const etfSectionHtml=etfRows.length?`<section class="ovsection" aria-label="個股（自選 ETF）"><div class="ovsechead"><h3>個股（自選 ETF）</h3><span class="small dim">交易中 ${etfOpen} 檔・共 ${etfRows.length} 檔，依代碼排序</span></div><div class="idxlist">${groupHtml(etfRows)}</div></section>`:"";
   /* 版面順序：指數整體區塊在最上方、緊接查詢歷史列下方；HTML版說明與
      總覽說明縮排移到頁面最下方（自選 ETF 區之後），不佔指數上方空間 */
-  const overviewNotice=introHtml("總覽說明","台股相關指數（加權、台指期日/夜盤、櫃買）固定顯示、無法移除；其餘指數（日經225、TOPIX、KOSPI、KOSDAQ 與自選國際/金融指數）都可移除、也可再新增。台股與其它指數放在同一個清單、不分類，指數列不論交易中、已收盤或未開盤都直接顯示，只有指數刪除清單（新增/移除設定）收在縮排內、預設收起不佔空間，點「展開」才顯示刪除清單。清單依狀態分群排序：交易中的全部在最上方，其次已收盤一群，未開盤一群在最後；每一群內台股相關置頂（加權→台指期日盤→夜盤→櫃買），其餘依名稱排序（英文名稱在前、中文依筆劃）；每列標類型（指數/期貨/ETF）與狀態/資料日期。自動刷新造成狀態改變時，若正在觸碰、捲動、開選單/面板或輸入，會先不移動列，閒置後再套用並保留捲動位置；進入頁面與手動刷新立即套用。點指數進詳情（即時走勢/分鐘K/日週月K）；總覽只留指數・台指期，搜尋列在總覽隱藏；追蹤 ETF 到「追蹤」大標籤或 ETF 篩選「追蹤ETF」範圍看。美股與多數國際指數接東方財富即時更新；台股盤中加權／櫃買平行抓今日報價（東方財富＋MIS／Yahoo relay 備援競速），列上綠框標籤只顯示資料時間 HH:MM（已收盤／未開盤只顯示日期），較舊來源不覆蓋較新今日報價、來源失敗保留最後今日報價（標籤顯示資料時間）、只有前一日資料標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價；自選 ETF 鉅亨無價時自動以 MIS／Yahoo relay 平行補價（五檔不冒充成交價），全失敗保留最後今日補價不空白；未開盤顯示最後收盤與日期，不空白；平日逢國定假日休市的指數位置保留在已收盤／休市群，列上標籤直接標休市原因（台灣行憲紀念日、韓國與歐美聖誕節、日本新年假期等，含 2026 年台/韓完整休市日與各市場固定假日；日本聖誕節照常開市），不誤標開盤中或資料未更新，台指期夜盤假日當晚不開、假日凌晨前一晚場次照常至 05:00。HTML版說明與本總覽說明放在頁面最下方；指數區標題列下方「說明與自訂設定（指數多空）」縮排（金色「⚙ 可設定 ▸」）預設收起，點展開看固定／可移除與分群排序規則、並可自訂多空指標。指數名稱後多／空／中標籤（多紅底白字、空綠底白字、中灰底白字，方形底色只上單字）依日K均線量價結構計分：收盤 vs MA20、MA5 vs MA20、MA20 vs MA60（不足60根略過）、MA20近5日斜率各±1（±0.3%內計0），量價項近20日漲日均量／跌日均量>1加1（漲量增／跌量縮算多）、<0.87減1（跌量增）、0.87–1中性0、無量略過，總分≥2多、≤−2空、其餘中；背景抓日K不擋首繪、存本機1小時，日K不足25根或逾16天不標示，停在標籤上看明細，僅供參考非投資建議。多空指標可自訂：「說明與自訂設定（指數多空）」展開後按「自訂多空指標（指數）」勾選均線／MACD／RSI／KD／量價／結構／SuperTrend／布林通道、調整均線天數與 RSI／KD 門檻，預設只啟用均線＋量價沿用現行計分、未改判定不變，調整壞了可回復預設，至少保留一個，設定存本機並隨帳號同步、即時重算；個股在追蹤頁「說明與自訂設定（個股多空）」內自訂（另加籌碼），指數與個股分開設定。");
+  const overviewNotice=introHtml("總覽說明","台股相關指數（加權、台指期日/夜盤、櫃買）固定顯示、無法移除；其餘指數（日經225、TOPIX、KOSPI、KOSDAQ 與自選國際/金融指數）都可移除、也可再新增。台股與其它指數放在同一個清單、不分類，指數列不論交易中、已收盤或未開盤都直接顯示，只有指數刪除清單（新增/移除設定）收在縮排內、預設收起不佔空間，點「展開」才顯示刪除清單。清單依狀態分群排序：交易中的全部在最上方，其次已收盤一群，未開盤一群在最後；每一群內台股相關置頂（加權→台指期日盤→夜盤→櫃買），其餘依名稱排序（英文名稱在前、中文依筆劃）；每列標類型（指數/期貨/ETF）與狀態/資料日期。自動刷新造成狀態改變時，若正在觸碰、捲動、開選單/面板或輸入，會先不移動列，閒置後再套用並保留捲動位置；進入頁面與手動刷新立即套用。點指數進詳情（即時走勢/分鐘K/日週月K）；總覽只留指數・台指期，搜尋列在總覽隱藏；追蹤 ETF 到「追蹤」大標籤或 ETF 篩選「追蹤ETF」範圍看。美股與多數國際指數接東方財富即時更新；台股盤中加權／櫃買平行抓今日報價（東方財富＋MIS／Yahoo relay 備援競速），指數列 2 行：左上名稱＋日期收盤（交易中即時＋時間、快照非即時＋日期）、左下多空＋休市/已收盤等狀態，右上現價、右下漲跌欄（點表頭或欄位輪換漲跌幅／漲跌點數／成交量並記住），較舊來源不覆蓋較新今日報價、來源失敗保留最後今日報價（標籤顯示資料時間）、只有前一日資料標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價；自選 ETF 鉅亨無價時自動以 MIS／Yahoo relay 平行補價（五檔不冒充成交價），全失敗保留最後今日補價不空白；未開盤顯示最後收盤與日期，不空白；平日逢國定假日休市的指數位置保留在已收盤／休市群，列上標籤直接標休市原因（台灣行憲紀念日、韓國與歐美聖誕節、日本新年假期等，含 2026 年台/韓完整休市日與各市場固定假日；日本聖誕節照常開市），不誤標開盤中或資料未更新，台指期夜盤假日當晚不開、假日凌晨前一晚場次照常至 05:00。HTML版說明與本總覽說明放在頁面最下方；指數區標題列下方「說明與自訂設定（指數多空）」縮排（金色「⚙ 可設定 ▸」）預設收起，點展開看固定／可移除與分群排序規則、並可自訂多空指標。指數名稱後多／空／中標籤（多紅底白字、空綠底白字、中灰底白字，方形底色只上單字）依日K均線量價結構計分：收盤 vs MA20、MA5 vs MA20、MA20 vs MA60（不足60根略過）、MA20近5日斜率各±1（±0.3%內計0），量價項近20日漲日均量／跌日均量>1加1（漲量增／跌量縮算多）、<0.87減1（跌量增）、0.87–1中性0、無量略過，總分≥2多、≤−2空、其餘中；背景抓日K不擋首繪、存本機1小時，日K不足25根或逾16天不標示，停在標籤上看明細，僅供參考非投資建議。多空指標可自訂：「說明與自訂設定（指數多空）」展開後按「自訂多空指標（指數）」勾選均線／MACD／RSI／KD／量價／結構／SuperTrend／布林通道、調整均線天數與 RSI／KD 門檻，預設只啟用均線＋量價沿用現行計分、未改判定不變，調整壞了可回復預設，至少保留一個，設定存本機並隨帳號同步、即時重算；個股在追蹤頁「說明與自訂設定（個股多空）」內自訂（另加籌碼），指數與個股分開設定。");
   return `<h2>行情監控</h2><div id="ovIdxList">${idxSectionHtml}</div>
    <details class="intro ovintl" id="ovIntlBox"><summary><span class="introtitle" id="ovIntlTitle">指數刪除清單（可新增／移除）・共 ${store.intl.length} 檔</span></summary>
    <div class="ovintlbody"><div class="intlsettings"><h3>可新增／移除的指數</h3>${introHtml("說明","① 在下方選單選指數　② 按選單右邊「＋ 新增」，就會加入上方指數清單（與台股相關同一清單、依狀態分群）；已加入的點 ✕ 移除（日經225、TOPIX、KOSPI、KOSDAQ 也可移除、再加回；台股相關固定顯示、不在此清單）")}<div class="intladdrow">
@@ -5658,7 +5879,7 @@ function enableGridDrag(grid,list,onDone){if(!grid)return;
 let trackClickSuppressUntil=0,trackViewSeq=0;
 document.addEventListener("click",e=>{if(Date.now()<trackClickSuppressUntil){e.preventDefault();e.stopPropagation()}},true);
 function exportCode(includeHoldings){const payload={v:3,app:"gu-shi-kan-pan",tracking:store.tracking,fundList:store.fundList,fundHistory:store.fundHistory,fundHistHidden:store.fundHistHidden,intl:store.intl,
-  settings:{big:store.settings.big,refreshSec:store.settings.refreshSec,refreshModeByPage:normRefreshModes(store.settings.refreshModeByPage),fundHistCollapsed:!!store.settings.fundHistCollapsed,intlMigratedV2:!!store.settings.intlMigratedV2,hiddenCats:normHiddenCats(store.settings.hiddenCats),catOrder:normCatOrder(store.settings.catOrder),loginCatV1:!!store.settings.loginCatV1,biasCfg:normBiasCfg(store.settings.biasCfg)},...(includeHoldings?{holdings:store.holdings}:{})};
+  settings:{big:store.settings.big,refreshSec:store.settings.refreshSec,changeMode:changeMode(),refreshModeByPage:normRefreshModes(store.settings.refreshModeByPage),fundHistCollapsed:!!store.settings.fundHistCollapsed,intlMigratedV2:!!store.settings.intlMigratedV2,hiddenCats:normHiddenCats(store.settings.hiddenCats),catOrder:normCatOrder(store.settings.catOrder),loginCatV1:!!store.settings.loginCatV1,biasCfg:normBiasCfg(store.settings.biasCfg)},...(includeHoldings?{holdings:store.holdings}:{})};
   return btoa(unescape(encodeURIComponent(JSON.stringify(payload))))}
 let trackChgMode="pct"; /* 漲跌欄切換：pct=漲跌幅 amt=漲跌金額 */
 function trackChgText(q){if(!q)return"--";
@@ -5702,14 +5923,14 @@ async function viewTracking(){const seq=++trackViewSeq;
      <button type="button" class="btn sm tracknav" id="trackNext" aria-label="下一份清單" title="下一份清單" ${li===n-1?"disabled":""}>›</button>
     </div>
     ${n>1?`<div class="trackdots" role="group" aria-label="切換追蹤清單">${store.tracking.map((l,i)=>`<button type="button" class="trackdot${i===li?" on":""}" data-track-dot="${i}" aria-label="切到第 ${i+1} 份清單「${esc(l.name)}」" title="${esc(l.name)}"${i===li?' aria-current="true"':""}></button>`).join("")}</div>`:""}
-    <div class="trackops">
+    <details class="track-ops-details"><summary>＋ 新增／管理清單</summary><div class="trackops">
      <button type="button" class="btn sm" data-rename-list="${li}">改名</button>
      ${li>0?`<button class="btn sm" data-del-list="${li}">刪除分頁</button>`:""}
      <input type="text" id="newListName" placeholder="新分頁名稱（必填）" aria-label="新分頁名稱（必填）">
      <button class="btn sm" id="addList" disabled>新增分頁</button>
      <button class="btn sm" data-add-to="${li}">＋加入個股</button>
      <span id="trackTargetNote" class="small dim"></span>
-    </div>
+    </div></details>
     ${curTrackStripHtml(list)}
     ${list.items.length?`<div class="tblwrap"><table class="tracktbl" data-track-grid="${li}">
      <thead><tr><th class="tname">名稱（點切換代碼／名稱）</th><th>價格</th>
@@ -6638,9 +6859,9 @@ function screenshotChart(canvas){const st=canvas._chart;
   c.fillText(`股市看盤｜台北 ${now.date} ${now.time}`,12,headH+H+16);
   out.toBlob(blob=>{if(!blob){toast("截圖產生失敗，請再試一次");return}
     showShotPreview(blob,st)},"image/png")}
-function showShotPreview(blob,st){closeMenuLayers();
+function showShotPreview(blob,st,opts){closeMenuLayers();opts=opts||{};
   const url=URL.createObjectURL(blob);
-  const fname=`kline-${st.opts.shotFile||"chart"}-${taipeiNow().date}.png`;
+  const fname=opts.fname||`kline-${st.opts.shotFile||"chart"}-${taipeiNow().date}.png`;
   /* Android App 原生橋接（新版 APK 提供）：saveImage(base64,filename) 存相簿、
      shareImage(base64,filename) 開系統分享。WebView 內 blob 下載與 Web Share
      多半無效，有橋接時一律優先走原生；無橋接才用 Web 備援。 */
@@ -6648,11 +6869,11 @@ function showShotPreview(blob,st){closeMenuLayers();
   const hasSave=!!(bridge&&typeof bridge.saveImage==="function");
   const hasShare=!!(bridge&&typeof bridge.shareImage==="function");
   const wrap=document.createElement("div");wrap.className="specoverlay";
-  wrap.innerHTML=`<div class="specpanel" role="dialog" aria-modal="true" aria-label="K線截圖">
-    <h2>K線截圖</h2><img class="shotimg" src="${url}" alt="K線圖截圖預覽">
-    <p class="small dim">${(hasSave||hasShare)
+  wrap.innerHTML=`<div class="specpanel" role="dialog" aria-modal="true" aria-label="${esc(opts.title||"K線截圖")}">
+    <h2>${esc(opts.title||"K線截圖")}</h2><img class="shotimg" src="${url}" alt="${esc(opts.alt||"K線圖截圖預覽")}">
+    <p class="small dim">${esc(opts.note||((hasSave||hasShare)
       ?"按「下載圖片」存到相簿，或按「分享圖片」開系統分享傳給好友。"
-      :"下載無反應時（App 內常見），請用「分享圖片」存到相簿，或長按上方圖片儲存。"}</p>
+      :"下載無反應時（App 內常見），請用「分享圖片」存到相簿，或長按上方圖片儲存。"))}</p>
     <p class="small" id="shotStatus" aria-live="polite" style="min-height:1.4em;font-weight:700"></p>
     <div class="specbtns"><button class="btn primary" id="shotDownload">下載圖片</button>
     <button class="btn" id="shotShare">分享圖片</button>
@@ -6696,7 +6917,7 @@ function showShotPreview(blob,st){closeMenuLayers();
     if(hasShare){callBridge("shareImage","已開啟系統分享","分享失敗");return}
     const file=new File([blob],fname,{type:"image/png"});
     if(navigator.share&&(!navigator.canShare||navigator.canShare({files:[file]}))){
-      try{await navigator.share({files:[file],title:st.opts.shotTitle||"K線截圖"});say("已開啟分享")}
+      try{await navigator.share({files:[file],title:opts.title||st.opts.shotTitle||"K線截圖"});say("已開啟分享")}
       catch(e){if(e.name!=="AbortError")say("分享失敗："+e.message)}
       return}
     /* 無 Web Share 時改複製圖片，至少能貼到聊天室 */
@@ -6979,7 +7200,6 @@ function chartBlock(id){return`<section class="funcblock chartblock" aria-label=
     <button type="button" data-act="st" aria-pressed="true">超級趨勢</button>
     <button type="button" data-act="ema" aria-pressed="false" title="EMA 四段循環：點一下 EMA50 → EMA240 → EMA雙線 → off 清空">EMA</button>
     <button type="button" class="chartlatest" hidden>回到最新</button>
-    <button type="button" data-act="shot">截圖</button>
    </div>
    <div class="charttoolrow"><span class="ctlabel">畫線</span>
     <button type="button" data-tool="fib" aria-pressed="false">Fibonacci回撤</button>
@@ -6991,7 +7211,7 @@ function chartBlock(id){return`<section class="funcblock chartblock" aria-label=
    </div>
   </div>
   <div class="drawinfo small" aria-live="polite"></div>
-  <div class="small dim" id="${id}Note"></div>${introHtml("說明","圖先行：週期與數值列在上、K線圖緊接，工具列分層在圖下方（第一層指標：定位／MA／超級趨勢／EMA／回到最新／截圖；第二層畫線：Fibonacci回撤／趨勢線／水平線／測量／刪除）。Y軸依目前可見K線範圍縮放（平移/縮放中鎖定不晃動，結束平滑調整到新可見範圍）；右軸最新價標籤依漲跌著色，旁邊另標漲跌幅▲▼分清方向，十字線標籤為金色。輕點固定十字線（再點關閉），拖曳移動K線、數值跟著變｜雙指捏合縮放｜MA鈕開關均線、超級趨勢鈕開關趨勢線（ATR10×3，綠多紅空）、EMA鈕四段循環：點一下只顯示EMA50、再點只顯示EMA240、第三下EMA雙線、第四下off清空（預設關閉不強制、記住狀態）；資訊列趨勢判斷常駐顯示（依價格與EMA240、EMA50與EMA240、超級趨勢多空：強多頭/多頭/趨勢不一致/空頭/強空頭，綠多紅空、黃不一致）｜K線下方常駐成交量｜定位鎖定後選工具，從十字線交叉點拖曳畫線，解除定位後可再拖曳。"+`<span id="${id}SourceNote"></span>`)}</section>`}
+  <div class="small dim" id="${id}Note"></div>${introHtml("說明","圖先行：週期與數值列在上、K線圖緊接，工具列分層在圖下方（第一層指標：定位／MA／超級趨勢／EMA／回到最新（截圖用頂部共用截圖鍵，下拉選可見範圍或整頁長截圖，每一頁都可截，含十字線與畫線）；第二層畫線：Fibonacci回撤／趨勢線／水平線／測量／刪除）。Y軸依目前可見K線範圍縮放（平移/縮放中鎖定不晃動，結束平滑調整到新可見範圍）；右軸最新價標籤依漲跌著色，旁邊另標漲跌幅▲▼分清方向，十字線標籤為金色。輕點固定十字線（再點關閉），拖曳移動K線、數值跟著變｜雙指捏合縮放｜MA鈕開關均線、超級趨勢鈕開關趨勢線（ATR10×3，綠多紅空）、EMA鈕四段循環：點一下只顯示EMA50、再點只顯示EMA240、第三下EMA雙線、第四下off清空（預設關閉不強制、記住狀態）；資訊列趨勢判斷常駐顯示（依價格與EMA240、EMA50與EMA240、超級趨勢多空：強多頭/多頭/趨勢不一致/空頭/強空頭，綠多紅空、黃不一致）｜K線下方常駐成交量｜定位鎖定後選工具，從十字線交叉點拖曳畫線，解除定位後可再拖曳。"+`<span id="${id}SourceNote"></span>`)}</section>`}
 /* 手動重抓K線（2026-12-25）：進入技術分析/指數詳情抓一次最新K線，
    進入後不自動刷新；按工具列↻手動重抓（保留目前週期，分K本地
    5 分鐘快取一併繞過）。chartPeriodByKey 記每標的週期供整頁重繪還原。 */
@@ -7029,15 +7249,16 @@ function openIndexDetail(id,label){setCurrentIndex(id,label);openDetailLayer(()=
 async function renderIndexDetail(opts){const id=opts?.id||indexDetail.id,
     label=opts?.label||indexDetail.label;
   $("#view").innerHTML=opts?.inTech
-   ?`<h2>技術分析</h2><div class="curstrip" role="note"><span class="grow">目前指數：<b>${esc(label)}</b></span><button class="btn primary" id="techGo">查詢</button></div>${introHtml("說明","目前指數直接顯示圖表；換股用最上方查詢欄輸入個股代號／名稱再按「查詢」（查詢欄保持清空，改查後全站同步）。指數技術分析不自動刷新數據，要更新按工具列「↻」選單「立即刷新」手動更新。")}<div id="idxHead" class="card">載入中…</div>${chartBlock("idx")}`
-   :`<div class="detailtop"><button class="btn" id="backBtn">← 返回</button><h2>${esc(label)}</h2></div>
-     <div id="idxHead" class="card">載入中…</div>
-     <div class="periods tabbar" aria-label="指數詳情分頁">${[["quote","報價"],["tech","技術分析"],["chips","籌碼"]]
+   ?`<h2>技術分析</h2><div class="curstrip" role="note"><span class="grow">目前指數：<b>${esc(label)}</b></span><button class="btn primary" id="techGo">查詢</button></div>${introHtml("說明","目前指數直接顯示圖表；換股用最上方查詢欄輸入個股代號／名稱再按「查詢」（查詢欄保持清空，改查後全站同步）。指數技術分析不自動刷新數據，要更新按工具列「↻」選單「立即刷新」手動更新。")}<div id="idxHead" class="card detail-quote-line">載入中…</div>${chartBlock("idx")}`
+   :`<div class="detailtop"><button class="btn" id="backBtn">← 返回</button><h2>${esc(label)} <span class="idxsigwrap" data-sig-id="${esc(id)}">${idxSigHtml((idxSigCache.get(id.startsWith("tx")?"tx":id)||{}).sig)}</span></h2></div>
+     <div id="idxHead" class="card detail-quote-line">載入中…</div>
+     <div class="periods tabbar" aria-label="指數詳情分頁">${[["quote","即時"],["tech","K線"],["chips","籌碼"]]
        .map(([t,l])=>`<button data-itab="${t}" class="${t==="quote"?"on":""}">${l}</button>`).join("")}</div>
      <div data-ipane="quote"><section class="funcblock"><h3>報價</h3>
        <p class="small dim">上方為最新報價列；即時走勢與 K 線在「技術分析」頁籤，台股大盤籌碼在「籌碼」頁籤。</p></section></div>
      <div data-ipane="tech" hidden>${chartBlock("idx")}</div>
      <div data-ipane="chips" hidden><div id="idxChips" class="card">切到籌碼頁籤載入大盤籌碼…</div></div>`;
+  ensureIdxSignals([{id,label}]);
   if(!opts?.inTech)$("#backBtn").onclick=()=>goBack(()=>{indexDetail=null;route={cat:"market",sub:"overview"};render()});
   if(!opts?.inTech)$$("[data-itab]").forEach(b=>b.onclick=async()=>{
     $$("[data-itab]").forEach(x=>x.classList.toggle("on",x===b));
@@ -7076,10 +7297,14 @@ async function renderIndexDetail(opts){const id=opts?.id||indexDetail.id,
       const other=tx&&tx.price!=null&&sess&&
         ((isNight&&sess.kind==="day")||(!isNight&&sess.kind==="night"))
         ?`｜${isNight?"日盤":"夜盤"}最新 ${fmt(tx.price,0)}（${tpTime(tx.epoch)}）`:"";
-      const ohlc=tx&&sess?`｜參考價 ${fmt(tx.ref,0)}｜${sess.kind==="night"?"夜盤":"日盤"}開 ${fmt(tx.open,0)} 高 ${fmt(tx.high,0)} 低 ${fmt(tx.low,0)}｜量 ${fmtInt(tx.volume)} 口`:"";
-      head.innerHTML=`${mktBadge(label,q.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(q.price,0)}</span>
-      <span class="num ${cls(q.change)}">${q.change!=null?`${arrow(q.change)} ${signed(q.change,0)} (${signed(q.changePct)}%)`:esc(q.chgText||"收盤價")}</span>
-      <div class="small dim">${esc(q.source||"")}｜${esc(when)}${other}${ohlc}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`};
+      const ohlc=tx&&sess?`｜參考價 ${fmt(tx.ref,0)}｜${sess.kind==="night"?"夜盤":"日盤"}開 ${fmt(tx.open,0)} 高 ${fmt(tx.high,0)} 低 ${fmt(tx.low,0)}`:"";
+      const meta=`${q.source||""}｜${when}${other}${ohlc}｜台北 ${taipeiNow().time}｜${refreshModeNote()}`;
+      head.innerHTML=detailQuoteLineHtml({badgeHtml:mktBadge(label,q.epoch),
+        priceText:fmt(q.price,0),change:q.change,
+        changeText:q.change!=null?`${arrow(q.change)} ${signed(q.change,0)} (${signed(q.changePct)}%)`:esc(q.chgText||"收盤價"),
+        volumeText:q.volume!=null&&q.volume>0?`總量 ${fmtInt(q.volume)} 口`:"",
+        metaTitle:meta,
+        metaHtml:`${esc(q.source||"")}｜${esc(when)}${other}${ohlc}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span>`})};
     await drawTxHead();
     wireChart("idx",p=>barsForSymbol("TWF:TXF:FUTURES",p),{key:"TXF",label:"台指期",refLine:()=>ref,sourceNote:"來源：鉅亨台指期；分鐘K無免費長歷史來源，每次開啟存本地逐日累積（15/30/60分與4時K由累積5分K合成）；日/週/月K為近月連續。"});
     setAutoRefresh(drawTxHead);
@@ -7100,9 +7325,13 @@ async function renderIndexDetail(opts){const id=opts?.id||indexDetail.id,
         if(q&&q.price!=null)emQ={name:nm,...q,source:"東方財富"}}
       const backup=await backupP;
       const fq=twBestQuote(nm,[emQ,id==="taiex"?backup.taiex:backup.tpex,finQ]);
-      head.innerHTML=`${mktBadge(nm,fq.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(fq.price)}</span>
-      <span class="num ${cls(fq.change)}">${fq.snapshot?"非即時":`${arrow(fq.change)} ${signed(fq.change)}${fq.changePct!=null?` (${signed(fq.changePct)}%)`:""}`}</span>
-      <div class="small dim">${esc(fq.source||"")}｜${esc(fq.time||idxDataLabel(nm,fq))}${last?`｜FinMind 日K 開 ${fmt(last.open)} 高 ${fmt(last.max)} 低 ${fmt(last.min)}（${esc(last.date)}）`:""}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`};
+      const meta=`${fq.source||""}｜${fq.time||idxDataLabel(nm,fq)}${last?`｜FinMind 日K 開 ${fmt(last.open)} 高 ${fmt(last.max)} 低 ${fmt(last.min)}（${last.date}）`:""}｜台北 ${taipeiNow().time}｜${refreshModeNote()}`;
+      head.innerHTML=detailQuoteLineHtml({badgeHtml:mktBadge(nm,fq.epoch),
+        priceText:fmt(fq.price),change:fq.change,
+        changeText:fq.snapshot?"非即時":`${arrow(fq.change)} ${signed(fq.change)}${fq.changePct!=null?` (${signed(fq.changePct)}%)`:""}`,
+        volumeText:fq.volume!=null&&fq.volume>0?`總量 ${fmtInt(fq.volume)}${fq.volumeUnit||""}`:"",
+        metaTitle:meta,
+        metaHtml:`${esc(fq.source||"")}｜${esc(fq.time||idxDataLabel(nm,fq))}${last?`｜FinMind 日K 開 ${fmt(last.open)} 高 ${fmt(last.max)} 低 ${fmt(last.min)}（${esc(last.date)}）`:""}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span>`})};
     await drawHead();setAutoRefresh(drawHead);
     const daily=rows.map(r=>({t:Date.parse(r.date+"T13:30:00+08:00")/1000,date:r.date,o:r.open,h:r.max,l:r.min,c:r.close,v:Math.round((r.Trading_Volume||0)/1000)}));
     /* 日K雙源取最新（2026-12-25）：FinMind 盤後＋加權東方財富 100.TWII／
@@ -7157,10 +7386,14 @@ async function renderIndexDetail(opts){const id=opts?.id||indexDetail.id,
   }else{const name=id.startsWith("intl:")?id.slice(5):label;
     const drawHead=async()=>{const q=await intlQuote(name);const head=$("#idxHead");if(!head)return;
       ref=q.prevClose;
-      head.innerHTML=q.price!=null?`${mktBadge(name,q.epoch)} <span class="num" style="font-size:1.5rem;font-weight:800">${fmt(q.price)}</span>
-        <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-        <div class="small dim">${esc(q.source)}｜${esc(q.time||idxDataLabel(name,q))}｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`
-        :`${mktBadge(name,0)} <span class="num" style="font-size:1.5rem;font-weight:800">--</span> ${esc(name)} 目前無資料（來源被擋下或限流），不編造數字。詳見連線診斷。`;
+      const meta=q.price!=null?`${q.source}｜${q.time||idxDataLabel(name,q)}｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜台北 ${taipeiNow().time}｜${refreshModeNote()}`:"";
+      head.innerHTML=q.price!=null?detailQuoteLineHtml({badgeHtml:mktBadge(name,q.epoch),
+        priceText:fmt(q.price),change:q.change,
+        changeText:`${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)`,
+        volumeText:q.volume!=null&&q.volume>0?`總量 ${fmtInt(q.volume)}${q.volumeUnit||""}`:"",
+        metaTitle:meta,
+        metaHtml:`${esc(q.source)}｜${esc(q.time||idxDataLabel(name,q))}｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span>`})
+        :`${mktBadge(name,0)} <span class="detail-price num">--</span> ${esc(name)} 目前無資料（來源被擋下或限流），不編造數字。詳見連線診斷。`;
       };
     await drawHead();setAutoRefresh(drawHead);
     wireChart("idx",p=>intlBars(name,p),{key:"idx:"+name,label:name,refLine:()=>ref,
@@ -7178,10 +7411,22 @@ function openDetail(code,tab="quote"){
    「報價載入中」、不因切換重新抓報價；價格只在自動／手動刷新
    抓到新資料時原地更新數字，內容相同不重寫，高度不跳動。 */
 let detailQuote=null,detailQuoteCode=null,detailBodySeq=0;
-function detailHeadHtml(q){return q?`<span class="num ${cls(q.change)}" style="font-size:1.6rem;font-weight:800">${fmt(q.price)}</span>
-    <span class="num ${cls(q.change)}">${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)</span>
-    <div class="small dim">${esc(q.source||"鉅亨")}即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜量 ${fmtInt(q.volume)} 張｜${esc(q.date)} ${esc(q.time)}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span></div>`
-    :`報價抓取失敗（鉅亨／MIS／CNBC／Yahoo 多源皆無回應或不一致待確認），顯示 --；請看連線診斷。`}
+/* 詳情資訊卡濃縮兩行（2026-12-26 首屏改善＋指數顯示修復，同步私人版）：
+   第一行大價格縮小、漲跌幅往左緊鄰價格完整顯示不溢出；第二行總量
+   完整不截斷＋狀態/日期/來源/更新（可省略號，完整文字 title）。
+   整卡不 sticky，捲動後只留子頁籤釘在頂欄下，下方資料滿屏 */
+function detailQuoteLineHtml(o){
+  /* 市場狀態徽章放第二行開頭：第一行只留價格＋漲跌緊鄰左側，
+     手機不溢出右緣（2026-12-26 詳情溢出修復） */
+  return `<div class="detail-quote-main"><span class="detail-price num ${cls(o.change)}">${o.priceText}</span><span class="detail-chg num ${cls(o.change)}">${o.changeText}</span></div>
+   <div class="detail-meta-line num" role="status" title="${esc(o.metaTitle||"")}">${o.badgeHtml||""}${o.volumeText?`<span class="detail-volume">${esc(o.volumeText)}</span>`:""}<span class="detail-meta-text">${o.metaHtml||""}</span></div>`}
+function detailHeadHtml(q){if(!q)return`報價抓取失敗（鉅亨／MIS／CNBC／Yahoo 多源皆無回應或不一致待確認），顯示 --；請看連線診斷。`;
+  const meta=`${q.source||"鉅亨"}即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜${q.date||""} ${q.time||""}｜台北 ${taipeiNow().time}｜${refreshModeNote()}`;
+  return detailQuoteLineHtml({priceText:fmt(q.price),change:q.change,
+    changeText:`${arrow(q.change)} ${signed(q.change)} (${signed(q.changePct)}%)`,
+    volumeText:q.volume!=null&&q.volume>0?`總量 ${fmtInt(q.volume)} 張`:"",
+    metaTitle:meta,
+    metaHtml:`${esc(q.source||"鉅亨")}即時｜開 ${fmt(q.open)} 高 ${fmt(q.high)} 低 ${fmt(q.low)} 昨收 ${fmt(q.prevClose)}｜${esc(q.date||"")} ${esc(q.time||"")}｜台北 ${taipeiNow().time}｜<span class="refreshmodenote">${refreshModeNote()}</span>`})}
 function paintDetailHead(code,q){const head=$("#detailHead");
   if(!head||head.dataset.code!==code)return;
   const html=detailHeadHtml(q);
@@ -7203,7 +7448,7 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
     return}
   setAutoRefresh(null);
   const isEtf=code.startsWith("00");
-  if(!isEtf&&detailTab==="holdings")detailTab="quote";
+  if(!isEtf&&["holdings","changes","premium"].includes(detailTab))detailTab="quote";
   detailQuote=null;detailQuoteCode=null;
   $("#view").innerHTML=`<div class="detailtop"><button class="btn" id="backBtn">← 返回</button>
    <h2>${esc(code)} ${esc(u.name)}</h2><span class="spacer"></span>
@@ -7211,10 +7456,10 @@ async function renderDetail(){const code=detailCode;const u=uniMap.get(code)||{c
    <section class="funcblock stockhead"><div class="hrow">${nameBtn(code,u.name)}
      <span class="badge">${isEtf?"ETF":"個股"}</span><span class="dim small">${esc(u.industry||"")} ${u.type==="tpex"?"上櫃":"上市"}</span>
      <button class="btn sm" id="addHoldBtn">加入庫存</button></div>
-   <div id="detailHead" data-code="${esc(code)}" class="card" style="margin:.5rem 0 0">報價載入中…</div></section>
-   <div class="periods tabbar" aria-label="詳情分頁">${(isEtf
-     ?[["quote","報價"],["tech","技術分析"],["holdings","成分股"],["dividend","股息配息"],["chips","籌碼"]]
-     :[["quote","報價"],["tech","技術分析"],["dividend","股息配息"],["chips","籌碼"]]).map(([t,l])=>
+   <div id="detailHead" data-code="${esc(code)}" class="card detail-quote-line" style="margin:.5rem 0 0">報價載入中…</div></section>
+   <div class="periods tabbar detail-tabbar" aria-label="詳情分頁">${(isEtf
+     ?[["quote","即時"],["tech","K線"],["holdings","成分"],["changes","持股變化"],["premium","折溢價"],["chips","籌碼"],["dividend","配息"]]
+     :[["quote","即時"],["tech","K線"],["chips","籌碼"],["fund","基本面"],["dividend","配息"]]).map(([t,l])=>
      `<button data-dtab="${t}" class="${detailTab===t?"on":""}">${l}</button>`).join("")}</div>
    <div id="detailBody"></div>`;
   $("#backBtn").onclick=()=>goBack(()=>{detailCode=null;render()});
@@ -7244,7 +7489,7 @@ function switchDetailTab(tab){if(detailTab===tab)return; /* 點目前子頁不�
   renderDetailBody(code,u,detailQuoteCode===code?detailQuote:null)}
 async function renderDetailBody(code,u,q){const seq=++detailBodySeq;const body=$("#detailBody");
   if(!body)return;
-  if(detailTab==="quote"){body.innerHTML=`<section class="funcblock"><h3>五檔委買／委賣</h3>${introHtml("五檔說明","證交所 MIS 五檔在 HTML 版被瀏覽器跨域（CORS）擋下，無法直接取得，誠實顯示無資料，不以估算冒充五檔。私人完整版由伺服器抓取可看五檔。下方為鉅亨即時 OHLC 與走勢。")}${chartBlock("dq")}</section>`;
+  if(detailTab==="quote"){body.innerHTML=`<section class="funcblock">${chartBlock("dq")}<h3>五檔委買／委賣</h3>${introHtml("五檔說明","證交所 MIS 五檔在 HTML 版被瀏覽器跨域（CORS）擋下，無法直接取得，誠實顯示無資料，不以估算冒充五檔；內外盤（主動買賣比）同樣無免費來源，不顯示、不推估。私人完整版由伺服器抓取可看五檔。上方為鉅亨即時 OHLC 與走勢。")}</section>`;
     wireChart("dq",p=>barsForSymbol(`TWS:${code}:STOCK`,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"來源：即時鉅亨；分鐘/4時K Yahoo 最大區間（1分近7天、5/15/30分近60天、60分近730天）存本地累積；日/週/月K鉅亨。"})}
   else if(detailTab==="tech"){body.innerHTML=`<section class="funcblock"><h3>技術圖表</h3>${chartBlock("dt")}<div id="techStats"></div></section>`;
     wireChart("dt",p=>barsForStock(code,p),{key:code,label:`${code} ${u.name}`,refLine:()=>q?.prevClose,sourceNote:"即時鉅亨；1分K近7天、5/15/30分K近60天、60分K近730天（Yahoo 最大區間，存本地累積合併），4時K由60分K合成；日/週/月K FinMind 本地歷史（近三年）。"});
@@ -7258,7 +7503,26 @@ async function renderDetailBody(code,u,q){const seq=++detailBodySeq;const body=$
         <div class="card">MA120<b class="num">${fmt(ma120)}</b></div>
         <div class="card">近一年高／低<b class="num">${fmt(Math.max(...bars.slice(-242).map(b=>b.h)))} / ${fmt(Math.min(...bars.slice(-242).map(b=>b.l)))}</b></div>
         <div class="card">本地日K<b class="num">${bars.length} 根</b><span class="tiny dim">${esc(bars[0].date)}～${esc(bars[bars.length-1].date)}</span></div></div></div>`}}
-  else if(detailTab==="holdings"){await renderEtfHoldings(body,code,u,q,seq)}
+  else if(detailTab==="holdings"){holdMode="list";await renderEtfHoldings(body,code,u,q,seq)}
+  else if(detailTab==="changes"){holdMode="change";await renderEtfHoldings(body,code,u,q,seq)}
+  else if(detailTab==="premium"){const meta=etfMeta(code),prem=meta.premium;
+    body.innerHTML=`<div class="premium-hero"><div>
+      <div class="small dim">折溢價（淨值日 ${esc(meta.navDate||"—")}${meta.cdate?"・資料 "+esc(meta.cdate):""}）</div>
+      <div class="premium-big num ${prem>0?"up":prem<0?"down":"flat"}">${prem==null?"--":signed(prem)+"%"}</div>
+      <div class="small dim">${prem==null?"無揭露值":prem>0.05?"溢價：市價高於淨值":prem<-0.05?"折價：市價低於淨值":"約等於淨值"}</div></div>
+      <div class="premium-side num">
+      <div><span class="k">市價</span><b>${fmt(q?.price)}</b></div>
+      <div><span class="k">淨值</span><b>${fmt(meta.nav,4)}</b></div>
+      <div><span class="k">基金規模</span><b>${fmtEtfSize(meta.sizeM)}</b></div>
+      <div><span class="k">總費用率</span><b>${meta.totalFee==null?"--":fmt(meta.totalFee)+"%"}</b></div>
+      </div></div>
+      <p class="alert-line" role="note">折溢價為揭露日彙總（非盤中即時估計淨值），淨值與市價日期不同時僅供對照。HTML 版只有快照單點，折溢價歷史累積中，不畫假歷史圖。</p>
+      ${introHtml("說明","溢價買進等於用高於淨值的價格取得成分，折價則相反；海外成分 ETF 因時區與匯率，折溢價常較大，判讀要看成分市場是否開盤。")}`}
+  else if(detailTab==="fund"){body.innerHTML=`
+    <section class="fundsec" id="fundSecRevenue"><div id="fundSecRevenueBody"></div></section>
+    <section class="fundsec" id="fundSecEps"><div id="fundSecEpsBody"></div></section>
+    <section class="fundsec" id="fundSecValuation"><div id="fundSecValuationBody"></div></section>`;
+    drawAllFundSections(code)}
   else if(detailTab==="dividend"){body.innerHTML=`<div class="card">配息紀錄載入中（抓至少近 10 年並存本地）…</div>`;
     const res=await dividendHistory(code);
     if(!body.isConnected||detailCode!==code||seq!==detailBodySeq)return;
@@ -7437,6 +7701,7 @@ function parseMoneyDj(html){const start=html.indexOf("持股明細表格");if(st
    至次日揭露，看到時交易已發生。 */
 let holdMode="list"; /* list=成分股 change=持股變化，只記本次開啟 */
 let hcRange="1"; /* 1/7/20/60/custom，天數 chips 單選 */
+let hcSort="amount"; /* 持股變化排序：amount推估金額/shares股數/pp權重pp */
 let hcCustom={from:"",to:""};
 const HC_RANGES=[["1","最近1日"],["7","近7天"],["20","近20天"],["60","近60天"],["custom","自訂日期比較"]];
 const HC_SEED={"00982A":{"date":"2026-12-24","rows":[["3105","穩懋","TW",10.0,7059000],["2330","台積電","TW",9.0,1609000],["2454","聯發科","TW",8.87,957000],["6139","亞翔","TW",6.27,4018000],["3491","昇達科","TW",5.44,1330000],["2316","楠梓電","TW",3.58,8649000],["2383","台光電","TW",3.16,369000],["5536","聖暉*","TW",2.94,1574000],["3017","奇鋐","TW",2.88,470000],["3008","大立光","TW",2.76,270000],["3711","日月光投控","TW",2.53,1888000],["6223","旺矽","TW",2.35,301000],["2059","川湖","TW",2.2,151000],["3044","健鼎","TW",2.13,1673000],["6239","力成","TW",2.05,4120000],["6672","騰輝電子-KY","TW",2.05,2484000],["3231","緯創","TW",1.98,5096000],["2395","研華","TW",1.96,919000],["6285","啟碁","TW",1.9,2589000],["2368","金像電","TW",1.57,972000],["6213","聯茂","TW",1.56,1453000],["6691","洋基工程","TW",1.52,1001000],["3702","大聯大","TW",1.51,6034000],["7788","松川精密","TW",1.34,2810000],["8016","矽創","TW",1.33,1972000],["7828","創新服務","TW",1.3,418000],["2467","志聖","TW",1.28,1987000],["6274","台燿","TW",1.25,911000],["8996","高力","TW",1.22,382000],["2455","全新","TW",1.22,1734000],["2376","技嘉","TW",1.22,1914000],["2451","創見","TW",1.09,1385000],["6472","保瑞","TW",1.05,1046000],["2441","超豐","TW",0.8,3391000],["2377","微星","TW",0.77,2284000],["3028","增你強","TW",0.69,4982000],["4749","新應材","TW",0.58,343000],["1785","光洋科","TW",0.51,2429000],["4958","臻鼎-KY","TW",0.37,534000],["3661","世芯-KY","TW",0.36,33000],["6510","精測","TW",0.34,77000],["2478","大毅","TW",0.32,1588000],["2327","國巨*","TW",0.31,366000],["2351","順德","TW",0.31,1112000],["6446","藥華藥","TW",0.16,42000],["7722","LINEPAY","TW",0.06,106000],["2885","元大金","TW",0.03,200556],["3443","創意","TW",0.02,1000],["6177","達麗","TW",0.02,191350],["3529","力旺","TW",0.01,1000]]},"00980A":{"date":"2026-12-24","rows":[["2330","台積電","TW",11.43,753000],["2454","聯發科","TW",6.67,265000],["2383","台光電","TW",5.42,233000],["1303","南亞","TW",3.81,2900000],["2317","鴻海","TW",3.4,2108000],["3653","健策","TW",3.38,96000],["2059","川湖","TW",3.32,84000],["2308","台達電","TW",2.99,404000],["3037","欣興","TW",2.91,725000],["6213","聯茂","TW",2.83,969000],["3711","日月光投控","TW",2.8,771000],["3443","創意","TW",2.72,59000],["3044","健鼎","TW",2.71,785000],["3017","奇鋐","TW",2.61,157000],["2408","南亞科","TW",1.99,1028000],["3008","大立光","TW",1.91,69000],["2368","金像電","TW",1.89,431000],["3231","緯創","TW",1.86,1763000],["2891","中信金","TW",1.68,4151000],["2382","廣達","TW",1.68,791000],["FITXN01","台灣證交所加權股價指數","TF",1.64,30],["3081","聯亞","TW",1.51,163600],["5274","信驊","TW",1.47,21300],["2344","華邦電","TW",1.44,2057000],["3036","文曄","TW",1.39,906000],["2884","玉山金","TW",1.35,5156622],["2303","聯電","TW",1.34,2279000],["7769","鴻勁","TW",1.32,75000],["2376","技嘉","TW",1.28,739000],["6274","台燿","TW",1.17,314000],["2345","智邦","TW",1.14,100000],["3189","景碩","TW",1.05,410000],["6223","旺矽","TW",1.04,49000],["3529","力旺","TW",1.02,39000],["6669","緯穎","TW",0.96,80105],["3026","禾伸堂","TW",0.85,381000],["8046","南電","TW",0.83,251000],["8299","群聯","TW",0.76,66000],["2327","國巨*","TW",0.74,320000],["2360","致茂","TW",0.7,110000],["3264","欣銓","TW",0.67,650000],["3293","鈊象","TW",0.63,110000],["6515","穎崴","TW",0.62,33000],["3665","貿聯-KY","TW",0.58,70336],["8996","高力","TW",0.5,58000],["6805","富世達","TW",0.46,54000],["7751","竑騰","TW",0.46,91000],["5904","寶雅*","TW",0.09,209500]]},"00991A":{"date":"2026-12-24","rows":[["2330","台積電","TW",17.28,4000000],["2383","台光電","TW",9.6,1450000],["2454","聯發科","TW",8.95,1250000],["3017","奇鋐","TW",8.53,1800000],["3037","欣興","TW",6.63,5800000],["2059","川湖","TW",6.19,550000],["1303","南亞","TW",5.61,15000000],["3711","日月光投控","TW",4.97,4800000],["3653","健策","TW",4.82,480000],["2345","智邦","TW",4.7,1450000],["3189","景碩","TW",3.64,5000000],["5274","信驊","TW",3.45,175500],["6223","旺矽","TW",3.01,500000],["3529","力旺","TW",2.92,390000],["8046","南電","TW",2.81,3000000],["FITXN01","116/01台股期貨","TF",2.34,150],["2313","華通","TW",2.18,6000000],["2395","研華","TW",1.07,650000],["2603","長榮","TW",0.31,600000],["3293","鈊象","TW",0.31,190000],["2618","長榮航","TW",0.28,3000000],["2404","漢唐","TW",0.28,150000],["3044","健鼎","TW",0.25,250000],["1477","聚陽","TW",0.24,400000],["1476","儒鴻","TW",0.21,270000],["2542","興富發","TW",0.2,2500000]]},"00981A":{"date":"2026-12-24","rows":[["2330","台積電","TW",18.2,20216000],["3017","奇鋐","TW",7.63,7732000],["2454","聯發科","TW",7.15,4793000],["2383","台光電","TW",6.84,4959000],["3711","日月光投控","TW",5.91,27417000],["3653","健策","TW",5.62,2689000],["2345","智邦","TW",5.49,8132000],["FITXN01","台指期貨 2027/01","TF",4.98,1533],["3037","欣興","TW",4.96,20843000],["2308","台達電","TW",3.56,8106000],["6223","旺矽","TW",3.53,2813000],["3443","創意","TW",3.52,1288000],["2327","國巨*","TW",3.23,23519000],["6669","緯穎","TW",2.86,4027561],["2368","金像電","TW",2.4,9220000],["3665","貿聯-KY","TW",2.22,4539848],["6274","台燿","TW",1.62,7342000],["2303","聯電","TW",1.38,39621000],["6805","富世達","TW",0.96,1877000],["5274","信驊","TW",0.85,206900],["2449","京元電子","TW",0.55,7956450],["8996","高力","TW",0.51,981000],["3533","嘉澤","TW",0.5,667000],["2317","鴻海","TW",0.44,4637000],["6510","精測","TW",0.34,482000],["6271","同欣電","TW",0.34,4010000],["2618","長榮航","TW",0.33,16951000],["2891","中信金","TW",0.22,9355000],["3264","欣銓","TW",0.19,3114000],["6278","台表科","TW",0.16,2332000],["2301","光寶科","TW",0.15,1692000],["6191","精成科","TW",0.12,3921000],["1590","亞德客-KY","TW",0.09,208000],["6515","穎崴","TW",0.08,69000],["2049","上銀","TW",0.06,350000],["4979","華星光","TW",0.05,444000],["2002","中鋼","TW",0.04,5163000],["2313","華通","TW",0.04,501000],["3596","智易","TW",0.04,400000],["1319","東陽","TW",0.03,800000],["6187","萬潤","TW",0.03,121000],["2455","全新","TW",0.02,200000],["4551","智伸科","TW",0.01,140000]]},"0050":{"date":"2026-12-24","rows":[["2330","台積電","TW",60.26,687512609],["2454","聯發科","TW",6.02,41448158],["2317","鴻海","TW",3.2,343777314],["2308","台達電","TW",2.33,54364716],["3711","日月光投控","TW",1.96,93413555],["2881","富邦金","TW",1.21,234824546],["2891","中信金","TW",1.16,498079425],["2303","聯電","TW",1.12,328400794],["2383","台光電","TW",1.1,8184242],["2882","國泰金","TW",1.06,268508053],["1303","南亞","TW",1.05,138685765],["2382","廣達","TW",0.97,79144892],["2345","智邦","TW",0.93,14160545],["3037","欣興","TW",0.9,38693196],["2887","台新新光金","TW",0.88,659785536],["3017","奇鋐","TW",0.87,9009069],["2885","元大金","TW",0.78,322844534],["2412","中華電","TW",0.75,107414743],["2884","玉山金","TW",0.68,449963443],["3443","創意","TW",0.64,2396765],["2357","華碩","TW",0.62,19001669],["6669","緯穎","TW",0.6,8730426],["2327","國巨*","TW",0.59,44335547],["2886","兆豐金","TW",0.59,332761645],["3231","緯創","TW",0.56,91681503],["6446","藥華藥","TW",0.53,8895065],["2883","凱基金","TW",0.53,443372163],["2890","永豐金","TW",0.52,381537537],["3653","健策","TW",0.5,2452630],["2301","光寶科","TW",0.49,55063765],["FITXN01","臺股期貨 202701","TF",0.47,1498],["1216","統一","TW",0.44,139120237],["2395","研華","TW",0.43,12980336],["2892","第一金","TW",0.42,315322086],["3008","大立光","TW",0.42,2642271],["2408","南亞科","TW",0.41,36317105],["2880","華南金","TW",0.4,261408852],["2360","致茂","TW",0.38,10377628],["2344","華邦電","TW",0.35,87095225],["2059","川湖","TW",0.35,1552728],["2603","長榮","TW",0.32,30584509],["5880","合庫金","TW",0.31,302096891],["1301","台塑","TW",0.28,116271830],["2368","金像電","TW",0.25,10060781],["4958","臻鼎-KY","TW",0.25,22728768],["3665","貿聯-KY","TW",0.24,5149525],["3045","台灣大","TW",0.21,40252335],["4904","遠傳","TW",0.21,49945507],["7769","鴻勁","TW",0.16,1605317],["8046","南電","TW",0.13,7055092],["6505","台塑化","TW",0.1,32302252],["","台灣50ETF股票期貨 202701","",0.06,1618]]},"00878":{"date":"2026-12-24","rows":[["2382","廣達","TW",9.55,186180000],["2891","中信金","TW",8.21,839189000],["2412","中華電","TW",6.67,226158000],["2886","兆豐金","TW",4.91,663675964],["2303","聯電","TW",4.7,329046000],["2357","華碩","TW",4.53,33288000],["2454","聯發科","TW",3.61,5917000],["3045","台灣大","TW",3.58,164698000],["2301","光寶科","TW",3.45,92669000],["1216","統一","TW",3.36,251901000],["2379","瑞昱","TW",3.32,23080000],["3711","日月光投控","TW",2.86,32527000],["8299","群聯","TW",2.8,10046000],["4904","遠傳","TW",2.79,159456000],["2887","台新新光金","TW",2.69,484070270],["2885","元大金","TW",2.68,265620056],["2882","國泰金","TW",2.6,157019486],["2880","華南金","TW",2.5,392863250],["2881","富邦金","TW",2.42,112136945],["3231","緯創","TW",2.36,92420000],["2890","永豐金","TW",2.32,409096000],["2892","第一金","TW",2.31,410203000],["FITXN01","台股期貨 2027/01","TF",2.28,1714],["3034","聯詠","TW",2.06,27206000],["4958","臻鼎-KY","TW",2.04,44715000],["2618","長榮航","TW",1.9,240566000],["5876","上海商銀","TW",1.86,216947845],["5347","世界","TW",1.65,84097442],["2912","統一超","TW",1.6,45876000],["2376","技嘉","TW",1.25,30024000],["2356","英業達","TW",1.11,160563000]]}};
@@ -7527,7 +7792,7 @@ function hcDiff(oldS,newS){
     else if(it.adj>0)groups.up.push(it);else groups.down.push(it)}
   return{groups,scale,excluded:Math.max(O.excl,N.excl),
     truncated:(oldS.total||0)>(oldS.rows?.length||0)||(newS.total||0)>(newS.rows?.length||0)}}
-function hcAmt(v){if(v==null||!Number.isFinite(v))return"--";
+function hcAmt(v){if(v==null||!Number.isFinite(v))return"現價未取得";
   const a=Math.abs(v),sign=v>0?"+":v<0?"−":"";
   return sign+(a>=1e8?fmt(a/1e8,2)+" 億":a>=1e4?fmt(a/1e4,0)+" 萬":fmtInt(a)+" 元")}
 async function renderEtfHoldChange(body,code,u,q,seq){
@@ -7564,8 +7829,11 @@ async function renderEtfHoldChange(body,code,u,q,seq){
     const diff=hcDiff(from,to);
     for(const g of Object.values(diff.groups))for(const it of g){
       const px=priceOf(it);it.amt=(it.adj!=null&&px!=null)?it.adj*px:null}
-    const sortG=g=>g.sort((a,b)=>(Math.abs(b.amt??-1)-Math.abs(a.amt??-1))||
-      (Math.abs(b.pp??0)-Math.abs(a.pp??0)));
+    const sortVal=it=>hcSort==="shares"?it.adj:hcSort==="pp"?it.pp:it.amt;
+    const sortG=g=>g.sort((a,b)=>{const va=sortVal(a),vb=sortVal(b);
+      if(va==null&&vb==null)return Math.abs(b.pp??0)-Math.abs(a.pp??0);
+      if(va==null)return 1;if(vb==null)return-1;
+      return Math.abs(vb)-Math.abs(va)||Math.abs(b.pp??0)-Math.abs(a.pp??0)});
     Object.values(diff.groups).forEach(sortG);
     const gAmt=g=>g.some(it=>it.amt!=null)?g.reduce((t,it)=>t+(it.amt||0),0):null;
     const rangeLabel=HC_RANGES.find(([v])=>v===hcRange)?.[1]||"";
@@ -7586,7 +7854,11 @@ async function renderEtfHoldChange(body,code,u,q,seq){
         <tbody>${items.map(it=>rowHtml(it,tone||cls(it.adj))).join("")}</tbody></table></div>`
         :`<div class="hcnone">此區間無${title}。</div>`}</details>`;
     host.innerHTML=`<section class="funcblock"><h3>持股變化（${isActive?"主動式 ETF，經理人調倉":"一般 ETF，可能為指數調整／申贖"}）</h3>
-      ${chips}${customHtml}
+      ${chips}
+      <div class="periods hcchips" role="group" aria-label="持股變化排序（單選）"><span class="chiplabel">排序</span>${[["amount","推估金額"],["shares","股數變化"],["pp","權重pp"]].map(([v,l])=>
+        `<button data-hcsort="${v}" aria-pressed="${hcSort===v}" class="${hcSort===v?"on":""}">${l}</button>`).join("")}
+        <span class="small dim">權重pp＝百分點（權重%之差）</span></div>
+      ${customHtml}
       <div class="card"><b>${esc(to.date)}</b> vs <b>${esc(from.date)}</b>（${esc(rangeLabel)}，實際間隔 ${span} 天${gapNote}）</div>
       <div class="hcsum">
         <div class="card">新增<b class="num up">${diff.groups.add.length} 檔</b></div>
@@ -7617,6 +7889,8 @@ async function renderEtfHoldChange(body,code,u,q,seq){
   const wireChips=()=>{const host=$("#hcBody");if(!host)return;
     host.querySelectorAll("[data-hcrange]").forEach(b=>b.onclick=()=>{
       if(hcRange===b.dataset.hcrange)return;hcRange=b.dataset.hcrange;draw()});
+    host.querySelectorAll("[data-hcsort]").forEach(b=>b.onclick=()=>{
+      if(hcSort===b.dataset.hcsort)return;hcSort=b.dataset.hcsort;draw()});
     const f=$("#hcFrom"),t=$("#hcTo");
     if(f)f.onchange=()=>{hcCustom.from=f.value;draw()};
     if(t)t.onchange=()=>{hcCustom.to=t.value;draw()}};
@@ -7669,7 +7943,7 @@ const AC_SORTS=[["net","淨共識"],["buy","買家數"],["sell","賣家數"],
 const AC_MAX=15,AC_PAGE=30;
 let acSeq=0,acActiveCache=null;
 const acExpanded=new Set(),acShowAll=new Set();
-let acSelOpen=false,acIntroOpen=false;
+let acSelOpen=false,acIntroOpen=false,acCtrlOpen=false;
 function acIssuer(name){const m=String(name||"").replace(/^主動/,"")
   .match(/^(元大|國泰|富邦|群益|復華|兆豐|永豐|統一|野村|中信|凱基|台新|新光|第一金|玉山|街口|聯邦|安聯|貝萊德|摩根|合庫|施羅德|聯博)/);
   return m?m[1]:String(name||"").replace(/^主動/,"").slice(0,2)||"--"}
@@ -7772,7 +8046,7 @@ async function viewEtfConsensus(){
       const ac=d.action==="新進"||d.action==="加碼"?"up"
         :d.action==="出清"||d.action==="減碼"?"down":"flat";
       return`<tr><td><b>${esc(p.etf.code)}</b> ${esc(p.etf.name)}
-        <span class="hcsub">${esc(p.from.date)} → ${esc(p.to.date)}</span></td>
+        <span class="hcsub">${esc(p.from.date.slice(5))}→${esc(p.to.date.slice(5))}</span></td>
         <td class="${ac}" data-label="動作"><b>${d.action}</b></td>
         <td class="num ${d.adj==null?"flat":ac}" data-label="股數變化"><b>${d.adj==null?"--":(d.adj>0?"+":"")+fmtInt(d.adj)+" 股"}</b>
           <span class="hcsub">${d.pct==null?"--":signed(d.pct,1)+"%"}</span></td>
@@ -7791,7 +8065,7 @@ async function viewEtfConsensus(){
     <td class="num" data-label="持有家數"><b>${r.hold} 家</b>
       <span class="hcsub">平均權重 ${r.avgHoldW==null?"--":fmt(r.avgHoldW)+"%"}</span></td>
     <td class="num ${cls(r.amt)}" data-label="推估淨金額"><b>${hcAmt(r.amt)}</b>
-      ${r.amt==null?`<span class="hcsub">無報價/國外成分</span>`:""}</td>
+      ${r.amt==null?`<span class="hcsub">現價未取得</span>`:""}</td>
     <td class="num ${cls(r.avgPp)}" data-label="平均權重pp"><b>${r.avgPp==null?"--":signed(r.avgPp)+"pp"}</b>
       ${r.ppKnown<pairs.length?`<span class="hcsub">權重資料 ${r.ppKnown}/${pairs.length} 檔</span>`:""}</td></tr>
     ${open?detailHtml(r,pairs):""}`};
@@ -7813,17 +8087,42 @@ async function viewEtfConsensus(){
     const selSet=new Set(st.codes);
     const unionDates=[...new Set(st.codes.flatMap(code=>
       (snapsBy.get(code)||[]).map(s=>s.date)))].sort();
+    // 自訂預設用有快照日期（P1 修分母0）：空白/無效預設最早→最新
+    if(st.range==="custom"&&unionDates.length>=2){
+      let dirty=false;
+      if(!unionDates.includes(st.from)){st.from=unionDates[0];dirty=true}
+      if(!unionDates.includes(st.to)||st.to<=st.from){
+        st.to=unionDates[unionDates.length-1];dirty=true}
+      if(dirty)acSave(st)}
     const fromDates=c.pairs.map(p=>p.from.date),toDates=c.pairs.map(p=>p.to.date);
     const rangeTxt=c.pairs.length?
       `${fromDates.sort()[0]}${fromDates.length>1&&fromDates[0]!==fromDates[fromDates.length-1]?"～"+fromDates[fromDates.length-1]:""} → ${toDates.sort()[0]}${toDates.length>1&&toDates[0]!==toDates[toDates.length-1]?"～"+toDates[toDates.length-1]:""}`
       :"--";
     const insuff=c.pairs.filter(p=>p.insufficient);
     const rangeLabel=AC_RANGES.find(([v])=>v===st.range)?.[1]||"";
+    const selN0=st.codes.length-(st.dedupe?c.excluded.length:0);
+    const severeSample=c.denom<selN0;
     const acNotes=`推估淨金額為<b>推估、非實際成交</b>，本頁為揭露資料統計，<b>非投資建議</b>；揭露有時間差（盤後至次日），看到時交易已發生。逐檔實際起訖見點列明細。${insuff.length?`<br>⚠ 累積中：${insuff.map(p=>esc(p.etf.code)).join("、")} 歷史快照不足 ${esc(rangeLabel)}，實際間隔 ${insuff.map(p=>p.span+" 天").join("、")}，累積後自動變足。`:""}${c.noPair.length?`<br>⚠ 無可比快照（排除、不計分母）：${c.noPair.map(e=>esc(e.code)).join("、")}，歷史累積中。`:""}${st.dedupe&&c.excluded.length?`<br>投信去重排除（同投信只留規模最大）：${c.excluded.map(e=>esc(e.code)+" "+esc(e.name)).join("、")}。`:""}<br>${esc(fetchNote)}${fetchFail.size?"抓不到最新揭露："+[...fetchFail].map(esc).join("、")+"（用既有快照，標 -- 不造假）。":""}預設名單依基金規模快照（MoneyDJ 基本資料，2026-12-16 抓取）排序，非即時規模。`;
     host.innerHTML=`
-    <div class="card"><b>主動共識</b>：${esc(rangeLabel)}比對起訖快照 <b>${esc(rangeTxt)}</b>｜分母 <b>${c.denom} 檔</b>主動式 ETF（已選 ${st.codes.length}/${AC_MAX} 檔${st.dedupe?`，投信去重排除 ${c.excluded.length} 檔`:"，全部計入"}${c.noPair.length?`，無可比快照排除 ${c.noPair.length} 檔`:""}${insuff.length?`，⚠ 累積中 ${insuff.length} 檔`:""}）</div>
+    <div class="card"><b>主動共識</b>：${esc(rangeLabel)}比對起訖快照 <b>${esc(rangeTxt)}</b>｜分母 <b>${c.denom} 檔</b>主動式 ETF（已選 ${st.codes.length}/${AC_MAX} 檔${st.dedupe?`，投信去重排除 ${c.excluded.length} 檔`:"，全部計入"}${c.noPair.length?`，無可比快照排除 ${c.noPair.length} 檔`:""}${insuff.length?`，⚠ 累積中 ${insuff.length} 檔`:""}）<br>
+    <span class="small dim">主動式股票ETF共 ${act.length} 檔可選（篩選頁「主動式」含債券型等全部主動，口徑不同）；平均權重pp＝百分點（權重%之差）。</span>
+    ${(()=>{const selN=st.codes.length-(st.dedupe?c.excluded.length:0);
+      const severe=c.denom<selN;
+      const spans=c.pairs.map(p=>p.span).filter(v=>v!=null);
+      const gapMax=spans.length?Math.max(...spans):null;
+      const want=st.range==="5"?5:st.range==="20"?20:st.range==="1"?1:null;
+      const allMissing=[...c.buySec,...c.sellSec,...c.divSec].length>0
+        &&[...c.buySec,...c.sellSec,...c.divSec].every(r=>r.amt==null);
+      return`${c.denom<selN?`<br><b>⚠ 樣本不足：僅 ${c.denom}/${selN} 檔有可比對快照納入分母，以下僅供參考、不代表全體經理人共識，標題降級為買方/賣方較多${c.noPair.length?`；排除：${c.noPair.map(e=>esc(e.code)+" "+esc(e.name)+"（無可比快照）").join("、")}`:""}。</b>`:""}
+      ${want&&gapMax!=null&&gapMax>=want+3?`<br><b>⚠ 實際比對間隔最長 ${gapMax} 天，不是${esc(rangeLabel)}變化（快照累積中，實際起訖見上方區間）。</b>`:""}
+      ${allMissing?`<br><b>推估金額：現價未取得，推估淨金額整欄無法計算（家數/淨共識不受影響，不造假）。</b>`:""}`})()}
+    </div>
     ${introHtml("主動共識說明",acNotes+"<br>"+`跨主動式 ETF 統計同一區間的調倉共識：預設規模前 10 大（依 2026-12-16 規模快照排序：00981A 主動統一台股增長、00406A 主動中信台灣收益、00403A 主動統一升級50、00991A 主動復華未來50、00982A 主動群益台灣強棒、00992A 主動群益科技創新、00988A 主動統一全球創新、00400A 主動國泰動能高息、00990A 主動元大AI新經濟、00985A 主動野村台灣50），每檔可取消或在全部 ${act.length} 檔中自選（上限 ${AC_MAX} 檔，選擇存本機記住）。「投信去重」＝同一投信只留已選中規模最大一檔，避免同一團隊多檔重複計票，被排除者明列於本說明內、分母隨之改變；「全部」則每檔都計。日期單日＝最新快照 vs 前一個快照，近5日／近20日為曆日（訖＝最新、起＝該天數前含當日最近快照），自訂選起訖日期逐檔取該日含之前最近快照；實際間隔不足標「累積中」，無可比快照的 ETF 排除並明列，不造假。逐檔先以股數比對並做申贖校正（續抱股數比中位數，扣掉申購贖回的等比例增減，權重漂移不誤判調倉）：新進＋加碼計買家數、出清＋減碼計賣家數、微調（|校正後變化|＜1,000 股或比例＜0.5% 等門檻）不計買賣；淨共識＝買－賣，持有家數＝訖快照持有家數，推估淨金額＝Σ校正後股數變化×現價（台股鉅亨報價，國外成分或無報價標 --），平均權重 pp＝Σ（訖權重－起權重，未持有以 0 計）÷分母。共識買（淨>0）／共識賣（淨<0）／分歧（買賣皆有且淨=0）三段同頁，排序可切淨共識／買家數／賣家數／推估淨金額（絕對值）／持有家數／平均 pp（絕對值），每段先顯示前 ${AC_PAGE} 檔可展開全部；點個股列展開逐檔明細（每檔 ETF 的動作、股數變化、權重起訖、推估金額，未持有也列），明細內可進個股。快照來源與持股變化相同：內嵌 2026-12-16 快照、優先檔 2026-12-24 種子、本機 IndexedDB 累積（保留近 400 天、不跨裝置），進頁背景抓 MoneyDJ 整理之投信每日揭露最新快照存本機，抓不到明列並用既有快照。推估金額是推估、非實際成交，揭露有時間差（盤後至次日），本頁為統計整理、非投資建議。`,"acintro",acIntroOpen)}
     <section class="funcblock acctrl" aria-label="主動共識控制">
+      <button type="button" class="btn sm" id="acCtrlToggle" aria-expanded="${acCtrlOpen}"
+        aria-label="${acCtrlOpen?"收起":"展開"}主動共識控制（日期${esc(rangeLabel)}、分母${st.dedupe?"投信去重":"全部"}、所選ETF ${st.codes.length}檔）"
+        style="width:100%;min-height:44px;text-align:left"><b>控制</b>　日期 ${esc(rangeLabel)}・分母 ${st.dedupe?"投信去重":"全部"}・所選ETF ${st.codes.length}/${AC_MAX}　<span style="float:right;font-weight:800">${acCtrlOpen?"▾ 收起":"▸ 展開"}</span></button>
+      ${acCtrlOpen?`
       <div class="acrow"><span class="chiplabel">日期</span>
        <span class="periods hcchips" role="group" aria-label="共識統計日期（單選）">
         ${AC_RANGES.map(([v,l])=>`<button data-ac-range="${v}"
@@ -7836,7 +8135,7 @@ async function viewEtfConsensus(){
         <label>訖 <select id="acTo" aria-label="比較結束日期">
           ${unionDates.map(d=>`<option value="${esc(d)}" ${d===st.to?"selected":""}>${esc(d)}</option>`).join("")}
         </select></label>
-        <span class="small dim">逐檔取該日（含）之前最近快照比對</span></div>`:""}
+        <span class="small dim">預設最早快照日起、改起始日立即生效；逐檔取該日（含）之前最近快照比對，可用 ${unionDates[0]||"--"} ～ ${unionDates[unionDates.length-1]||"--"}</span></div>`:""}
       <div class="acrow"><span class="chiplabel">分母</span>
         <span class="periods acseg" role="group" aria-label="投信去重切換">
           <button data-ac-dedupe="1" class="${st.dedupe?"on":""}" aria-pressed="${st.dedupe}">投信去重</button>
@@ -7854,26 +8153,29 @@ async function viewEtfConsensus(){
           title="取消 ${esc(code)}">${esc(code)} ${esc(e.name)}・${esc(e.issuer)}・${e.sizeM==null?"規模 --":fmtEtfSize(e.sizeM)} ✕</button>`}).join("")
         :`<span class="dim">尚未選擇任何 ETF，請在下方勾選或恢復預設。</span>`}</div>
       <details class="acall" ${acSelOpen?"open":""}>
-        <summary>自選更換：全部主動式 ETF（${act.length} 檔，依規模排序）▸ <span class="acpickcta">勾選自選</span>，上限 ${AC_MAX} 檔</summary>
+        <summary>自選更換：全部主動式股票 ETF（${act.length} 檔可選，依規模排序；篩選頁「主動式」含債券型等全部主動，口徑不同）▸ <span class="acpickcta">勾選自選</span>，上限 ${AC_MAX} 檔</summary>
+        <input type="text" id="acPickQ" autocomplete="off" placeholder="搜尋代號／名稱／投信（如 00981、統一）"
+          aria-label="搜尋自選ETF代號名稱或投信" style="width:100%;min-height:44px;margin:.4rem 0;padding:.45rem .6rem;border-radius:8px;border:1px solid var(--line);background:var(--panel2);color:inherit;font-size:15px">
         <div class="acgrid">${act.map((e,i)=>`<label class="acpick ${selSet.has(e.code)?"on":""}">
           <input type="checkbox" data-ac-pick="${esc(e.code)}" ${selSet.has(e.code)?"checked":""}>
           <span><b>${i+1}. ${esc(e.code)}</b> ${esc(e.name)}
           <span class="hcsub">${esc(e.issuer)}投信・規模 ${e.sizeM==null?"--":fmtEtfSize(e.sizeM)}</span></span></label>`).join("")}
         </div></details>
+      `:""}
     </section>
     ${c.denom?`
     <div class="hcsum">
-      <div class="card">共識買<b class="num up">${c.buySec.length} 檔</b></div>
-      <div class="card">共識賣<b class="num down">${c.sellSec.length} 檔</b></div>
+      <div class="card">${severeSample?"買方較多（樣本不足）":"共識買"}<b class="num up">${c.buySec.length} 檔</b></div>
+      <div class="card">${severeSample?"賣方較多（樣本不足）":"共識賣"}<b class="num down">${c.sellSec.length} 檔</b></div>
       <div class="card">分歧<b class="num">${c.divSec.length} 檔</b></div>
       <div class="card">分母<b class="num">${c.denom} 檔 ETF</b></div>
     </div>
-    ${secHtml("buy","共識買（淨共識 > 0）",c.buySec,c.pairs,"買家數＝新進＋加碼，賣家數＝出清＋減碼，淨共識＝買－賣；點列展開逐檔明細。")}
-    ${secHtml("sell","共識賣（淨共識 < 0）",c.sellSec,c.pairs,"同上定義；推估淨金額為負表示推估淨賣出。")}
-    ${secHtml("div","分歧（買賣皆有、淨共識 = 0）",c.divSec,c.pairs,"同一區間有 ETF 買、也有 ETF 賣且家數相等，經理人看法分歧。")}
+    ${secHtml("buy",severeSample?"買方較多（樣本不足，淨共識 > 0）":"共識買（淨共識 > 0）",c.buySec,c.pairs,"買家數＝新進＋加碼，賣家數＝出清＋減碼，淨共識＝買－賣；點列展開逐檔明細。")}
+    ${secHtml("sell",severeSample?"賣方較多（樣本不足，淨共識 < 0）":"共識賣（淨共識 < 0）",c.sellSec,c.pairs,"同上定義；推估淨金額為負表示推估淨賣出。")}
+    ${secHtml("div",severeSample?"分歧（樣本不足，買賣皆有、淨共識 = 0）":"分歧（買賣皆有、淨共識 = 0）",c.divSec,c.pairs,"同一區間有 ETF 買、也有 ETF 賣且家數相等，經理人看法分歧。")}
     <p class="small dim">僅微調（門檻內、不計買賣）的個股 ${c.microOnly} 檔未列入三段；微調門檻與持股變化相同。</p>`
-    :`<div class="card">目前沒有可統計的 ETF：${st.codes.length?
-      "所選 ETF 尚無兩個可比快照（歷史累積中，下一個交易日揭露抓到後即可統計），不造假。"
+    :`<div class="card">分母 0：目前沒有可統計的 ETF：${st.codes.length?
+      `所選 ${st.codes.length} 檔尚無兩個可比快照（歷史累積中${st.range==="custom"?`；自訂 ${esc(st.from||"--")} → ${esc(st.to||"--")}，請用有快照的日期（可用 ${unionDates[0]||"--"} ～ ${unionDates[unionDates.length-1]||"--"}）且起始日早於結束日`:""}，下一個交易日揭露抓到後即可統計），不造假。`
       :"請先勾選至少 1 檔主動式 ETF（上限 "+AC_MAX+" 檔），或按「恢復預設」。"}</div>`}
     `;
     wire();
@@ -7920,6 +8222,12 @@ async function viewEtfConsensus(){
       fetchFresh([code])});
     const all=host.querySelector(".acall");
     if(all)all.ontoggle=()=>{acSelOpen=all.open};
+    const ctg=$("#acCtrlToggle");
+    if(ctg)ctg.onclick=()=>{acCtrlOpen=!acCtrlOpen;if(!acCtrlOpen)acSelOpen=false;draw()};
+    const apq=$("#acPickQ");
+    if(apq)apq.oninput=()=>{const kw=apq.value.trim().toUpperCase();
+      host.querySelectorAll(".acpick").forEach(el=>{
+        el.style.display=!kw||el.textContent.toUpperCase().includes(kw)?"":"none"})};
     const ai=host.querySelector("details.intro.acintro");
     if(ai)ai.ontoggle=()=>{acIntroOpen=ai.open};
     const def=$("#acDefault");if(def)def.onclick=async()=>{
@@ -9090,8 +9398,11 @@ async function viewEtfList(){
      </div>
      <div class="chiprow" id="etfKindChips"><span class="chiplabel">類型</span>
       ${[["","全部類型"],["股票型","股票型"],["債券型","債券型"],["主動式","主動式"],["槓桿/反向","槓桿反向"],["商品/匯率","商品匯率"]]
-        .map(([v,l])=>`<button type="button" class="cchip ${etfUi.kind===v?"on":""}" data-etf-kind="${esc(v)}" aria-pressed="${etfUi.kind===v}">${l}</button>`).join("")}
+        .map(([v,l])=>{const cnt=v?etfs.filter(e=>{const ks=etfKinds(e.code,e.name,e.meta);
+          return v==="槓桿/反向"?ks.includes("槓桿")||ks.includes("反向"):ks.includes(v)}).length:etfs.length;
+          return`<button type="button" class="cchip ${etfUi.kind===v?"on":""}" data-etf-kind="${esc(v)}" aria-pressed="${etfUi.kind===v}" aria-label="${l}，共${cnt}檔">${l} ${cnt}</button>`}).join("")}
      </div>
+     <p class="small dim" style="margin:.2rem 0 .4rem">類型可重疊（一檔可同屬主動式＋股票型等），各類型檔數加總可超過總檔數；「主動式」含債券型等全部主動，主動共識只列主動式股票ETF（債券型不列入），兩處檔數口徑不同。</p>
      <div class="chiprow" id="etfCtryChips"><span class="chiplabel">成分股含國家</span>
       <button class="cchip ${etfUi.countries.size?"":"on"}" data-etf-all="1" aria-pressed="${!etfUi.countries.size}">全部國家</button>
       ${chipCountries.map(c=>`<button class="cchip ${etfUi.countries.has(c)?"on":""}" data-etf-ctry="${esc(c)}" aria-pressed="${etfUi.countries.has(c)}">${esc(c)} <span class="n">${ctryCounts.get(c)||0}</span></button>`).join("")}
@@ -9130,7 +9441,7 @@ async function viewEtfList(){
   $("#view").innerHTML=etfTab==="filter"?etfFilterHtml
     :etfTab==="reverse"?etfReverseHtml:etfListHtml;
   syncHdrH();
-  let quotes=new Map();
+  let quotes=new Map();let quotesLoaded=false;
   const sortVal=(e,q)=>{const m=e.meta;switch(etfUi.sort){
     case"price":return q?q.price:null;case"change":return q?q.changePct:null;case"volume":return q?q.volume:null;
     case"absChange":return q&&q.changePct!=null?Math.abs(q.changePct):null;
@@ -9197,8 +9508,8 @@ async function viewEtfList(){
       <div class="etfsub">${esc([...kinds,m.freq,sortMetricText(e,q),m.holdCount?"成分股 "+m.holdCount+" 檔":"",
         m.premium!=null?"折溢價 "+signed(m.premium)+"%":"",
         q&&q.volume!=null?"量 "+fmtInt(q.volume)+" 張":""].filter(Boolean).join(" · "))}</div></div>
-     <div class="etfm etfprice num ${cls(q?.change)}" data-etf-px>${fmt(q?.price)}</div>
-     <div class="etfm etfchg num ${cls(q?.change)}" data-etf-chg>${q?signed(q.changePct)+"%":"--"}</div>
+     <div class="etfm etfprice num ${cls(q?.change)}" data-etf-px>${q?.price!=null?fmt(q.price):quotesLoaded?"現價未取得":"載入中…"}</div>
+     <div class="etfm etfchg num ${cls(q?.change)}" data-etf-chg>${q?signed(q.changePct)+"%":quotesLoaded?"現價未取得":"載入中…"}</div>
      <div class="etfmetrics">
       <div class="etfm etfsize">${metricBtn("size","基金規模")}<span class="v${m.sizeM==null?" nodata":""}">${m.sizeM==null?"—":fmtEtfSize(m.sizeM)}</span><span class="s">${m.sizeM==null?"無資料":"MoneyDJ 快照"}</span></div>
       <div class="etfm etffee">${feeCell}</div>
@@ -9394,6 +9705,7 @@ async function viewEtfList(){
       if(ent)for(const r of ent.etfs)if(!codes.includes(r.etf))codes.push(r.etf)}
     const freshQuotes=await cnyesQuotes(codes);
     for(const[k,v]of freshQuotes)quotes.set(k,v);
+    quotesLoaded=true;
     if(route.cat!=="etf"||route.sub!==etfTab||detailCode)return;
     /* 自動刷新不打斷：操作中或展開成分股閱讀中只原地更新現價，不重排/不收合 */
     if(!immediateRefresh&&(userBusy()||etfExpanded.size))patchQuotes();else draw();drawRev()};
@@ -10920,8 +11232,19 @@ function buildSpecMd(){
 "- 本工具僅供看盤與試算參考，不是投資建議；抓不到的資料誠實標示無資料或最後收盤，不編造即時數字。",
 "- 啟動容錯與黑畫面防護：獨立啟動守門先於主程式載入，主程式任一步驟丟例外或 12 秒未完成啟動（分類列未出現）即顯示可見修復面板（重新載入／安全重置並重載），不停在黑畫面；啟動每步獨立容錯，壞 hash（壞編碼／舊詳情連結）退回行情總覽，render 任一步失敗先退回總覽重繪、仍失敗顯示可見錯誤卡附重載／安全重置按鈕。損壞本機狀態自動修復：逐欄驗型別，壞欄位回復安全值、壞條目剔除，有效追蹤清單與庫存條目一律保留，修復後存回並提示；本機資料完全無法解析時先備份原始內容（localStorage 備份鍵）再以預設重建。安全重置只清行情快取與介面狀態（ETF 篩選、目前個股、主題／大字／大標籤自訂（顯示・順序）、刷新模式），保留追蹤、庫存、警示、基本面清單、查詢歷史、指數清單與登入同步。",
 "",
+ "## 全站簡潔版（2026-12-26，優先於舊版面敘述）",
+ "- 簡潔風格套每個版面，不是只個股。共用五件套每頁都套：1 固定區瘦身兩列（大標籤橫捲＋刷新/截圖/⋯／搜尋列；原頂部摘要跑馬燈列已移除，與下方內容重複、省一行首屏，行情更新時間改在指數標題右側）；2 橫向頁籤一列橫捲（底線式）；3 首屏直接給圖表或清單（行情指數、ETF 清單、技術圖、籌碼法人圖、基本面趨勢圖、智慧結果、追蹤清單、庫存市值損益摘要＋持股）；4 下方切換區取代疊區塊；5 說明摺疊一條放頁底，警示常駐不摺（日期、分母/樣本、來源、風險）。",
+ "- 固定區瘦身兩列：大標籤橫捲＋刷新/截圖/⋯（大字版/主題手機收進⋯）／搜尋列（行情/登入隱藏整列）。表頭 sticky，列高緊湊、觸控 ≥40px；點代號進個股模式，返回原位置保留捲動；刷新保留捲動與展開狀態，只有切頁回頂部。",
+ "- 個股模式：頂部名稱代號＋資訊卡濃縮兩行（第一行價格縮小、漲跌幅往左緊鄰價格完整顯示不溢出；第二行總量完整不截斷＋狀態/日期/來源/更新可省略號、完整文字 title），整卡不 sticky，捲動後只留子頁籤釘在頂欄下；子頁籤即時｜K線｜籌碼｜基本面｜配息，ETF 加成分｜持股變化｜折溢價；圖表首屏大面積。五檔只在有真實來源時顯示；內外盤（主動買賣比）無免費來源，不做、不推估、不假裝。折溢價歷史只用累積揭露快照，不足明示累積中，不畫假歷史。",
+ "- 追蹤頁新增/管理清單收在「＋ 新增／管理清單」；ETF 篩選一列橫捲；技術參數摺疊；智慧條件摺疊、結果首屏。",
+ "- 本輪同步私人版 2026.12.26.68 同功能：HTML 版進版 2026.12.26.40（公開版另行同步進版）。",
+ "- 指數/台指期列濃縮 2 行（照樣本）：左上名稱＋日期收盤（只日期不加時間、日期不換行；交易中改即時＋資料時間、快照標非即時＋日期）、左下（多/空/中）＋假日休市/已收盤/未開盤/交易中狀態；右上現價、右下漲跌/成交量，左右各 2 行上下對齊、右欄右對齊不變 3 行，列高縮小。漲跌欄三段輪換（漲跌幅%→漲跌點數→成交量，點表頭或右下欄位切換、記住選擇；台指期成交量單位口、指數來源無量顯示 — 不編造）。",
+ "- 頂部共用截圖：截圖鍵放頂部工具列共用位置（刷新旁、⋯旁），每一頁都可截，圖表原本的 K線截圖鍵移除避免重複；點按下拉選可見範圍截圖（目前看得到的畫面）或整頁長截圖（下方沒看到的全部入境、逐段拼成長圖）。截圖中螢幕中上方小字只顯示「截圖中」（無秒數/進度），標示不入圖，完成/失敗自動消失；產成 PNG 預覽後下載/分享（App 原生橋接優先），失敗誠實提示改用系統截圖。",
+ "- 每頁首屏改善：頂部資訊濃縮（說明摺疊/一行、刷新狀態短句）、子頁籤緊接資訊卡完整可見不被遮、橫捲列選中籤自動捲進可見範圍不被遮一半、標題橫排不直排擠壓、首屏圖表/清單可見；捲動後只釘頂欄＋子頁籤一列，下方資料滿屏。",
+ "- 主動共識 P1/P2 修復：分母納入比對少於所選即橫幅明示樣本不足＋標題降級（買方/賣方較多，不誇大共識）；自訂日期預設用有快照日期（最早→最新）不空白、改起始日立即生效；推估淨金額現價未取得時整欄明示無法計算不造假；ETF 類型 chips 標檔數、類型可重疊加總可超過總檔數；控制區首屏預設收合只留摘要＋目前設定一行；排序控制推估金額/股數變化/權重pp 絕對值大→小。",
+ "",
  "## 版面統一（私人版／公開版／HTML版同一套，2026-12-26）",
- "- 頂部三列固定順序：第一列大標籤列（左標籤、右小字版別「HTML版」）；第二列全站共用搜尋列（左放大鏡、框內右麥克風、右側「查詢」主按鈕，placeholder 依頁切換；行情總覽與登入頁隱藏整列，籌碼頁隱藏查詢鈕、點建議查詢）；第三列工具列（左→右：品牌「股市看盤」｜刷新狀態｜大字版開關｜主題開關｜「↻ 自動5秒▾」刷新選單（自動3秒／自動5秒／手動刷新／立即刷新）｜「⋯」）。",
+ "- 頂部兩列固定順序：第一列大標籤橫捲列＋右側工具（大字版/主題桌面顯示、手機收進⋯；刷新選單；共用截圖鍵下拉可見範圍/整頁長截圖；⋯選單）；第二列全站共用搜尋列（左放大鏡、框內右麥克風、右側「查詢」主按鈕，placeholder 依頁切換；行情總覽與登入頁隱藏整列，籌碼頁隱藏查詢鈕、點建議查詢）；第三列工具列（左→右：品牌「股市看盤」｜刷新狀態｜大字版開關｜主題開關｜「↻ 自動5秒▾」刷新選單（自動3秒／自動5秒／手動刷新／立即刷新）｜「⋯」）。",
  "- 大標籤預設 9 個：行情監控→技術分析→籌碼分析→基本面→ETF分析→智慧監控→追蹤→庫存損益→登入（最右、預設隱藏）。追蹤是獨立大標籤（不是行情子頁籤），庫存在追蹤之後。大標籤自訂（顯示・順序）勾選／排序保留，至少保留 1 個。",
  "- 「⋯」選單順序：登入（帳號同步）→大標籤自訂（顯示・順序）→多空指標自訂（指數・個股）→連線診斷→規格包（下載・寄好友）→App下載（Android）→匯出/匯入清單→深淺色主題→匯出HTML檔（HTML版特有第 9 項）。HTML版登入頁有帳號同步表單，其餘版面三版一致。",
  "- 說明縮排只有一種：頁底／段底 details 一行「說明 ▸ 展開」預設收起；含設定者「說明與自訂設定 ▸ 展開」＋徽章。",
@@ -10955,7 +11278,7 @@ function buildSpecMd(){
 "- 全站說明縮排（所有頁面）：說明／註記／幫助文字一律改縮排，預設收起只留一列「說明 ▸ 展開」（或「○○說明 ▸ 展開」），點按才展開，不得有常駐展開的說明段落佔版面。涵蓋：各頁頁首說明、查詢歷史幫助、總覽指數／指數刪除清單／自選 ETF 區說明、追蹤說明（移頁面最下方）與新增追蹤清單區說明、帳號同步說明、連線診斷摘要說明、K線圖操作與來源說明（圖下只留根數／區間／來源狀態列，操作與長來源註記收進圖下「說明」）、技術／基本面／警示／回測／庫存等頁的換股與操作提示（已選／目前個股等狀態字保持可見，換股方法收進該區「說明」）、營收折線圖註記、國外股無月營收註記、同業比較操作註記、ETF 成分股展開與成分股反查範圍註記、庫存歸組小計註記、頁尾長註記（頁尾只留版面偵測狀態列，來源／刷新等長說明收進頁尾「說明」，視窗縮放重繪保留展開狀態）。essential 數字、狀態、控制項、標籤、資料來源與日期短標示、載入／空狀態／錯誤訊息常駐可見，不包進縮排；已在縮排容器內（如指數刪除清單、改密碼、進階／危險區）或彈窗內的任務指示維持原位。刷新／重繪保留說明縮排展開狀態，不跳回頂部。",
 "- 台股相關指數（加權、台指期日／夜盤、櫃買）固定顯示、無法移除；其餘指數（日經225、TOPIX、KOSPI、KOSDAQ 與自選國際／金融指數）都可移除、也可再新增。台股與其它指數放在同一個清單、不分類（不設「其它指數」區），指數列不論交易中、已收盤或未開盤都直接顯示，只有指數刪除清單（新增／移除設定）收在縮排內、預設收起，點展開才顯示刪除清單；總覽不放自選 ETF 區。",
 "- 指數清單依狀態分群排序：交易中的全部在最上方，其次已收盤一群，未開盤一群在最後（午休歸未開盤群、休市歸已收盤群；平日國定假日休市位置保留，列上標籤與詳情徽章標休市原因如行憲紀念日/聖誕節，含2026年台/韓完整休市日與各市場固定假日，台指期夜盤假日當晚不開、假日凌晨前一晚場次照常至05:00）；每一群內台股相關置頂（加權→台指期日盤→夜盤→櫃買），其餘依名稱排序（英文名稱在前、中文依筆劃）。追蹤 ETF 在追蹤頁與 ETF 篩選「追蹤ETF」範圍看、列上刪除，並與追蹤清單同步。",
-"- 指數單列格式：短名稱＋小標籤（交易中綠框只顯示時間 HH:MM／快照・已收盤・未開盤只顯示日期 MM/DD，不寫長文字擋價格，完整狀態在 title 與詳情頁）＋價格＋漲跌幅；未開盤顯示最後收盤，不空白。",
+"- 指數列 2 行格式：左上短名稱＋日期收盤（只日期 MM/DD 不加時間；交易中即時＋時間、快照非即時＋日期）、左下（多/空/中）＋狀態（假日休市・原因／交易中／已收盤／未開盤／快照）；右上現價、右下漲跌欄（漲跌幅/漲跌點數/成交量三段輪換，點表頭或欄位切換並記住）。左右 2 行對齊、右欄右對齊；未開盤顯示最後收盤，不空白；完整狀態在 title 與詳情頁。",
 "- 台股交易時段加權／櫃買平行抓今日報價（東方財富＋證交所 MIS／Yahoo 經 CORS relay 備援競速，節流與失敗冷卻），新舊守門：資料時間較舊的來源與前一日快照不得覆蓋較新今日報價（指數與 ETF 皆然）；來源失敗時保留每檔最後今日報價並標延遲時間，只有前一日資料時標籤只顯示快照日期（漲跌欄標非即時），不以昨收冒充現價、不空白。Yahoo 台股指數昨收不可信，漲跌以 MIS／鉅亨／東方財富／已知最後收盤為準重算，無法確認時不顯示漲跌。自選 ETF 鉅亨無價/失敗時平行競速 MIS relay（最後成交）與 Yahoo relay 補價（節流冷卻），全失敗保留最後今日補價標時間；買賣五檔不得冒充成交價。指數請求與 ETF／個股批次分開，單批逾時不拖垮指數。",
 "- 可自選加入國際／金融指數（日經225、TOPIX、KOSPI、KOSDAQ、美股、歐洲、亞洲大盤與銀行金融指數分組）：展開總覽「指數刪除清單」縮排，在「可新增／移除的指數」選單選完，按選單右邊固定同一列的主色「＋ 新增」加入上方指數清單（與台股相關同一清單、依狀態分群）（選到已加入的按鈕顯示「已加入 ✓」）；已加入清單在下一列，點 ✕ 移除，移除後可再從選單加回。舊資料升級時日經225／TOPIX／KOSPI／KOSDAQ 一次性自動補入自選清單，之後刪除不自動加回。",
 "- 點任一指數或個股進詳情：「← 返回」＋名稱標題＋右「+加入追蹤」（ETF 另海外即時）→價格列→分段頁籤：ETF＝報價｜技術分析｜成分股（內含「成分股｜持股變化」）｜股息配息（至少近 10 年）｜籌碼；個股＝報價｜技術分析｜股息配息｜籌碼；指數/台指期＝報價｜技術分析｜籌碼。",
@@ -10970,7 +11293,7 @@ function buildSpecMd(){
 "- 成分股反查：輸入股票代號或名稱（台股與國外成分皆可，輸入部分代號（如 233）或中文名稱即跳建議選單，中文輸入法組字完成即比對；建議選單標出幾檔 ETF 持有，下方空間不足（欄位在畫面底部／鍵盤上方）時改往上開，Enter 唯一符合直接查，建議選單開著時上一步先關選單），列出持有該成分股的 ETF 並依成分佔比排序（可切大→小／小→大），每列標佔比、快照日期、現價漲跌，可進詳情／成分股／加入追蹤，國外成分可按「看基本面」查季營收/財報/估值/配息或「加入追蹤」；依內嵌成分股快照反查並標明涵蓋檔數、快照日期與只含前 60 大成分股的檔數，佔比小的可能未列入，不假裝完整。反查選擇記住，清除篩選一併清除。",
 "- ETF 詳情成分股頁可依佔比／漲跌幅／貢獻度（佔比×漲跌幅，pp）／代號排序，漲跌幅格下標貢獻度；國外成分無即時報價排最後，但每列可按「基本面」查該國外股季營收/財報/估值/配息，或「加入追蹤」加入追蹤清單（ETF 清單展開成分股同樣有基本面鈕）。",
 "- ETF 持股變化（2026-12-26 新增，HTML 版先行）：ETF 詳情「成分股」頁籤與 ETF「選定明細」內同一元件，分段「成分股｜持股變化」，ETF清單卡另有「持股變化」鈕直達。持股變化同頁一次看完：頂部摘要（最新快照日期 vs 比較基準日期、實際間隔天數、新增／完全賣出／加碼／減碼檔數）＋四組清單同頁（新增、完全賣出、加碼、減碼，預設展開、可摺疊捲看完），欄位名稱｜股數變化｜變化比例｜權重pp（含前後權重）｜推估金額，依推估金額絕對值排序，點列進個股（國外成分進基本面）。股數變化（含正負號與「股」字）與推估金額依方向上色：新增／加碼（買入）紅字、完全賣出／減碼（賣出）綠字，微調依正負、無報價 -- 灰字。天數單選 chips：最近1日、近7天、近20天、近60天、自訂日期比較（選本機已有快照的任兩日），單選切換同頁更新四組清單並保留捲動，資料不足標「累積中」與實際可比天數。資料為 MoneyDJ 全部持股每日快照（投信每日揭露整理，總持股股數與權重，非 PCF 申購籃子每單位股數；投信官網直連 CORS 未驗證，走既有直連→CORS relay 路徑，抓不到標示失敗、用本機／內嵌快照比對，不造假）。比對以股數為主，申贖校正係數取續抱持股股數比中位數（校正後變化＝新股數－舊股數×係數），排除權重因股價漲跌的自然漂移；微調門檻（|校正後變化|＜1,000 股，或 |變化比例|＜0.5%，或 |變化比例|＜1% 且 |權重變化|＜0.02pp）摺疊在「微調」組；期貨／現金列不列入個股變化並註明排除數。推估金額＝校正後股數變化×現價，標示推估非實際成交、揭露時間差（盤後至次日）與來源日期；國外成分無台股報價標 --。一般 ETF 同一套快照比對看最近一次變動，標示可能為指數調整／申贖、非經理人主動調倉；快照只含前 60 大時新增／完全賣出判定標僅供參考。歷史快照自上線起存本裝置 IndexedDB 累積（保留近 400 天、標示本機歷史與快照日期範圍，成分股頁抓到即時持股也順手存；不跨裝置同步，清瀏覽器資料會消失）；內嵌基準快照 2026-12-16，優先 6 檔（00982A 群益、00980A 野村、00991A 復華、00981A 統一、0050、00878）另內嵌 2026-12-24 種子快照，一開就有近7天可比，其餘 ETF 架構通用、隨本機累積補齊。說明縮排預設收起，模式／chips 切換不寫歷史（返回鍵規則不變）。",
-"- ETF 主動共識（2026-12-26 新增，HTML 版先行）：ETF分析子頁「主動共識」（#/etf/consensus，ETF清單固定列另有捷徑鈕），跨主動式 ETF 統計同一區間調倉共識。預設規模前 10 大主動式 ETF（依 2026-12-16 規模快照真實排序：00981A 主動統一台股增長、00406A 主動中信台灣收益、00403A 主動統一升級50、00991A 主動復華未來50、00982A 主動群益台灣強棒、00992A 主動群益科技創新、00988A 主動統一全球創新、00400A 主動國泰動能高息、00990A 主動元大AI新經濟、00985A 主動野村台灣50，頁首明示非即時規模），每檔可取消或在全部主動式 ETF 中自選（上限 15 檔，選擇存本機記住），可切換全部／投信去重（同投信只留已選中規模最大一檔，排除者明列、分母隨之改變）。日期單日／近5日／近20日（曆日）／自訂起訖，逐檔以其快照起訖比對（內嵌 2026-12-16 快照＋優先檔 2026-12-24 種子＋本機 IndexedDB 累積＋進頁背景抓 MoneyDJ 最新揭露，抓不到明列用既有快照），歷史不足標累積中與實際間隔，無可比快照排除並明列。逐檔申贖校正同持股變化：買家數（新進＋加碼）、賣家數（出清＋減碼）、淨共識（買－賣）、持有家數、推估淨金額（校正後股數變化×現價，國外/無報價 --）、平均權重 pp（Σ權重變化÷分母，未持有以 0 計）；共識買（淨>0）／共識賣（淨<0）／分歧（買賣皆有且淨=0）三段同頁，排序可切淨共識／買家數／賣家數／推估淨金額／持有家數／平均 pp，每段先 30 檔可展開全部，點個股展開逐檔明細（動作/股數變化/權重起訖/推估金額，未持有也列）並可進個股。頁首摘要卡只留 essential 數字（揭露起訖日期範圍、分母、已選/上限、去重/無可比快照/累積中檔數），推估非成交、非投資建議、揭露時間差與累積中/排除明細、抓取狀態、完整統計定義收進摘要卡下方說明縮排（一行「說明 ▸ 展開」預設收起、展開狀態刷新/背景重繪保留）；手機共識列卡片式兩欄格（代號+完整名稱整列、四項指標帶小標兩欄、逐檔明細同式，明細股數變化含正負號與「股」字、推估金額依動作上色：新進／加碼紅字、出清／減碼綠字、無報價 -- 灰字），360/390px 不擠壓直排、不重疊、不橫捲；刷新/背景抓取原地重繪保留捲動與展開狀態，切換與展開不寫歷史（返回鍵規則不變）。",
+"- ETF 主動共識（2026-12-26 新增，HTML 版先行）：ETF分析子頁「主動共識」（#/etf/consensus，ETF清單固定列另有捷徑鈕），跨主動式 ETF 統計同一區間調倉共識。預設規模前 10 大主動式 ETF（依 2026-12-16 規模快照真實排序：00981A 主動統一台股增長、00406A 主動中信台灣收益、00403A 主動統一升級50、00991A 主動復華未來50、00982A 主動群益台灣強棒、00992A 主動群益科技創新、00988A 主動統一全球創新、00400A 主動國泰動能高息、00990A 主動元大AI新經濟、00985A 主動野村台灣50，頁首明示非即時規模），每檔可取消或在全部主動式 ETF 中自選（上限 15 檔，選擇存本機記住），可切換全部／投信去重（同投信只留已選中規模最大一檔，排除者明列、分母隨之改變）。日期單日／近5日／近20日（曆日）／自訂起訖，逐檔以其快照起訖比對（內嵌 2026-12-16 快照＋優先檔 2026-12-24 種子＋本機 IndexedDB 累積＋進頁背景抓 MoneyDJ 最新揭露，抓不到明列用既有快照），歷史不足標累積中與實際間隔，無可比快照排除並明列。逐檔申贖校正同持股變化：買家數（新進＋加碼）、賣家數（出清＋減碼）、淨共識（買－賣）、持有家數、推估淨金額（校正後股數變化×現價，國外/無報價 --）、平均權重 pp（Σ權重變化÷分母，未持有以 0 計）；共識買（淨>0）／共識賣（淨<0）／分歧（買賣皆有且淨=0）三段同頁，排序可切淨共識／買家數／賣家數／推估淨金額／持有家數／平均 pp，每段先 30 檔可展開全部，點個股展開逐檔明細（動作/股數變化/權重起訖/推估金額，未持有也列）並可進個股。頁首摘要卡只留 essential 數字（揭露起訖日期範圍、分母、已選/上限、去重/無可比快照/累積中檔數），推估非成交、非投資建議、揭露時間差與累積中/排除明細、抓取狀態、完整統計定義收進摘要卡下方說明縮排（一行「說明 ▸ 展開」預設收起、展開狀態刷新/背景重繪保留）；手機共識列卡片式兩欄格（代號+完整名稱整列、四項指標帶小標兩欄、逐檔明細同式，明細股數變化含正負號與「股」字、推估金額依動作上色：新進／加碼紅字、出清／減碼綠字、無報價 -- 灰字），360/390px 不擠壓直排、不重疊、不橫捲；刷新/背景抓取原地重繪保留捲動與展開狀態，切換與展開不寫歷史（返回鍵規則不變）。P1/P2 修（2026.12.26.38）：分母不足橫幅明說樣本不足 X/Y＋排除原因、嚴重不足標題降級買方/賣方較多；實際間隔明示非單日/近5日誤導；自訂預設最早快照日起、改起始日立即生效、分母0提示；推估現價未取得標籤與載入狀態；主動式51含全部主動 vs 共識44可選口徑明示、類型重疊說明；首屏控制收合、手機明細縮短；持股變化排序推估金額/股數/權重pp；ETF清單價格備援與現價未取得；觸控字級、pp百分點註解、自選搜尋。",
 "- ETF 分頁拆分（2026-12-24 使用者要求清單內容太長）：ETF分析拆為 ETF清單（主，首屏先行，只留條件/排序摘要固定列＋清單，固定列有「篩選排序」（篩選中標●）與「成分股反查」捷徑鈕）／篩選排序（搜尋、類型、配息頻率、國家多選與佔比門檻、清除篩選、排序欄位與方向；上方固定結果列顯示符合檔數與條件，按「查看清單結果（N 檔）›」回清單）／成分股反查（輸入、佔比排序、清除反查、結果列）／選定明細／主動共識／海外即時／配息七個子頁籤，功能不刪；篩選、排序、反查狀態三頁共用同一份並記住，清單卡四格指標標籤仍可直接點按排序比較；目前個股非 ETF 時自動反查、清單/篩選頁目前個股條給「看反查」鈕；各分頁刷新模式各自記住（新分頁先沿用 ETF清單模式），網址 hash 為 #/etf/list、#/etf/filter、#/etf/reverse、#/etf/overseas、#/etf/calendar。",
 "",
 "- ETF 篩選排序／類型篩選（三版同步參照，以 HTML 版為準）：位置在 ETF分析「篩選排序」子頁（#/etf/filter），ETF清單固定列「篩選排序」鈕直達（篩選中標 ●）；上方固定結果列即時顯示符合檔數／條件／排序，「查看清單結果（N 檔）›」回清單。篩選條件同頁組合：關鍵字（代號或名稱）＋類型＋配息頻率＋成分股國家多選（須同時含有）＋國家佔比門檻（含有一點即可／每國 ≥1%／≥5%／≥10%／≥20%／主要國家 ≥50%）＋「清除篩選」。類型選項固定六項：全部類型（預設）／股票型／債券型／主動式／槓桿/反向／商品/匯率；分類邏輯：名稱以「主動」開頭或 004/009 開頭且 A 結尾＝主動式，正2/槓桿或 L 結尾＝槓桿、反1/反向或 R 結尾＝反向（選「槓桿/反向」兩者皆入），黃金/白銀/石油/原油/布蘭特/黃豆/道瓊銅/VIX/美元指/日圓＝商品/匯率，其餘依基本資料類型：含債＝債券型、期貨/商品/貴重金屬＝商品/匯率、其他＝股票型；一檔可同時屬多類型（如主動式＋股票型），卡片小字標示其類型。排序欄位 20 項：代號／現價／漲跌幅／漲跌幅絕對值／開盤後漲跌／當日振幅／成交量／成交金額（估）／基金規模／總費用率／經理費／殖利率／平均本益比／折溢價絕對值／折溢價（溢價→折價）／國家佔比／國家數／成分股數／前十大集中度／最大成分權重，方向鈕切 ↑ 小→大／↓ 大→小，清單表頭與卡片指標標籤也可點按排序（再點切方向）；預設基金規模大→小、國家佔比門檻每國 ≥1%，無資料永遠排最後。篩選/排序/反查狀態共用同一份並記住（裝置專屬、不同步），清除篩選回到上述預設。",
@@ -10979,9 +11302,9 @@ function buildSpecMd(){
 "- 配息紀錄不顯示最後買進日。",
 "",
 "## 介面與操作規則",
-"- 頂部三列：第一列大標籤列（左標籤、右小字「HTML版」）；第二列全站共用搜尋列（左放大鏡、框內右麥克風、右側「查詢」主按鈕，placeholder 依頁切換，行情總覽與登入頁隱藏整列、籌碼頁隱藏查詢鈕）；第三列工具列（品牌「股市看盤」｜刷新狀態｜大字版開關｜主題開關｜「↻ 自動5秒▾」刷新選單（自動3秒／自動5秒／手動刷新／立即刷新，每頁各自記住）｜「⋯」九項選單）。搜尋欄一列撐滿（查詢欄粗藍框＋淡藍底＋放大鏡圖示＋提示文字「搜尋代號／名稱（如 2330、台積電）」，語音搜尋收進查詢欄內右側：麥克風圖示＋「語音」文字標籤在欄內、不刪功能，聆聽中整顆轉紅標「聆聽中…」，查詢欄觸控高度 48px、欄內語音鈕 40px；全站只留最上方共用查詢欄，追蹤加股用這一欄（總覽隱藏搜尋列），不另設第二個搜尋欄）；再下大分類一列（行情～庫存預設顯示、「登入」預設隱藏排最右邊，勾選顯示後共八個）；子頁籤一列（只有一個子頁時整列隱藏，合併頁改顯示模式列）。分類與子頁籤觸控高度 40px，標籤字級下限 .75rem。搜尋建議下拉開在固定列下方、不遮分類與子頁籤，按 Esc（或點外面／手機上一步）關閉。桌面工具列與查詢列／分類／子頁籤一起固定在頂部；手機工具列與查詢列在頁首顯示、往下捲離開，只留分類／子頁籤 sticky。",
+"- 頂部兩列：第一列大標籤橫捲列＋右側工具（刷新選單／共用截圖鍵／⋯，大字版/主題桌面顯示）；第二列全站共用搜尋列（左放大鏡、框內右麥克風、右側「查詢」主按鈕，placeholder 依頁切換，行情總覽與登入頁隱藏整列、籌碼頁隱藏查詢鈕）；第三列工具列（品牌「股市看盤」｜刷新狀態｜大字版開關｜主題開關｜「↻ 自動5秒▾」刷新選單（自動3秒／自動5秒／手動刷新／立即刷新，每頁各自記住）｜「⋯」九項選單）。搜尋欄一列撐滿（查詢欄粗藍框＋淡藍底＋放大鏡圖示＋提示文字「搜尋代號／名稱（如 2330、台積電）」，語音搜尋收進查詢欄內右側：麥克風圖示＋「語音」文字標籤在欄內、不刪功能，聆聽中整顆轉紅標「聆聽中…」，查詢欄觸控高度 48px、欄內語音鈕 40px；全站只留最上方共用查詢欄，追蹤加股用這一欄（總覽隱藏搜尋列），不另設第二個搜尋欄）；再下大分類一列（行情～庫存預設顯示、「登入」預設隱藏排最右邊，勾選顯示後共八個）；子頁籤一列（只有一個子頁時整列隱藏，合併頁改顯示模式列）。分類與子頁籤觸控高度 40px，標籤字級下限 .75rem。搜尋建議下拉開在固定列下方、不遮分類與子頁籤，按 Esc（或點外面／手機上一步）關閉。桌面工具列與查詢列／分類／子頁籤一起固定在頂部；手機工具列與查詢列在頁首顯示、往下捲離開，只留分類／子頁籤 sticky。",
 "- 共用搜尋單字規則（三版一致）：輸入 1 字即觸發建議、無 2 字門檻，單一中文字（如「保」）以名稱包含比對列出相關個股（開頭符合優先、包含在後，如保瑞／保勝光學／旭東環保／第一保），部分名稱與代號片段（如 233、005）同樣即時出建議，去重上限 12 檔；名單為內嵌個股母體（離線可搜）＋國外股中英文名；中文輸入法組字中不拿注音／拼音搜尋、不顯示查無，組字結束（compositionend）延一拍以選定字觸發並以 keyup 值變化備援，App WebView 注音選字只送 compositionend 不送 input 時也即時出建議，組字中按 Enter 是選字不送查詢；按 Enter／查詢送出同樣不得擋單字；查無結果或名單未載入時建議區顯示明確提示、不靜默空白，提示列不可點選，Esc／點外面／清空輸入／手機上一步關閉建議層。",
-"- 各頁不再放第二查詢欄或第二刷新鈕；查詢一律用共用欄，刷新一律用第三列工具列「↻ 自動5秒▾」選單（含立即刷新）。",
+"- 各頁不再放第二查詢欄或第二刷新鈕；查詢一律用共用欄，刷新一律用頂部工具列「↻ 自動5秒▾」選單（含立即刷新），截圖一律用頂部共用截圖鍵（下拉可見範圍/整頁長截圖）。",
 "- 全站共用查詢歷史條在頁面內容上方（詳情頁隱藏）：預設收起只留標題列與筆數/最新一筆，右側固定「展開／收起」鈕；任一頁查詢都記錄同一份（最近 30 檔、去重、最新在前），任一頁展開看到全部，展開後點個股直接送出並跳詳情（國外股跳基本面明細）、選完自動收起且查詢欄清空；每筆可加入追蹤或直接刪除（不詢問、只刪歷史），可清除全部並恢復追蹤股預設顯示；頁面重繪/自動刷新/同步下載不得把展開中的歷史收起或吃掉點選。",
 "- 全站共用「目前個股」：在任一頁面點選或查詢個股（行情/追蹤/詳情/查詢歷史/ETF 成分股與反查/條件選股/多因子評分/建議選單/加入追蹤・警示・庫存等）即設為目前個股，點選指數/台指期即設為目前指數；切換到技術/籌碼/基本面/配息/ETF分析/智慧監控等頁面直接顯示該檔資料（技術圖、個股籌碼、基本面查詢結果與明細、配息紀錄、策略回測進頁自動跑目前個股、追蹤警示與庫存預選目前個股、ETF清單分頁金框標示目前 ETF、成分股反查分頁自動反查持有目前個股的 ETF、配息頁列入並標示目前 ETF、多因子評分含目前個股），不需重複輸入，搜尋欄保持清空、要換股才輸入；任一頁改查新股全站同步更新，各清單以金框/「目前個股」標籤標示目前列，查詢歷史條標題列顯示目前個股/指數並可點進詳情。國外股帶入基本面/配息（技術/籌碼/回測/多因子評分明示未提供並給基本面鈕）；指數/台指期帶入技術頁看圖（籌碼/基本面/配息等頁明示請選個股並給大盤籌碼/行事曆捷徑）。目前個股存本機、重新開啟記住最後一檔（裝置專屬、不隨帳號同步、不混入匯出碼；舊版以查詢歷史最新一檔為目前個股）。",
 "- 個股籌碼頁：用共用查詢欄輸入代號／名稱，點選建議個股（或按 Enter）下方即自動顯示籌碼、不需再按查詢，頁面不放查詢按鈕；查詢後查詢欄自動清空，可直接輸入下一檔，離開再回來下方仍顯示全站目前個股（在其他頁改查新股，回來即顯示新股）、查詢欄保持空白。",
@@ -11024,7 +11347,7 @@ function buildSpecMd(){
 "## 第一批補充（2026-12-24 chen2007 完整報告）",
 "- ETF 清單分批渲染「載入更多」：手機先顯示 20 檔、平板 30 檔、桌面 50 檔，按「載入更多（已顯示 X/Y 檔，還有 Z 檔）」逐批加載、「收起」回到第一批並捲回清單頂；篩選/排序變更回到第一批，不再一次渲染全部 403 檔撐爆手機頁高。",
 "- 庫存無報價顯示 -- 非假數字：無報價（或報價 0）的檔現價/市值/損益顯示 -- 且不計入總損益；全部無報價時總市值/總損益/報酬率顯示 --，不以 0 市值誤算損益 -100%；部分無報價只算有報價的檔並註明未計入檔數與成本。自動刷新同規則。",
-"- 頂部三列（大標籤／搜尋／工具列）整組 sticky 固定，子頁籤膠囊列在頁標題下方。ETF 摘要固定列黏在頁籤列下方。",
+"- 頂部兩列（大標籤＋工具／搜尋）整組 sticky 固定，子頁籤膠囊列在頁標題下方。ETF 摘要固定列黏在頁籤列下方。",
 "- 指數列去噪：去掉每列「指數/期貨/ETF」類型徽章、日期/時間標籤改純文字（快照琥珀色提醒非即時）、漲跌幅去掉底色膠囊、交易中列去掉整列染色、分群標題只留狀態＋檔數。",
 "- 結果數字分級：主數字（現價/評分）大而粗、次數字（漲跌%）中、輔助數字（量/量比/日期）小而淡，套用總覽指數列、追蹤列、ETF 卡、強弱/選股/多因子評分結果與庫存小計。",
 "- 桌面雙欄/表單限寬：庫存同檔組與強弱篩選結果桌面雙欄並排；表單列限寬 880px、加股/新增指數列限寬 760px、ETF 篩選與反查輸入限寬 440px，不拉滿整寬。",
@@ -11338,6 +11661,208 @@ function openCatVisPanel(){closeMenuLayers();
   /* preventScroll：聚焦完成鈕不捲動頁面／面板，避免矮畫面版面跳動 */
   try{wrap.querySelector("#catVisClose").focus({preventScroll:true})}
   catch(e){wrap.querySelector("#catVisClose").focus()}}
+/* ---------- 頂部共用截圖（2026-12-26 使用者選 A，同步私人版） ----------
+   截圖鍵放頂部工具列共用位置（自動/手動刷新旁、⋯旁），每一頁都可
+   截；圖表原本的 K線截圖鍵移除避免重複。點截圖鍵下拉選兩種：
+   A 可見範圍截圖（目前看得到的畫面）、B 整頁長截圖（下方沒看到的
+   全部入境、逐段拼成長圖）。作法：複製目前頁面 DOM、逐元素內嵌
+   computed style，sticky/fixed 依模式固定或回自然位置，橫捲列保留
+   捲動偏移，canvas/圖片內嵌成 data URL，再以 SVG foreignObject
+   產成 PNG（整頁逐段產圖拼接）。失敗（來源限制、瀏覽器不支援、
+   頁面過長）誠實提示改用系統截圖，不產假圖、不假裝成功。
+   「截圖中」標示螢幕中上方小字（無秒數/進度，系統無法預知完成
+   時間，使用者要求取消），data-no-shot 不入圖，完成/失敗自動消失。 */
+async function capturePagePng(mode){
+  const root=document.body;
+  if(!root)throw new Error("找不到頁面內容");
+  const vw=window.innerWidth,vh=window.innerHeight;
+  const scrollX=window.scrollX,scrollY=window.scrollY;
+  const pageW=Math.max(vw,root.offsetWidth);
+  const pageH=Math.max(vh,document.documentElement.scrollHeight,root.scrollHeight);
+  if(mode==="full"&&pageH>30000)throw new Error("頁面過長");
+  const clone=root.cloneNode(true);
+  const origEls=[root,...root.querySelectorAll("*")];
+  const cloneEls=[clone,...clone.querySelectorAll("*")];
+  const imgJobs=[];
+  /* 逐元素內嵌樣式是同步重活：每 400 個元素讓出主執行緒一次，
+     「截圖中」標示與畫面才不會凍住直到整段跑完 */
+  for(let i=0;i<origEls.length;i++){
+    const el=origEls[i];if(!el)continue;
+    if(i>0&&i%400===0)await new Promise(r=>setTimeout(r,0));
+    const c=cloneEls[i];if(!c)continue;
+    const cs=getComputedStyle(el);
+    let css="";
+    for(let j=0;j<cs.length;j++){
+      const prop=cs[j];if(!prop)continue;
+      if(prop.startsWith("--")||prop.startsWith("transition")
+        ||prop.startsWith("animation"))continue; /* 變數已解析進各屬性 */
+      const val=cs.getPropertyValue(prop);
+      if(val.includes("url("))continue; /* 外部背景圖不內嵌，避免整張失敗 */
+      css+=prop+":"+val+";"}
+    c.setAttribute("style",css);
+    const rect=el.getBoundingClientRect();
+    if(mode==="visible"&&(cs.position==="fixed"||cs.position==="sticky")
+      &&rect.width>0&&rect.height>0&&rect.bottom>0&&rect.top<vh){
+      /* 可見範圍：sticky/fixed（頂欄、子頁籤、彈窗、浮層）依目前可見
+         位置固定，捲到下方截圖時頂欄仍在圖上方；sticky 原本佔版面，
+         改 fixed 後留同高佔位，避免下方內容上移被頂欄遮住 */
+      if(cs.position==="sticky"&&c.parentElement){
+        const spacer=document.createElement("div");
+        spacer.setAttribute("style",
+          `width:${rect.width}px;height:${rect.height}px;`
+          +`margin:${cs.marginTop} ${cs.marginRight} ${cs.marginBottom} ${cs.marginLeft};`
+          +"flex:none;visibility:hidden;");
+        c.parentElement.insertBefore(spacer,c)}
+      c.style.position="fixed";
+      c.style.left=(rect.left+scrollX)+"px";
+      c.style.top=(rect.top+scrollY)+"px";
+      c.style.width=rect.width+"px";
+      c.style.height=rect.height+"px";
+      c.style.margin="0";
+      if(!c.style.zIndex||c.style.zIndex==="auto")c.style.zIndex="60";
+    }else if(mode==="full"&&cs.position==="sticky"){
+      c.style.position="static"; /* 整頁：sticky 回自然位置只出現一次 */
+    }else if(mode==="full"&&cs.position==="fixed"
+      &&rect.width>0&&rect.height>0){
+      /* 整頁：fixed 浮層定在目前文件位置，只出現一次 */
+      c.style.position="absolute";
+      c.style.left=(rect.left+scrollX)+"px";
+      c.style.top=(rect.top+scrollY)+"px";
+      c.style.width=rect.width+"px";
+      c.style.height=rect.height+"px";
+      c.style.margin="0"}
+    /* 內部捲動區（大標籤橫捲、選單捲動）保留捲動偏移 */
+    const sl=el.scrollLeft||0,st=el.scrollTop||0;
+    if((sl||st)&&c.children.length){
+      for(const child of c.children){
+        const prev=child.style.transform;
+        child.style.transform=(prev&&prev!=="none"?prev+" ":"")
+          +`translate(${-sl}px, ${-st}px)`}}
+    if(el instanceof HTMLInputElement){
+      c.setAttribute("value",el.value);
+      if(el.checked)c.setAttribute("checked","");else c.removeAttribute("checked")}
+    if(el instanceof HTMLTextAreaElement)c.textContent=el.value;
+    if(el instanceof HTMLSelectElement){
+      c.querySelectorAll("option").forEach((o,oi)=>{
+        if(oi===el.selectedIndex)o.setAttribute("selected","");
+        else o.removeAttribute("selected")})}
+    if(el instanceof HTMLCanvasElement){
+      try{const img=document.createElement("img");
+        img.src=el.toDataURL("image/png");
+        img.setAttribute("style",css);
+        c.replaceWith(img);
+      }catch(e){/* canvas 受來源限制：留空，不擋整張截圖 */}}
+    if(el instanceof HTMLImageElement){
+      const src=el.currentSrc||el.src;
+      if(src&&!src.startsWith("data:")){
+        imgJobs.push((async()=>{try{
+          const r=await fetch(src);
+          if(!r.ok)throw new Error("img fetch failed");
+          const b=await r.blob();
+          const dataUrl=await new Promise((resolve,reject)=>{
+            const fr=new FileReader();
+            fr.onload=()=>resolve(String(fr.result));
+            fr.onerror=()=>reject(new Error("img read failed"));
+            fr.readAsDataURL(b)});
+          c.src=dataUrl;
+        }catch(e){c.removeAttribute("src")}})())}}}
+  await Promise.all(imgJobs);
+  clone.querySelectorAll("script, iframe, [data-no-shot]").forEach(n=>n.remove());
+  clone.setAttribute("xmlns","http://www.w3.org/1999/xhtml");
+  clone.style.width=root.offsetWidth+"px";
+  clone.style.minHeight="0";
+  clone.style.height="auto";
+  clone.style.margin="0";
+  /* 整頁長圖解析度上限：過長時降 scale，避免 canvas 超限/記憶體爆掉 */
+  const scale=mode==="full"
+    ?Math.min(2,window.devicePixelRatio||1,16000/pageH)
+    :Math.min(2,window.devicePixelRatio||1);
+  const outW=mode==="full"?pageW:vw;
+  const outH=mode==="full"?pageH:vh;
+  const canvas=document.createElement("canvas");
+  canvas.width=Math.round(outW*scale);
+  canvas.height=Math.round(outH*scale);
+  const g=canvas.getContext("2d");
+  if(!g)throw new Error("截圖產生失敗");
+  g.fillStyle=getComputedStyle(document.body).backgroundColor||"#000000";
+  g.fillRect(0,0,canvas.width,canvas.height);
+  const sliceH=mode==="full"?Math.max(400,vh):vh;
+  const startY=mode==="full"?0:scrollY;
+  const startX=mode==="full"?0:scrollX;
+  for(let offset=0;offset<outH;offset+=sliceH){
+    const curH=Math.min(sliceH,outH-offset);
+    clone.style.transform=`translate(${-startX}px, ${-(startY+offset)}px)`;
+    const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(outW*scale)}" height="${Math.round(curH*scale)}" viewBox="0 0 ${outW} ${curH}"><foreignObject x="0" y="0" width="${outW}" height="${curH}">${new XMLSerializer().serializeToString(clone)}</foreignObject></svg>`;
+    const parsed=new DOMParser().parseFromString(svg,"image/svg+xml");
+    if(parsed.querySelector("parsererror")){
+      console.error("page screenshot svg parse error",
+        parsed.querySelector("parsererror")?.textContent);
+      throw new Error("圖片格式錯誤")}
+    /* data URL 載入 SVG：blob URL 在部分瀏覽器會讓 canvas 被污染 */
+    const img=new Image();
+    await new Promise((resolve,reject)=>{
+      img.onload=()=>resolve();
+      img.onerror=()=>reject(new Error("圖片載入失敗"));
+      img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)});
+    g.drawImage(img,0,Math.round(offset*scale),
+      Math.round(outW*scale),Math.round(curH*scale))}
+  const blob=await new Promise(resolve=>{
+    try{canvas.toBlob(resolve,"image/png")}catch(e){resolve(null)}});
+  if(!blob)throw new Error("圖片輸出失敗");
+  return blob}
+let pageShotMenuLayer=null,pageShotBusy=false;
+function closePageShotMenu(){const m=$("#pageShotMenu");if(m)m.hidden=true;
+  $("#pageShotBtn")?.setAttribute("aria-expanded","false");
+  if(pageShotMenuLayer){const l=pageShotMenuLayer;pageShotMenuLayer=null;popLayer(l)}}
+function openPageShotMenu(){const m=$("#pageShotMenu");if(!m)return;m.hidden=false;
+  $("#pageShotBtn")?.setAttribute("aria-expanded","true");
+  if(!pageShotMenuLayer)pageShotMenuLayer=pushLayer(
+    ()=>{m.hidden=true;pageShotMenuLayer=null;
+      $("#pageShotBtn")?.setAttribute("aria-expanded","false")},navSnap(),
+    ()=>{m.hidden=true;pageShotMenuLayer=null;
+      $("#pageShotBtn")?.setAttribute("aria-expanded","false")})}
+function pageShotLabel(){
+  if(detailCode)return detailCode+" "+(uniMap.get(detailCode)?.name||"");
+  if(indexDetail)return indexDetail.label;
+  return refreshPageLabel()}
+async function takePageShot(mode){
+  if(pageShotBusy)return;
+  closePageShotMenu();
+  pageShotBusy=true;
+  const btn=$("#pageShotBtn"),status=$("#pageShotStatus");
+  if(btn){btn.disabled=true;btn.setAttribute("aria-busy","true");
+    btn.setAttribute("aria-label","截圖產生中")}
+  if(status)status.hidden=false;
+  const label=pageShotLabel();
+  try{
+    /* 等下拉選單收起再截，選單本身不入鏡（clone 亦移除 data-no-shot） */
+    await new Promise(r=>setTimeout(r,60));
+    const blob=await capturePagePng(mode);
+    const now=taipeiNow();
+    const stamp=now.date+"-"+now.time.replace(/:/g,"-");
+    showShotPreview(blob,{opts:{}},{
+      title:`截圖預覽（${label}・${mode==="full"?"整頁長截圖":"可見範圍"}）`,
+      fname:`股市看盤截圖-${mode==="full"?"整頁":"可見範圍"}-${label.replace(/[\s\/\\:]+/g,"-")}-${stamp}.png`,
+      alt:label+(mode==="full"?"整頁長截圖，含下方未顯示內容":"目前可見畫面截圖"),
+      note:"手機上若下載沒有反應，長按上方圖片也可儲存；分享支援時會跳出系統分享選單。"
+        +"可見範圍截圖含按下截圖鍵當下看得到的畫面（頂部工具列與目前捲動位置），"
+        +"捲到下方再截就是下方內容；整頁長截圖含下方沒看到的全部內容、拼成一張長圖。"});
+  }catch(err){
+    const reason=err&&err.message?`（${err.message}）`:"";
+    toast(`截圖失敗${reason}：此頁面內容無法產生圖片，請改用手機系統截圖。`);
+  }finally{
+    pageShotBusy=false;
+    if(status)status.hidden=true;
+    if(btn){btn.disabled=false;btn.removeAttribute("aria-busy");
+      btn.setAttribute("aria-label","截圖目前頁面，點按選擇可見範圍或整頁長截圖")}}}
+function initPageShot(){
+  const btn=$("#pageShotBtn");if(!btn)return;
+  btn.onclick=e=>{e.stopPropagation();
+    const m=$("#pageShotMenu");
+    if(m&&!m.hidden)closePageShotMenu();
+    else{closeRefreshMenu();closeUtilMenu();openPageShotMenu()}};
+  $$("#pageShotMenu [data-shot-mode]").forEach(b=>
+    b.onclick=()=>takePageShot(b.dataset.shotMode))}
 function initHeader(){
   const applyTheme=()=>{if(store.settings.theme)document.documentElement.dataset.theme=store.settings.theme;
     const bb=$("#bigBtn");bb.textContent=store.settings.big?"大字版：開":"大字版";
@@ -11346,7 +11871,7 @@ function initHeader(){
     const tb=$("#themeBtn");
     if(tb)tb.textContent="主題："+(store.settings.theme==="dark"?"深色"
       :store.settings.theme==="light"?"淺色":"系統")};
-  applyTheme();applyRefreshToggle();
+  applyTheme();applyRefreshToggle();initPageShot();
   const chooseRefresh=async choice=>{closeRefreshMenu();
     const key=refreshPageKey(),label=refreshPageLabel(key);
     if(!store.settings.refreshModeByPage||typeof store.settings.refreshModeByPage!=="object")
@@ -11368,13 +11893,14 @@ function initHeader(){
       finally{refreshBusy=false;if(refreshPageKey()===key)armRefreshTimer()}}};
   const rBtn=$("#refreshMenuBtn");
   if(rBtn)rBtn.onclick=e=>{e.stopPropagation();
-    const m=$("#refreshMenu");if(m&&!m.hidden)closeRefreshMenu();else{closeUtilMenu();openRefreshMenu()}};
+    const m=$("#refreshMenu");if(m&&!m.hidden)closeRefreshMenu();else{closeUtilMenu();closePageShotMenu();openRefreshMenu()}};
   $$("[data-refresh-choice]").forEach(b=>b.onclick=()=>chooseRefresh(b.dataset.refreshChoice));
   const uBtn=$("#utilMore");
   if(uBtn)uBtn.onclick=e=>{e.stopPropagation();
-    const m=$("#utilMenu");if(m&&!m.hidden)closeUtilMenu();else{closeRefreshMenu();openUtilMenu()}};
+    const m=$("#utilMenu");if(m&&!m.hidden)closeUtilMenu();else{closeRefreshMenu();closePageShotMenu();openUtilMenu()}};
   document.addEventListener("click",e=>{
     if(!e.target.closest(".refreshwrap"))closeRefreshMenu();
+    if(!e.target.closest(".page-shot-wrap"))closePageShotMenu();
     if(!e.target.closest(".utilbar"))closeUtilMenu()});
   const dockBtn=$("#dockRefresh");
   if(dockBtn)dockBtn.onclick=async()=>{
@@ -11391,6 +11917,7 @@ function initHeader(){
     refreshAfterDataChange()};
   $("#themeBtn").onclick=toggleTheme;
   const tmb=$("#themeMenuBtn");if(tmb)tmb.onclick=toggleTheme;
+  const bmb=$("#bigMenuBtn");if(bmb)bmb.onclick=()=>{closeUtilMenu();$("#bigBtn").click()};
   const biasB=$("#biasBtn");
   if(biasB)biasB.onclick=()=>{closeUtilMenu();openBiasPanel("index")};
   const eiB=$("#exportImportBtn");
