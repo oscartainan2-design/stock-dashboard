@@ -1930,7 +1930,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.54";
+const APP_VERSION="2026.12.26.55";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -8677,7 +8677,7 @@ async function viewTech(){
   const code=hit0?.code||store.tracking[0]?.items[0]?.code||"2330";
   const codeName=hit0?.name||uniMap.get(code)?.name||code;
   $("#view").innerHTML=`<h2>技術分析</h2>${introHtml("技術圖表說明","直接顯示全站目前個股（在任一頁點選/查詢的個股，如行情點 8086；目前是指數/台指期則顯示該指數圖表），不需重複輸入、查詢欄保持清空；要換股用最上方查詢欄輸入代號或名稱（與全站共用同一欄），按「查詢」、Enter 或建議的「看技術圖」，改查後全站同步更新；MA5/10/20/60＋MACD＋SuperTrend超級趨勢（ATR10、倍數3；多頭綠線在K棒下方、空頭紅線在上方，翻轉處三角形＋多/空標記，工具列「超級趨勢」鈕開關並記住狀態，十字線資訊列顯示當根值與多空，日/週/月/分鐘/4時K適用）；分K大區間歷史（1分K近7天、5/15/30分K近60天、60分K近730天約3年，Yahoo 最大區間經 relay 抓取，抓到存本裝置累積合併、之後增量補新，圖下顯示實際根數與起訖日期；即時走勢維持當日時段）；週期含4時K（4小時K，由擴大後的60分K合成、邊界以台北00/04/08/12/16/20固定對齊不漂移，台股一天約2根；國際指數同樣優先 Yahoo 最大區間、失敗退東方財富並標示，台指期無免費長歷史來源、每次開啟存本地逐日累積合成，櫃買無來源顯示日K並標示，資料不足時MA/EMA/超級趨勢顯示--）；EMA50/240為選配（工具列EMA鈕四段循環：off→只顯示EMA50→只顯示EMA240→EMA雙線→off清空，預設關閉不強制、記住狀態，按鈕文字顯示目前狀態EMA/EMA50/EMA240/EMA雙線，圖例與資訊列只顯示目前開啟的線，首50/240根SMA為種子、資料不足顯示--，截圖依目前顯示）；資訊列另常駐趨勢判斷（EMA關閉也顯示，依當根價格與EMA240、EMA50與EMA240、SuperTrend多空分為強多頭/多頭（超級趨勢回檔）/趨勢不一致/空頭（超級趨勢反彈）/強空頭，綠多紅空、黃不一致，資料不足顯示--，截圖包含）；K線可單指拖曳平移看歷史、雙指捏合（桌面滾輪）縮放、輕點出現固定十字線（再點關閉；十字線固定不動，拖曳移動K線、對應數值即時變動），平移或縮放後工具列截圖旁出現「回到最新」按鈕（在K線圖外，不遮圖）。十字線固定、K線拖到想要位置後按「定位」鎖定圖表（不再平移/縮放，再按解除），旁邊可選 Fibonacci回撤／趨勢線／水平線／測量，從十字線交叉點拖曳拉出，數值顯示在圖上標籤與圖下方資訊列；畫線依標的+週期存本機，輕點選取可刪除。「截圖」把標的/週期/數值/十字線/畫線合成圖片，可下載或分享。本頁是技術分析，不自動刷新數據（指數技術分析也一樣）：畫面與K線不自動重繪、安心看分析，要更新按工具列「↻」選單「立即刷新」手動更新報價；工具列刷新選單在本頁只能選手動。查詢新標的照常即時抓取。日K首次抓近三年存本裝置、之後增量補抓，週/月K由本地日K彙總；即時走勢接鉅亨當日時段，分鐘K用 Yahoo 最大區間大歷史存本地累積，4時K由60分K合成（台股一天約2根）。拖曳K線往左即可看大區間歷史，捏合縮小看全段。")}<section class="funcblock"><h3>查詢個股</h3><div class="formrow">
-    <span class="pagequeryhint" id="techHint">目前個股 <b>${esc(code)} ${esc(codeName)}</b></span>
+    <span style="white-space:nowrap;font-weight:600">誰有買：</span><span class="pagequeryhint" id="techHint">目前個股 <b>${esc(code)} ${esc(codeName)}</b></span>
     <span id="techFav">${trackBtn(code,codeName)}</span>
     <button class="btn primary" id="techGo">查詢</button></div></section>
     <div id="techHead" class="card">載入中…</div>${chartBlock("tech")}`;
@@ -11271,7 +11271,7 @@ async function viewBacktest(){
   let btCurrent=btHit||(!currentStock?{code:"0050",name:uniMap.get("0050")?.name||"元大台灣50"}:null);
   let btSeq=0;
   $("#view").innerHTML=`<h2>策略回測（均線交叉）</h2>${introHtml("策略回測說明","預設回測期間就是近一年（最近 242 個交易日，之前的K棒只作均線暖身、不計交易）。進本頁直接回測全站目前個股（在任一頁點選/查詢的台股，如行情點 8086），不需重複輸入、查詢欄保持清空；要換股用最上方查詢欄選股（與全站共用同一欄），點建議「回測這檔」或按 Enter 即自動以近一年重跑新股、結果區先顯示「回測中」再換新結果，不必再按按鈕；「重新回測（近一年）」只供改短/長均線後重跑目前這檔，改查後全站同步更新。尚無目前個股時預設回測 0050。規則：短均上穿長均買進、下穿賣出，未計手續費與稅，僅供參考、非投資建議。本頁屬技術分類，不自動刷新數據，要更新按工具列「↻」選單「立即刷新」手動以原條件重跑。")}${curStripHtml(btHit?"（已自動回測此檔）":currentStock?"（回測只支援台股）":"")}<section class="funcblock"><h3>回測設定（預設近一年）</h3>
-  <div class="formrow"><span class="pagequeryhint" id="btHint">${btCurrent?`目前回測 <b>${esc(btCurrent.code)} ${esc(btCurrent.name)}</b>（近一年）`:"尚未選股"}</span>
+  <div class="formrow"><span style="white-space:nowrap;font-weight:600">誰有買：</span><span class="pagequeryhint" id="btHint">${btCurrent?`目前回測 <b>${esc(btCurrent.code)} ${esc(btCurrent.name)}</b>（近一年）`:"尚未選股"}</span>
   <label class="f">短均線<input type="number" id="btShort" value="5" style="width:6em"></label>
   <label class="f">長均線<input type="number" id="btLong" value="20" style="width:6em"></label>
   <button class="btn primary" id="btRun">重新回測（近一年）</button></div></section><div id="btBody"></div>`;
