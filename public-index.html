@@ -2839,7 +2839,7 @@ html.large #view .cfg-note-badge{font-size:15px;padding:3px 12px}
 .tabs-in .tabbtn{min-height:40px;flex:none}
 .rh-brand,.rh-status{display:none!important}
 header.tabs{position:relative}
-@media(max-width:1023px){#bigToggle,#themeToggle{display:none!important}}
+@media(max-width:1023px){#themeToggle{display:none!important}}
 @media(max-width:767px){
   .topwrap{display:block;position:sticky}
   .tabs-in{position:static;padding-right:196px}
@@ -3383,14 +3383,14 @@ header.tabs .top-search-row .rh-dock{position:static;flex:none;display:flex;
   align-items:center;gap:2px;margin:0;padding:0;width:auto;max-width:none;
   grid-column:auto;order:initial;justify-content:flex-end}
 .top-search-row .rh-brand,.top-search-row .rh-status{display:none!important}
-.top-search-row .rh-dock .big-toggle,.top-search-row .rh-dock .theme-toggle{
+.rh-menu .big-toggle,.top-search-row .rh-dock .theme-toggle{
   min-height:44px}
 .top-search-row .rh-dock .page-shot-btn,.top-search-row .rh-dock .rh-more{
   min-width:44px;height:44px;min-height:44px;padding:4px 6px;
   display:inline-flex;align-items:center;justify-content:center}
 html.large .top-row1 #tabbar .tabbtn,html.large .top-row1 #tabbar .tabbtn-etf{
   height:50px;min-height:50px;padding:8px 16px;font-size:19px}
-html.large .top-search-row .rh-dock .big-toggle,
+html.large .rh-menu .big-toggle,
 html.large .top-search-row .rh-dock .theme-toggle,
 html.large .top-search-row .rh-dock .page-shot-btn,
 html.large .top-search-row .rh-dock .rh-more{height:50px;min-height:50px}
@@ -3409,15 +3409,15 @@ html.large #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;
   text-overflow:clip;padding:8px 16px;height:50px;min-height:50px;
   font-size:19px}
 
-/* 同步私人版 2026.12.26.78（公開版 2026.12.26.48）：字小灰底白字／字大黃框黃字 */
-.top-search-row .rh-dock .big-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:auto;min-width:56px;height:44px;min-height:44px;padding:4px 10px;border-radius:12px;white-space:nowrap;font-size:16px;font-weight:800;line-height:1.15;background:#4b5563;color:#ffffff;border:2px solid #4b5563;box-shadow:none}
-.top-search-row .rh-dock .big-toggle #bigLabel{display:inline;color:inherit}
-.top-search-row .rh-dock .big-toggle[aria-pressed="true"],html.large .top-search-row .rh-dock .big-toggle[aria-pressed="true"]{background:transparent;color:var(--accent);border:2px solid var(--accent);box-shadow:none}
-.top-search-row .rh-dock .big-toggle[aria-pressed="true"] #bigLabel{color:inherit}
-.top-search-row .rh-dock .big-toggle[aria-pressed="true"]:hover:not(:disabled),.top-search-row .rh-dock .big-toggle[aria-pressed="true"]:active:not(:disabled){background:transparent;color:var(--accent);border-color:var(--accent)}
-html.large .top-search-row .rh-dock .big-toggle{min-width:64px;height:50px;min-height:50px;padding:6px 12px;font-size:19px}
+/* 同步私人版 2026.12.26.79（公開版 2026.12.26.49）：字小灰底白字／字大黃框黃字 */
+.rh-menu .big-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:auto;min-width:56px;height:44px;min-height:44px;padding:4px 10px;border-radius:12px;white-space:nowrap;font-size:16px;font-weight:800;line-height:1.15;background:#4b5563;color:#ffffff;border:2px solid #4b5563;box-shadow:none}
+.rh-menu .big-toggle #bigLabel{display:inline;color:inherit}
+.rh-menu .big-toggle[aria-pressed="true"],html.large .rh-menu .big-toggle[aria-pressed="true"]{background:transparent;color:var(--accent);border:2px solid var(--accent);box-shadow:none}
+.rh-menu .big-toggle[aria-pressed="true"] #bigLabel{color:inherit}
+.rh-menu .big-toggle[aria-pressed="true"]:hover:not(:disabled),.rh-menu .big-toggle[aria-pressed="true"]:active:not(:disabled){background:transparent;color:var(--accent);border-color:var(--accent)}
+html.large .rh-menu .big-toggle{min-width:64px;height:50px;min-height:50px;padding:6px 12px;font-size:19px}
 </style>
-</head>
+<style>/* .49 字小/字大在⋯選單內 */.rh-menu .big-toggle{width:100%;justify-content:center}</style></head>
 <body>
 <div class="topwrap">
 <div class="top-row1"><nav class="tabs-in" id="tabbar" aria-label="主要分頁"></nav>
@@ -3452,8 +3452,7 @@ html.large .top-search-row .rh-dock .big-toggle{min-width:64px;height:50px;min-h
 <nav class="rh-dock" id="rhDock" aria-label="頂欄工具列：大字版、主題、截圖與更多選單">
   <span class="rh-brand" aria-hidden="true">股市看盤</span>
   <span class="rh-status" id="rhRefreshStatus" role="status">自動刷新 每5秒</span>
-  <button type="button" id="bigToggle" class="btn big-toggle" aria-pressed="false" aria-label="切換大字版">
-    <span id="bigLabel" aria-hidden="true">字小</span></button>
+  
   <button type="button" id="themeToggle" class="btn theme-toggle" aria-label="切換深色／淺色背景">
     <span class="theme-ico" id="themeIco" aria-hidden="true">◐</span><span id="themeLabel">主題：系統</span></button>
   <span class="page-shot-wrap rh-shot-wrap">
@@ -3472,7 +3471,7 @@ html.large .top-search-row .rh-dock .big-toggle{min-width:64px;height:50px;min-h
     <button type="button" role="menuitem" data-rhmenu="spec"><span class="rh-check" aria-hidden="true"></span>規格包（下載・寄好友）</button>
     <button type="button" role="menuitem" data-rhmenu="appdl"><span class="rh-check" aria-hidden="true"></span>App 下載（Android）</button>
     <button type="button" role="menuitem" data-rhmenu="export"><span class="rh-check" aria-hidden="true"></span>匯出 / 匯入清單</button>
-    <button type="button" role="menuitem" data-rhmenu="big"><span class="rh-check" aria-hidden="true"></span>大字版開關</button>
+    <button type="button" role="menuitem" id="bigToggle" class="btn big-toggle" aria-pressed="false" aria-label="切換大字版"><span id="bigLabel" aria-hidden="true">字小</span></button>
     <button type="button" role="menuitem" data-rhmenu="theme"><span class="rh-check" aria-hidden="true"></span><span id="rhMoreThemeLabel">深淺色主題</span></button>
   </span></span>
 </nav>
@@ -4405,7 +4404,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.48";
+const APP_VERSION = "2026.12.26.49";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -20971,7 +20970,7 @@ applyLarge(document.documentElement.classList.contains("large"), false);
 (function(){const tw=document.querySelector(".topwrap");if(!tw)return;
   const set=()=>document.documentElement.style.setProperty("--app-header-h",tw.offsetHeight+"px");
   set();new ResizeObserver(set).observe(tw);})();
-$("#bigToggle").addEventListener("click", () => {
+$("#bigToggle").addEventListener("click", () => { const _bm=$("#rhMoreMenu"); if(_bm)_bm.hidden=true; const _bb=$("#rhMore"); if(_bb)_bb.setAttribute("aria-expanded","false");
   const on = !document.documentElement.classList.contains("large");
   applyLarge(on, true);
   toast(on ? "大字版已開啟" : "大字版已關閉");
