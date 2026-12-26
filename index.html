@@ -54,6 +54,31 @@ html.big .subs button{white-space:nowrap}
 .utilmenu #bigBtn.on:active{background:transparent;color:var(--accent)}
 html.big .utilmenu #bigBtn{min-width:64px;height:3rem;min-height:3rem;font-size:19px}
 @media(max-width:640px){.utilmenu #bigBtn{height:2.55rem;min-height:2.55rem;min-width:52px;padding:.2rem .45rem}}
+
+/* ---------- .54 美化（2026-12-26）：籌碼日期橫排、基本面名稱橫排、
+   基本面 2 行 B 式（左名稱/期別營收、右年=YoY/月=MoM）、卡片留白 ---------- */
+.tblwrap{border-radius:14px;overflow-x:auto}
+.tblwrap table{border-collapse:separate;border-spacing:0}
+.tblwrap th,.tblwrap td{white-space:nowrap;word-break:keep-all;overflow-wrap:normal;padding:9px 10px}
+.tblwrap th:first-child,.tblwrap td:first-child{min-width:7.5rem}
+.tblwrap.fundtbl th:first-child,.tblwrap.fundtbl td:first-child,
+.tblwrap.fund-tbl th:first-child,.tblwrap.fund-tbl td:first-child{min-width:8.25rem}
+.namebtn{max-width:none;white-space:nowrap}
+.funcblock,.card{border-radius:14px}
+.fund-b-card{background:var(--surface,var(--panel));border:1.5px solid var(--border,var(--line));border-radius:14px;padding:16px;margin:6px 0 10px}
+.fund-b-main{display:flex;align-items:center;gap:10px}
+.fund-b-left{flex:1 1 auto;min-width:0}
+.fund-b-name{font-size:20px;font-weight:800;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fund-b-code{margin-left:8px;font-size:14px;font-weight:600;color:var(--dim)}
+.fund-b-period{margin-top:6px;font-size:15px;color:var(--dim);white-space:nowrap}
+.fund-b-period strong{font-size:18px;color:var(--text)}
+.fund-b-right{flex:none;display:flex;flex-direction:column;gap:8px}
+.fund-b-row{display:flex;align-items:center;gap:8px;justify-content:flex-end}
+.fund-b-tag{flex:none;width:1.7em;height:1.7em;line-height:1.7em;text-align:center;border-radius:8px;background:var(--surface2,var(--panel));border:1px solid var(--border,var(--line));font-size:13px;font-weight:700;color:var(--dim)}
+.fund-b-pct{min-width:4.4em;text-align:right;font-size:19px;font-weight:800;line-height:1.2}
+.fund-b-sub{margin-top:12px;padding-top:10px;border-top:1px solid var(--border,var(--line));font-size:13px;color:var(--dim)}
+html.large .fund-b-name{font-size:24px}html.large .fund-b-pct{font-size:23px}
+html.large .tblwrap th:first-child,html.large .tblwrap td:first-child{min-width:9.5rem}
 </style><style>html img,html video,html canvas{height:revert-layer}@layer base{:where(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],a[href],summary,select,input:is([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=submit],[type=button],[type=reset])){cursor:pointer}:where(:disabled,[aria-disabled=true]){cursor:not-allowed}@media (hover:hover){:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:hover:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent))}}:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:active:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 16%,transparent),color-mix(in srgb,currentColor 16%,transparent))}:where(:focus-visible){outline:2px solid var(--space-accent,var(--accent,Highlight));outline-offset:2px}:where(body){overflow-wrap:break-word}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1905,7 +1930,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.53";
+const APP_VERSION="2026.12.26.54";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -9289,14 +9314,16 @@ async function drawFundDetail(kind,code,boxSel){
       const last12=rows.slice(-12).reduce((s,x)=>s+x.revenue,0);
       const prev12=rows.slice(-24,-12).reduce((s,x)=>s+x.revenue,0);
       rangeBtns=fundRangeBtns("fundrevrange",[[36,"近36月"],[60,"近60月"],[120,"近120月"],[0,"全部"]],range);
-      summaryHtml=`<div class="fundsummary">
-        <span class="fsitem">最新月營收（${last.revenue_year}/${last.revenue_month}）<b class="num">${fmtRevAmt(last.revenue)}</b></span>
-        <span class="fsitem">MoM<b>${pctHtml(last._mom)}</b></span>
-        <span class="fsitem">YoY<b>${pctHtml(last._yoy)}</b></span>
-        <span class="fsitem">當年累計 YoY<b>${pctHtml(last._cumYoy)}</b><span class="tiny">累計 ${fmtRevAmt(last._cum)}（1-${last.revenue_month}月）・近12月 ${fmtRevAmt(last12)}（較前12月 ${pctHtml(prev12?pctChg(last12,prev12):null)}）</span></span>
-       </div>`;
+      summaryHtml=`<div class="fund-b-card num" aria-label="月營收摘要"><div class="fund-b-main">
+        <div class="fund-b-left"><div class="fund-b-name">${esc(u.name)}<span class="fund-b-code">${esc(code)}</span></div>
+        <div class="fund-b-period">${last.revenue_year}/${String(last.revenue_month).padStart(2,"0")} · 營收 <strong>${fmtRevAmt(last.revenue)}</strong></div></div>
+        <div class="fund-b-right">
+        <div class="fund-b-row"><span class="fund-b-tag">年</span><span class="fund-b-pct">${pctHtml(last._yoy)}</span></div>
+        <div class="fund-b-row"><span class="fund-b-tag">月</span><span class="fund-b-pct">${pctHtml(last._mom)}</span></div>
+        </div></div>
+        <div class="fund-b-sub">當年累計營收 ${fmtRevAmt(last._cum)} · 累計年增 ${pctHtml(last._cumYoy)} · 近12月 ${fmtRevAmt(last12)}（較前12月 ${pctHtml(prev12?pctChg(last12,prev12):null)}）</div></div>`;
       dataLine=`資料 ${show.length} / ${rows.length} 月（${rows[0].revenue_year}/${rows[0].revenue_month}～${last.revenue_year}/${last.revenue_month}）・FinMind`;
-      tableHtml=`<div class="tblwrap chiptbl fundtbl"><table><tr><th>年月</th><th>月營收</th><th>MoM 月增</th><th>YoY 年增</th><th>當年累計</th><th>累計 YoY</th></tr>
+      tableHtml=`<div class="tblwrap chiptbl fundtbl"><table><tr><th>年月</th><th>月營收</th><th>月</th><th>年</th><th>當年累計</th><th>累計 YoY</th></tr>
        ${[...show].reverse().map(x=>`<tr><td>${x.revenue_year}/${String(x.revenue_month).padStart(2,"0")}</td>
          <td class="num">${fmtRevAmt(x.revenue)}</td><td class="num">${pctHtml(x._mom)}</td>
          <td class="num">${pctHtml(x._yoy)}</td><td class="num">${fmtRevAmt(x._cum)}</td>
@@ -9475,7 +9502,7 @@ async function viewFund(kind="revenue"){
      目前是指數時明示請選個股，下方清單/明細照常可用。 */
   if(currentHit())fundResultCode=currentHit().code;
   const titles={revenue:"營收",eps:"EPS/財報",valuation:"殖利率/本益比"};
-  const heads=kind==="revenue"?["最新期別","營收","MoM/QoQ","YoY"]:kind==="valuation"?["日期","本益比","殖利率","淨值比","位階（台）/市值（國外）"]:["最新季","單季EPS","EPS YoY","近四季合計"];
+  const heads=kind==="revenue"?["最新期別","營收","月","年"]:kind==="valuation"?["日期","本益比","殖利率","淨值比","位階（台）/市值（國外）"]:["最新季","單季EPS","EPS YoY","近四季合計"];
   $("#view").innerHTML=`<h2>基本面</h2>
    <div class="fundjump" role="group" aria-label="基本面段落跳轉">
     ${[["fundSecRevenue","營收"],["fundSecEps","EPS/財報"],["fundSecValuation","殖利率/本益比"],["fundSecDividend","配息紀錄"]]
