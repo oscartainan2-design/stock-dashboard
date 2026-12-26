@@ -1367,6 +1367,12 @@ nav.subs button{white-space:normal;overflow:visible;text-overflow:clip;line-heig
 .acpick.on{border-color:var(--accent);font-weight:700}
 .acpick input{width:1.25rem;height:1.25rem;margin-top:.15rem;flex:none}
 .actbl tbody tr[data-ac-row]{cursor:pointer}
+/* 主動共識摘要全縮排＋個股加大名稱在前代號後接（2026-12-26 同步私人版 2026.12.26.90／HTML .60） */
+details.acsum>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:.35rem;list-style:none}
+details.acsum>summary::-webkit-details-marker{display:none}
+details.acsum[open]>summary .acsumcta{display:none}
+.actbl .acname{font-size:1.18rem;font-weight:800}
+.actbl .accode{font-size:1rem;color:var(--dim);white-space:nowrap}
 .acdetail>td{background:var(--panel2);text-align:left}
 .acdetail table{width:100%}
 .acdetail th,.acdetail td{text-align:right;padding:.35rem .4rem}
@@ -1942,7 +1948,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.59";
+const APP_VERSION="2026.12.26.60";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -8446,7 +8452,7 @@ async function viewEtfConsensus(){
     <span class="small dim">推估金額＝校正後股數變化×現價，推估非成交。</span></td></tr>`;
   const rowHtml=(r,pairs)=>{const open=acExpanded.has(r.key);
     return`<tr data-ac-row="${esc(r.key)}" title="點列展開逐檔明細" aria-expanded="${open}">
-    <td><b>${esc(r.code)}</b> <span class="acname">${esc(r.name)}</span>${r.market&&r.market!=="TW"?`<span class="hcsub">${esc(r.market)}</span>`:""}
+    <td class="acstock"><span class="acname">${esc(r.name)}</span> <b class="accode">${esc(r.code)}</b>${r.market&&r.market!=="TW"?`<span class="hcsub">${esc(r.market)}</span>`:""}
       <span class="hcsub">${open?"▾ 收起明細":"▸ 逐檔明細"}</span></td>
     <td class="num" data-label="買／賣家數"><span class="up"><b>買 ${r.buy}</b></span>／<span class="down"><b>賣 ${r.sell}</b></span>
       <span class="hcsub ${cls(r.net)}">淨共識 ${r.net>0?"+":""}${r.net} 家</span></td>
@@ -8462,7 +8468,7 @@ async function viewEtfConsensus(){
     return`<section class="funcblock"><h3>${title}<span class="hccnt">${arr.length} 檔</span></h3>
     <p class="small dim">${note}</p>
     ${arr.length?`<div class="tblwrap hctbl actbl"><table><thead><tr>
-      <th>代號／名稱</th><th>買／賣家數</th><th>持有家數</th>
+      <th>名稱／代號</th><th>買／賣家數</th><th>持有家數</th>
       <th>推估淨金額</th><th>平均權重pp</th></tr></thead>
       <tbody>${show.map(r=>rowHtml(r,pairs)).join("")}</tbody></table></div>
       ${sorted.length>AC_PAGE?`<button class="btn sm" data-ac-all="${id}">
@@ -8509,7 +8515,7 @@ async function viewEtfConsensus(){
     const exclN=(st.dedupe?c.excluded.length:0)+c.noPair.length;
     const exclTxt=exclN?`，已排除 ${exclN} 檔，非全部計入（${[st.dedupe&&c.excluded.length?`投信去重 ${c.excluded.length} 檔`:"",c.noPair.length?`無可比快照 ${c.noPair.length} 檔`:""].filter(Boolean).join("、")}）`:"，全部計入";
     host.innerHTML=`
-    <div class="card"><b>主動共識</b>：${esc(rangeLabel)}比對起訖快照 <b>${esc(rangeTxt)}</b>｜分母 <b>${c.denom} 檔</b>主動式 ETF（已選 ${st.codes.length}/${AC_MAX} 檔${exclTxt}${insuff.length?`，⚠ 累積中 ${insuff.length} 檔`:""}）${acDateAuto?`<br><b class="cons-warn">⚠ ${esc(acDateAuto)}。</b>`:""}<br>
+    <details class="card acsum" data-details-key="acSum"><summary><b>主動共識・${esc(rangeLabel)}</b>　分母 ${c.denom} 檔　<span class="acsumcta">▸ 展開</span></summary><div><b>主動共識</b>：${esc(rangeLabel)}比對起訖快照 <b>${esc(rangeTxt)}</b>｜分母 <b>${c.denom} 檔</b>主動式 ETF（已選 ${st.codes.length}/${AC_MAX} 檔${exclTxt}${insuff.length?`，⚠ 累積中 ${insuff.length} 檔`:""}）${acDateAuto?`<br><b class="cons-warn">⚠ ${esc(acDateAuto)}。</b>`:""}<br>
     ${(()=>{const selN=st.codes.length-(st.dedupe?c.excluded.length:0);
       const severe=c.denom<selN;
       const spans=c.pairs.map(p=>p.span).filter(v=>v!=null);
@@ -8520,7 +8526,7 @@ async function viewEtfConsensus(){
       return`${c.denom<selN?`<br><b class="cons-warn">⚠ 樣本不足 ${c.denom}/${selN} 檔</b>`:""}
       ${want&&gapMax!=null&&gapMax>=want+3?`<br><b class="cons-warn">⚠ 實際間隔最長 ${gapMax} 天，非${esc(rangeLabel)}變化（累積中）</b>`:""}
       ${allMissing?`<br><b class="cons-warn">⚠ 推估淨金額現價未取得</b>`:""}`})()}
-    </div>
+    </div></details>
     ${introHtml("主動共識說明",acNotes+"<br>"+`跨主動式 ETF 統計同一區間的調倉共識：預設規模前 10 大（依 2026-12-16 規模快照排序：00981A 主動統一台股增長、00406A 主動中信台灣收益、00403A 主動統一升級50、00991A 主動復華未來50、00982A 主動群益台灣強棒、00992A 主動群益科技創新、00988A 主動統一全球創新、00400A 主動國泰動能高息、00990A 主動元大AI新經濟、00985A 主動野村台灣50），每檔可取消或在全部 ${act.length} 檔中自選（上限 ${AC_MAX} 檔，選擇存本機記住）。「投信去重」＝同一投信只留已選中規模最大一檔，避免同一團隊多檔重複計票，被排除者明列於本說明內、分母隨之改變；「全部」則每檔都計。日期單日＝最新快照 vs 前一個快照，近5日／近20日為曆日（訖＝最新、起＝該天數前含當日最近快照），自訂選起訖日期逐檔取該日含之前最近快照，預設有快照範圍（最早→最新）、自動夾在有快照日期內，所選起訖無任何一檔同時有兩日快照時自動改用納入檔數最多的一對快照日，分母不為 0；取消/排除任一檔後分母標示「已排除 n 檔，非全部計入」；實際間隔不足標「累積中」（快照天數未滿所選區間，與分母不同：分母＝實際納入比對的 ETF 檔數，分母滿檔也可能天數累積中），無可比快照的 ETF 排除並明列，不造假。逐檔先以股數比對並做申贖校正（續抱股數比中位數，扣掉申購贖回的等比例增減，權重漂移不誤判調倉）：新進＋加碼計買家數、出清＋減碼計賣家數、微調（|校正後變化|＜1,000 股或比例＜0.5% 等門檻）不計買賣；淨共識＝買－賣，持有家數＝訖快照持有家數，推估淨金額＝Σ校正後股數變化×現價（台股鉅亨報價，國外成分或無報價標 --），平均權重 pp＝Σ（訖權重－起權重，未持有以 0 計）÷分母。共識買（淨>0）／共識賣（淨<0）／分歧（買賣皆有且淨=0）三段同頁，排序可切淨共識／買家數／賣家數／推估淨金額（絕對值）／持有家數／平均 pp（絕對值），每段先顯示前 ${AC_PAGE} 檔可展開全部；點個股列展開逐檔明細（每檔 ETF 的動作、股數變化、權重起訖、推估金額，未持有也列），明細內可進個股。快照來源與持股變化相同：內嵌 2026-12-16 快照、優先檔 2026-12-24 種子、本機 IndexedDB 累積（保留近 400 天、不跨裝置），進頁背景抓 MoneyDJ 整理之投信每日揭露最新快照存本機，抓不到明列並用既有快照。推估金額是推估、非實際成交，揭露有時間差（盤後至次日），本頁為統計整理、非投資建議。`,"acintro",acIntroOpen)}
     <section class="funcblock acctrl" aria-label="主動共識控制">
       <button type="button" class="btn sm" id="acCtrlToggle" aria-expanded="${acCtrlOpen}"
