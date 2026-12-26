@@ -47,6 +47,13 @@ html.big .subs button{white-space:nowrap}
  .searchrow .utilbar .page-shot-btn,.searchrow .utilbar #utilMore{
    min-width:2.4rem;height:2.55rem;min-height:2.55rem}
 }
+
+/* 同步私人版 .78（HTML版 .48）：字小灰底白字／字大黃框黃字，第2列直接點按 */
+.searchrow .utilbar #bigBtn{display:inline-flex!important;align-items:center;justify-content:center;flex:none;min-width:56px;height:2.7rem;min-height:2.7rem;padding:.2rem .6rem;border-radius:12px;white-space:nowrap;font-size:16px;font-weight:800;line-height:1.15;background:#4b5563;background-image:none;color:#ffffff;border:2px solid #4b5563;box-shadow:none}
+.searchrow .utilbar #bigBtn.on{background:transparent;background-image:none;color:var(--accent);border:2px solid var(--accent)}
+.searchrow .utilbar #bigBtn.on:active{background:transparent;color:var(--accent)}
+html.big .searchrow .utilbar #bigBtn{min-width:64px;height:3rem;min-height:3rem;font-size:19px}
+@media(max-width:640px){.searchrow .utilbar #bigBtn{height:2.55rem;min-height:2.55rem;min-width:52px;padding:.2rem .45rem}}
 </style><style>html img,html video,html canvas{height:revert-layer}@layer base{:where(button,[role=button],[role=tab],[role=menuitem],[role=option],[role=switch],[role=checkbox],[role=radio],a[href],summary,select,input:is([type=checkbox],[type=radio],[type=file],[type=range],[type=color],[type=submit],[type=button],[type=reset])){cursor:pointer}:where(:disabled,[aria-disabled=true]){cursor:not-allowed}@media (hover:hover){:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:hover:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 9%,transparent),color-mix(in srgb,currentColor 9%,transparent))}}:where(button,[role=button],[role=tab],[role=menuitem],[role=option]):where(:active:not(:disabled,[aria-disabled=true])){background-image:linear-gradient(color-mix(in srgb,currentColor 16%,transparent),color-mix(in srgb,currentColor 16%,transparent))}:where(:focus-visible){outline:2px solid var(--space-accent,var(--accent,Highlight));outline-offset:2px}:where(body){overflow-wrap:break-word}}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -1781,7 +1788,7 @@ nav.subs button[data-sub="strong"].on,nav.subs button[data-sub="weak"].on{
   <div class="utilbar">
    <div class="brand">股市看盤</div>
    <span class="refreshstate" id="refreshStatus" role="status">自動5秒刷新</span>
-   <button class="btn" id="bigBtn" aria-pressed="false">大字版</button>
+   <button class="btn" id="bigBtn" aria-pressed="false" aria-label="切換大小字版，目前小字版，按下切換為大字版" title="小字版（按下切換為大字版）">字小</button>
    <button class="btn" id="themeBtn" aria-label="切換深色／淺色主題">主題</button>
    <span class="page-shot-wrap"><button type="button" class="btn page-shot-btn" id="pageShotBtn" aria-haspopup="menu" aria-expanded="false" aria-label="截圖目前頁面，點按選擇可見範圍或整頁長截圖" title="截圖：可見範圍／整頁長截圖（每一頁共用）"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button><span class="page-shot-menu" id="pageShotMenu" role="menu" aria-label="截圖方式選單" data-no-shot hidden><button type="button" role="menuitem" data-shot-mode="visible">可見範圍截圖</button><button type="button" role="menuitem" data-shot-mode="full">整頁長截圖（全部入境）</button></span></span><span class="page-shot-status" id="pageShotStatus" role="status" aria-live="polite" aria-label="截圖中" data-no-shot hidden>截圖中</span>
    <button class="btn" id="utilMore" aria-haspopup="menu" aria-expanded="false" aria-label="更多選單：登入、大標籤自訂、多空指標自訂、連線診斷、規格包、App下載、匯出/匯入清單、深淺色主題、匯出HTML檔" title="更多選單"><span class="udots" aria-hidden="true"><span></span><span></span><span></span></span></button>
@@ -1898,7 +1905,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.47";
+const APP_VERSION="2026.12.26.48";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
@@ -12276,7 +12283,7 @@ function initPageShot(){
     b.onclick=()=>takePageShot(b.dataset.shotMode))}
 function initHeader(){
   const applyTheme=()=>{if(store.settings.theme)document.documentElement.dataset.theme=store.settings.theme;
-    const bb=$("#bigBtn");bb.textContent=store.settings.big?"大字版：開":"大字版";
+    const bb=$("#bigBtn");bb.textContent=store.settings.big?"字大":"字小";bb.title=store.settings.big?"大字版（按下切換為小字版）":"小字版（按下切換為大字版）";bb.setAttribute("aria-label",store.settings.big?"切換大小字版，目前大字版，按下切換為小字版":"切換大小字版，目前小字版，按下切換為大字版");
     bb.classList.toggle("on",!!store.settings.big);
     bb.setAttribute("aria-pressed",store.settings.big?"true":"false");
     const tb=$("#themeBtn");
