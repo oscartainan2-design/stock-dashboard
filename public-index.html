@@ -3449,13 +3449,12 @@ html.large .tblwrap th:first-child,html.large .tblwrap td:first-child{min-width:
 .rh-menu .big-toggle[aria-pressed="true"]{background:#4b5563!important;color:#ffffff!important;border:2px solid #4b5563!important}
 .rh-menu .big-toggle[aria-pressed="false"]:hover:not(:disabled),.rh-menu .big-toggle[aria-pressed="false"]:active:not(:disabled){background:transparent!important;color:var(--accent)!important;border-color:var(--accent)!important}
 .rh-menu .big-toggle[aria-pressed="true"]:hover:not(:disabled),.rh-menu .big-toggle[aria-pressed="true"]:active:not(:disabled){background:#4b5563!important;color:#ffffff!important;border-color:#4b5563!important}
-
-/* ETF 子標籤真2列（2026-12-26 .57）：4欄格線，第1列4個第2列3個，間距3px */
-html #view .cat-nav.etf-sub-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;overflow:visible;padding:2px 0 6px}
-html #view .cat-nav.etf-sub-nav .chipbtn{flex:none;min-width:0;width:100%;min-height:40px;height:auto;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(13px,4.2vw,16px);letter-spacing:-.02em}
-html.large #view .cat-nav.etf-sub-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;overflow:visible}
-html.large #view .cat-nav.etf-sub-nav .chipbtn{flex:none;min-width:0;width:100%;min-height:44px;height:auto;padding:7px 2px;font-size:clamp(14px,4.3vw,17px)}
-@media(min-width:768px){html #view .cat-nav.etf-sub-nav{max-width:640px}html #view .cat-nav.etf-sub-nav .chipbtn{font-size:16px}html.large #view .cat-nav.etf-sub-nav .chipbtn{font-size:18px}}
+/* 所有頁面子標籤單列滑動（2026-12-26 .58，取代 .57 ETF真2列）：技術/籌碼/ETF/智慧/損益/詳情/基本面跳轉一律單列橫向滑動，完整文字不換行不擠壓不裁切，大字版同式 */
+html #view .cat-nav,html #view .cat-nav.etf-sub-nav,html #view .cat-nav.fund-jump-nav{display:flex;flex-wrap:nowrap;gap:6px;max-width:100%;overflow-x:auto;overflow-y:hidden;padding:2px 2px 6px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+html #view .cat-nav::-webkit-scrollbar{display:none}
+html #view .cat-nav .chipbtn,html #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;min-width:max-content;width:auto;min-height:44px;height:auto;padding:6px 14px;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:16px;letter-spacing:normal}
+html.large #view .cat-nav,html.large #view .cat-nav.etf-sub-nav{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden}
+html.large #view .cat-nav .chipbtn,html.large #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;min-width:max-content;width:auto;min-height:48px;height:auto;padding:8px 16px;white-space:nowrap;overflow:visible;text-overflow:clip;font-size:18px}
 </style></head>
 <body>
 <div class="topwrap">
@@ -4443,7 +4442,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.57";
+const APP_VERSION = "2026.12.26.58";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
