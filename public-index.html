@@ -4442,7 +4442,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.58";
+const APP_VERSION = "2026.12.26.59";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -11941,7 +11941,7 @@ function viewDaytrade() {
   return `
   <div class="dt-head"><h1>當沖模式</h1></div>
   ${noteOpen ? `<p class="note" id="dtNoteTop">做多（先買後賣）或做空（先賣後買）即時試算：即時損益依現價每 ${refreshSec} 秒自動重算，預估損益依預計出場價即時計算，兩者並列比較，下方上下五檔獲利表逐檔顯示淨損益／報酬率並標兩平檔位，點選直接帶入預計出場價。非開盤時間也能用：自動以最後價格（或昨收／快照）試算，也可輸入手動現價覆蓋，不需等開盤。淨損益已扣買賣手續費與證交稅。手續費折數可在下方直接手動修改（0.1–10 折任意小數，28 折請輸入 2.8，清空用預設 2.8 折），輸入後即時重算並保存，與「庫存損益」的費用設定共用同步。
-    <button type="button" class="rowbtn" data-act="gotoPfSettings" aria-label="前往庫存損益費用設定" style="text-decoration:underline">股票／ETF 稅率在庫存損益調整</button></p>` : ""}
+    <span>股票／ETF 稅率在上方「庫存損益」子頁調整</span></p>` : ""}
   <div class="dt-layout"><div>
   <div class="card">
     <div class="flex">${segBtns([["long","做多（先買後賣）"],["short","做空（先賣後買）"]], d.side, "dtSide", "當沖方向")}</div>
