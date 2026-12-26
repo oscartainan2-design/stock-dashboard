@@ -178,6 +178,14 @@ td:first-child,th:first-child{text-align:left}
 .tblwrap.holdchg-tbl th:nth-child(5),.tblwrap.holdchg-tbl td:nth-child(5){width:16%}
 /* 主動共識：三段同頁表格手機一屏不橫捲，點列展開逐ETF明細 */
 .cons-head{display:grid;gap:4px;margin-bottom:10px;line-height:1.55}
+/* 主動共識摘要全縮排＋個股加大名稱在前代號後接（2026-12-26 同步私人版 2026.12.26.90／公開 .60） */
+details.cons-head>summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;flex-wrap:wrap;gap:6px;list-style:none}
+details.cons-head>summary::-webkit-details-marker{display:none}
+details.cons-head[open]>summary .cons-head-cta{display:none}
+.cons-stock{display:flex;align-items:baseline;gap:8px;min-width:0}
+.cons-stock .name-toggle{width:auto;flex:0 1 auto;font-size:17px;font-weight:800}
+.cons-stock .cons-code{flex:none;white-space:nowrap}
+html.large #view .cons-stock .name-toggle{font-size:20px}
 .cons-warn{color:var(--accent-text);font-weight:700}
 .cons-controls{margin-bottom:10px}
 .cons-picker{margin-top:10px;border-top:1px dashed var(--border);padding-top:10px}
@@ -4442,7 +4450,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.59";
+const APP_VERSION = "2026.12.26.60";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -13578,8 +13586,7 @@ function consSectionHtml(id, title, rows, denomLabel) {
     const open = state.consOpen === s.key;
     return `<tr class="cons-row ${open ? "open" : ""}" data-act="consOpen" data-code="${esc(s.key)}"
       aria-expanded="${open}" aria-label="${esc(s.code)} ${esc(s.name)}，買${s.buy}賣${s.sell}，點按${open ? "收起" : "展開"}明細">
-      <td><div class="name-cell">${nameToggleHtml(s.code, s.name)}</div>
-        <div class="small dim num cons-code">${esc(s.code)}・${esc(s.country)}</div>
+      <td><div class="name-cell cons-stock">${nameToggleHtml(s.code, s.name)}<span class="small dim num cons-code">${esc(s.code)}・${esc(s.country)}</span></div>
         <button type="button" class="cons-expand" data-act="consOpen" data-code="${esc(s.key)}"
           aria-expanded="${open}" aria-label="${open ? "收起" : "展開"}${esc(s.code)} ${esc(s.name)}共識明細">${open ? "收起 ▴" : "明細 ▾"}</button></td>
       <td class="num" data-label="買/賣家"><span class="up">買${s.buy}</span>/<span class="down">賣${s.sell}</span>
@@ -13762,14 +13769,14 @@ function consensusHtml() {
     consWarnsFull.push("⚠ 推估金額現價未取得，整欄無法計算（家數/淨共識不受影響）。");
   }
   const consExtra = `<p class="note">推估非實際成交、非投資建議；現價取不到標「現價未取得」，揭露有時間差（盤中為前一交易日部位）。${group === "issuer" && r.perEtf.length ? `${denomLabel}：${r.units.map(u => u.label + (u.members.length > 1 ? "×" + u.members.length : "")).join("、")}。` : ""}${consWarnsFull.length ? consWarnsFull.join("") : ""}${r.truncCount ? `其中 ${r.truncCount} 檔快照可能僅列權重前 50 大，小權重持股進出可能漏列或誤判。` : ""}</p>`;
-  const head = `<div class="card cons-head" role="status">
+  const head = `<details class="card cons-head" data-details-key="consHead"><summary><strong>主動共識</strong>・${rangeLabel}・分母 ${r.units.length} 家 <span class="cons-head-cta">▸ 展開</span></summary>
     <div><strong>主動共識</strong>・${rangeLabel}・比較快照 <strong class="num">${esc(dateText)}</strong>
       ${r.gapMin != null ? `（實際間隔 ${r.gapMin === r.gapMax ? r.gapMin : r.gapMin + "～" + r.gapMax} 天）` : ""}</div>
     <div>分母：所選 <strong>${codes.length}</strong> 檔・可比對 <strong>${r.perEtf.length}</strong> 檔・
       ${denomLabel} <strong>${r.units.length}</strong> 家${excludedText ? `・${excludedText}` : ""}</div>
     ${consFetchBusy ? `<div class="dim">快照與現價抓取中，推估金額稍後顯示…</div>` : ""}
     ${consWarns.length ? `<div class="cons-warn">${consWarns.join("；")}</div>` : ""}
-  </div>`;
+  </details>`;
   if (!r.perEtf.length)
     return `${head}${controls}<div class="card"><p class="note" style="margin:0">分母 0：所選 ${codes.length} 檔 ETF 目前沒有可比對的兩份快照（${range === "custom" ? `自訂 ${esc(state.consFrom || "--")} → ${esc(state.consTo || "--")} 無可比對快照，請用有快照的日期（最早快照日起）且起始日早於結束日` : "需要至少 2 份不同日期"}），無共識統計。快照每次開啟本頁抓取並存本機，資料不足不造假。</p></div>${consHelpHtml(pool, consExtra)}`;
   const movers = r.stocks.filter(s => s.buy + s.sell > 0);
