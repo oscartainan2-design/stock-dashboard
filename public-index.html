@@ -3408,6 +3408,14 @@ html.large #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;
   min-width:max-content;width:auto;white-space:nowrap;overflow:visible;
   text-overflow:clip;padding:8px 16px;height:50px;min-height:50px;
   font-size:19px}
+
+/* 同步私人版 2026.12.26.78（公開版 2026.12.26.48）：字小灰底白字／字大黃框黃字 */
+.top-search-row .rh-dock .big-toggle{display:inline-flex;align-items:center;justify-content:center;flex:none;width:auto;min-width:56px;height:44px;min-height:44px;padding:4px 10px;border-radius:12px;white-space:nowrap;font-size:16px;font-weight:800;line-height:1.15;background:#4b5563;color:#ffffff;border:2px solid #4b5563;box-shadow:none}
+.top-search-row .rh-dock .big-toggle #bigLabel{display:inline;color:inherit}
+.top-search-row .rh-dock .big-toggle[aria-pressed="true"],html.large .top-search-row .rh-dock .big-toggle[aria-pressed="true"]{background:transparent;color:var(--accent);border:2px solid var(--accent);box-shadow:none}
+.top-search-row .rh-dock .big-toggle[aria-pressed="true"] #bigLabel{color:inherit}
+.top-search-row .rh-dock .big-toggle[aria-pressed="true"]:hover:not(:disabled),.top-search-row .rh-dock .big-toggle[aria-pressed="true"]:active:not(:disabled){background:transparent;color:var(--accent);border-color:var(--accent)}
+html.large .top-search-row .rh-dock .big-toggle{min-width:64px;height:50px;min-height:50px;padding:6px 12px;font-size:19px}
 </style>
 </head>
 <body>
@@ -3445,7 +3453,7 @@ html.large #view .cat-nav.etf-sub-nav .chipbtn{flex:0 0 auto;
   <span class="rh-brand" aria-hidden="true">股市看盤</span>
   <span class="rh-status" id="rhRefreshStatus" role="status">自動刷新 每5秒</span>
   <button type="button" id="bigToggle" class="btn big-toggle" aria-pressed="false" aria-label="切換大字版">
-    <span class="big-a" aria-hidden="true">大</span><span id="bigLabel">大字版：關</span></button>
+    <span id="bigLabel" aria-hidden="true">字小</span></button>
   <button type="button" id="themeToggle" class="btn theme-toggle" aria-label="切換深色／淺色背景">
     <span class="theme-ico" id="themeIco" aria-hidden="true">◐</span><span id="themeLabel">主題：系統</span></button>
   <span class="page-shot-wrap rh-shot-wrap">
@@ -4397,7 +4405,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.47";
+const APP_VERSION = "2026.12.26.48";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
@@ -20951,8 +20959,8 @@ function applyLarge(on, save) {
   const btn = $("#bigToggle");
   btn.setAttribute("aria-pressed", on ? "true" : "false");
   btn.setAttribute("aria-label", on ? "大字版目前開啟，按下關閉" : "大字版目前關閉，按下開啟");
-  btn.title = on ? "大字版：開" : "大字版：關";
-  $("#bigLabel").textContent = on ? "大字版：開" : "大字版：關";
+  btn.title = on ? "大字版（按下切換為小字版）" : "小字版（按下切換為大字版）";
+  $("#bigLabel").textContent = on ? "字大" : "字小";
   if (save) { try { localStorage.setItem(LARGE_KEY, on ? "1" : "0"); } catch (e) {} }
   if (typeof updateDeviceFoot === "function") updateDeviceFoot();
   const c = $("#dCanvas");
