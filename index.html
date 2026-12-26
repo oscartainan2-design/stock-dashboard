@@ -1801,6 +1801,13 @@ nav.subs button[data-sub="strong"].on,nav.subs button[data-sub="weak"].on{
 .utilmenu #bigBtn:not(.on){background:transparent!important;background-image:none!important;color:var(--accent)!important;border:2px solid var(--accent)!important}
 .utilmenu #bigBtn.on{background:#4b5563!important;background-image:none!important;color:#ffffff!important;border:2px solid #4b5563!important}
 .utilmenu #bigBtn.on:active{background:#4b5563!important;color:#ffffff!important}
+
+/* ETF 子標籤真2列（2026-12-26 .57）：4欄格線，第1列4個第2列3個，間距3px */
+#subrow .subs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;overflow:visible;padding:2px 0 6px}
+#subrow .subs button{flex:none;min-width:0;width:100%;min-height:40px;padding:6px 2px;white-space:nowrap;overflow:hidden;text-overflow:clip;font-size:clamp(13px,4.2vw,16px);letter-spacing:-.02em}
+html.big #subrow .subs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;overflow:visible}
+html.big #subrow .subs button{min-height:44px;padding:7px 2px;font-size:clamp(14px,4.3vw,17px)}
+@media(min-width:768px){#subrow .subs{max-width:640px}#subrow .subs button{font-size:16px}html.big #subrow .subs button{font-size:18px}}
 </style></head>
 <body>
 <div class="topwrap">
@@ -1936,7 +1943,7 @@ function taipeiNow(){const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Tai
 const tpTime=sec=>{const p=new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Taipei",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).formatToParts(new Date(sec*1000));
   const g=t=>p.find(x=>x.type===t)?.value||"";return`${g("month")}/${g("day")} ${String(Number(g("hour"))%24).padStart(2,"0")}:${g("minute")}`};
 const tpDate=sec=>new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Taipei",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(sec*1000));
-const APP_VERSION="2026.12.26.56";
+const APP_VERSION="2026.12.26.57";
 /* 手動↻刷新（或切到自動當下）強制重抓：繞過本機快取守門並覆寫舊值，
    由 runPageRefresh 設定、刷新結束還原（台指期首頁/詳情共用）。 */
 let forceQuoteRefresh=false;
