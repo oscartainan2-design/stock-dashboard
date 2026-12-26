@@ -4404,7 +4404,7 @@ function syncListsFromStorage() {
     }
   } catch (e) { /* localStorage unavailable */ }
 }
-const APP_VERSION = "2026.12.26.52";
+const APP_VERSION = "2026.12.26.53";
 let toastTimer = null;
 function toast(msg, undoFn) {
   $("#toast").innerHTML = `<div class="toast" role="status"><span>${esc(msg)}</span>${undoFn ? `<button type="button" class="toast-undo" id="toastUndo" aria-label="復原剛才的刪除">復原</button>` : ""}</div>`;
